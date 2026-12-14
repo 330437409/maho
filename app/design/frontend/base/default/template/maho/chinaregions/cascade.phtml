@@ -1,0 +1,14 @@
+<?php
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-License-Identifier: AFL-3.0
+ * @package Maho_ChinaRegions
+ */
+
+/** @var Maho_ChinaRegions_Block_Cascade $this */
+if (!$this->isEnabled()) {
+    return;
+}
+?>
+<script type="application/json" id="china-regions-config"><?= $this->getConfigJson() ?></script>
+<script src="<?= $this->escapeUrl($this->getCascadeJsUrl()) ?>" defer></script>

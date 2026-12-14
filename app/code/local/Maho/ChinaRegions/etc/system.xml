@@ -1,0 +1,67 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-License-Identifier: AFL-3.0
+ */
+-->
+<config>
+    <tabs>
+        <chinaregions translate="label" module="chinaregions">
+            <label>China Regions</label>
+            <sort_order>200</sort_order>
+        </chinaregions>
+    </tabs>
+
+    <sections>
+        <chinaregions translate="label" module="chinaregions">
+            <label>China Administrative Regions</label>
+            <tab>chinaregions</tab>
+            <frontend_type>text</frontend_type>
+            <sort_order>10</sort_order>
+            <show_in_default>1</show_in_default>
+            <show_in_website>1</show_in_website>
+            <show_in_store>1</show_in_store>
+            <groups>
+                <general translate="label" module="chinaregions">
+                    <label>Settings</label>
+                    <frontend_type>text</frontend_type>
+                    <sort_order>10</sort_order>
+                    <show_in_default>1</show_in_default>
+                    <show_in_website>1</show_in_website>
+                    <show_in_store>1</show_in_store>
+                    <fields>
+                        <enabled translate="label" module="chinaregions">
+                            <label>Enabled</label>
+                            <frontend_type>select</frontend_type>
+                            <source_model>adminhtml/system_config_source_yesno</source_model>
+                            <sort_order>10</sort_order>
+                            <show_in_default>1</show_in_default>
+                            <show_in_website>1</show_in_website>
+                            <show_in_store>0</show_in_store>
+                        </enabled>
+                        <country_id translate="label" module="chinaregions">
+                            <label>Country Code</label>
+                            <frontend_type>text</frontend_type>
+                            <sort_order>20</sort_order>
+                            <show_in_default>1</show_in_default>
+                            <show_in_website>1</show_in_website>
+                            <show_in_store>0</show_in_store>
+                            <comment>Two-letter country code that uses the cascade, for example CN.</comment>
+                        </country_id>
+                        <require_cn_region translate="label" module="chinaregions">
+                            <label>Require a Region for China</label>
+                            <frontend_type>select</frontend_type>
+                            <source_model>adminhtml/system_config_source_yesno</source_model>
+                            <sort_order>30</sort_order>
+                            <show_in_default>1</show_in_default>
+                            <show_in_website>1</show_in_website>
+                            <show_in_store>0</show_in_store>
+                            <comment>Refuse a China address that does not select a valid province, city, district and town.</comment>
+                        </require_cn_region>
+                    </fields>
+                </general>
+            </groups>
+        </chinaregions>
+    </sections>
+</config>

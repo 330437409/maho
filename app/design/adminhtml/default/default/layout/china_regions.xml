@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-License-Identifier: AFL-3.0
+ */
+-->
+<layout version="0.1.0">
+    <adminhtml_china_regions_region_index>
+        <reference name="content">
+            <block type="chinaregions/adminhtml_region" name="china_regions_region"/>
+        </reference>
+    </adminhtml_china_regions_region_index>
+
+    <adminhtml_china_regions_region_grid>
+        <block type="core/text_list" name="root" output="toHtml">
+            <block type="chinaregions/adminhtml_region_grid" name="china_regions_region_grid"/>
+        </block>
+    </adminhtml_china_regions_region_grid>
+
+    <adminhtml_china_regions_region_import>
+        <reference name="content">
+            <block type="chinaregions/adminhtml_region_import" name="china_regions_region_import"/>
+        </reference>
+    </adminhtml_china_regions_region_import>
+</layout>

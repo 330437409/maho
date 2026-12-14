@@ -1,0 +1,135 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-License-Identifier: AFL-3.0
+ */
+-->
+<config>
+    <modules>
+        <Maho_ChinaRegions>
+            <version>1.0.0</version>
+        </Maho_ChinaRegions>
+    </modules>
+
+    <global>
+        <fieldsets>
+            <sales_convert_quote_address>
+                <district>
+                    <to_order_address>*</to_order_address>
+                    <to_customer_address>*</to_customer_address>
+                </district>
+                <town>
+                    <to_order_address>*</to_order_address>
+                    <to_customer_address>*</to_customer_address>
+                </town>
+                <cn_region_id>
+                    <to_order_address>*</to_order_address>
+                    <to_customer_address>*</to_customer_address>
+                </cn_region_id>
+            </sales_convert_quote_address>
+        </fieldsets>
+
+        <helpers>
+            <chinaregions>
+                <class>Maho_ChinaRegions_Helper</class>
+            </chinaregions>
+        </helpers>
+
+        <models>
+            <chinaregions>
+                <class>Maho_ChinaRegions_Model</class>
+                <resourceModel>chinaregions_resource</resourceModel>
+            </chinaregions>
+            <chinaregions_resource>
+                <class>Maho_ChinaRegions_Model_Resource</class>
+                <entities>
+                    <region>
+                        <table>directory_cn_region</table>
+                    </region>
+                </entities>
+            </chinaregions_resource>
+        </models>
+
+        <blocks>
+            <chinaregions>
+                <class>Maho_ChinaRegions_Block</class>
+            </chinaregions>
+        </blocks>
+
+        <resources>
+            <chinaregions_setup>
+                <setup>
+                    <module>Maho_ChinaRegions</module>
+                </setup>
+                <connection>
+                    <use>core_setup</use>
+                </connection>
+            </chinaregions_setup>
+            <chinaregions_read>
+                <connection>
+                    <use>core_read</use>
+                </connection>
+            </chinaregions_read>
+            <chinaregions_write>
+                <connection>
+                    <use>core_write</use>
+                </connection>
+            </chinaregions_write>
+        </resources>
+
+        <services>
+            <chinaregions>
+                <class>Maho_ChinaRegions_Service</class>
+            </chinaregions>
+        </services>
+    </global>
+
+    <adminhtml>
+        <translate>
+            <modules>
+                <Maho_ChinaRegions>
+                    <files>
+                        <default>Maho_ChinaRegions.csv</default>
+                    </files>
+                </Maho_ChinaRegions>
+            </modules>
+        </translate>
+        <layout>
+            <updates>
+                <chinaregions>
+                    <file>china_regions.xml</file>
+                </chinaregions>
+            </updates>
+        </layout>
+    </adminhtml>
+
+    <frontend>
+        <translate>
+            <modules>
+                <Maho_ChinaRegions>
+                    <files>
+                        <default>Maho_ChinaRegions.csv</default>
+                    </files>
+                </Maho_ChinaRegions>
+            </modules>
+        </translate>
+        <layout>
+            <updates>
+                <chinaregions>
+                    <file>china_regions.xml</file>
+                </chinaregions>
+            </updates>
+        </layout>
+    </frontend>
+
+    <default>
+        <chinaregions>
+            <general>
+                <enabled>1</enabled>
+                <country_id>CN</country_id>
+                <require_cn_region>1</require_cn_region>
+            </general>
+        </chinaregions>
+    </default>
+</config>

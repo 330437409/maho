@@ -1,0 +1,60 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-License-Identifier: AFL-3.0
+ */
+-->
+<config>
+    <menu>
+        <system>
+            <children>
+                <directory>
+                    <children>
+                        <china_regions translate="title" module="chinaregions">
+                            <title>China Administrative Regions</title>
+                            <sort_order>30</sort_order>
+                            <action>adminhtml/china_regions_region</action>
+                            <children>
+                                <china_regions_import translate="title" module="chinaregions">
+                                    <title>Import Regions</title>
+                                    <sort_order>10</sort_order>
+                                    <action>adminhtml/china_regions_region/import</action>
+                                </china_regions_import>
+                            </children>
+                        </china_regions>
+                    </children>
+                </directory>
+            </children>
+        </system>
+    </menu>
+
+    <acl>
+        <resources>
+            <admin>
+                <children>
+                    <system>
+                        <children>
+                            <config>
+                                <children>
+                                    <chinaregions translate="title" module="chinaregions">
+                                        <title>China Administrative Regions</title>
+                                        <sort_order>200</sort_order>
+                                    </chinaregions>
+                                </children>
+                            </config>
+                            <directory>
+                                <children>
+                                    <china_regions translate="title" module="chinaregions">
+                                        <title>China Administrative Regions</title>
+                                        <sort_order>30</sort_order>
+                                    </china_regions>
+                                </children>
+                            </directory>
+                        </children>
+                    </system>
+                </children>
+            </admin>
+        </resources>
+    </acl>
+</config>
