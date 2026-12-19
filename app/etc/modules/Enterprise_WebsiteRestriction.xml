@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<config>
+    <modules>
+        <Enterprise_WebsiteRestriction>
+            <active>true</active>
+            <codePool>core</codePool>
+            <depends>
+                <Mage_Cms/>
+                <Mage_Customer/>
+            </depends>
+        </Enterprise_WebsiteRestriction>
+    </modules>
+</config>
