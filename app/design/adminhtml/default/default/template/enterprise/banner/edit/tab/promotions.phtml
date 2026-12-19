@@ -1,0 +1,30 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Banner
+ */
+
+/** @var Enterprise_Banner_Block_Adminhtml_Banner_Edit_Tab_Promotions $this */
+?>
+<div class="entry-edit">
+    <div class="entry-edit-head">
+        <h4 class="icon-head head-account"><?= $this->helper('enterprise_banner')->__('Related Shopping Cart Price Rules') ?></h4>
+    </div>
+    <div class="fieldset">
+        <?= $this->getChildHtml('banner_salesrule_grid') ?>
+        <?= $this->getChildHtml('salesrule_grid_serializer') ?>
+    </div>
+</div>
+
+<div class="entry-edit">
+    <div class="entry-edit-head">
+        <h4 class="icon-head head-account"><?= $this->helper('enterprise_banner')->__('Related Catalog Price Rules') ?></h4>
+    </div>
+    <div class="fieldset">
+        <?= $this->getChildHtml('banner_catalogrule_grid') ?>
+        <?= $this->getChildHtml('catalogrule_grid_serializer') ?>
+    </div>
+</div>
