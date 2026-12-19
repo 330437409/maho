@@ -1,0 +1,34 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<config>
+    <acl>
+        <resources>
+            <admin>
+                <children>
+                    <sales>
+                        <children>
+                            <enterprise_checkout translate="title" module="enterprise_checkout">
+                                <title>Shopping Cart Management</title>
+                                <sort_order>100</sort_order>
+                                <children>
+                                    <view translate="title">
+                                        <title>View Shopping Cart</title>
+                                        <sort_order>0</sort_order>
+                                    </view>
+                                    <update translate="title">
+                                        <title>View and modify Shopping Cart</title>
+                                        <sort_order>10</sort_order>
+                                    </update>
+                                </children>
+                            </enterprise_checkout>
+                        </children>
+                    </sales>
+                </children>
+            </admin>
+        </resources>
+    </acl>
+</config>

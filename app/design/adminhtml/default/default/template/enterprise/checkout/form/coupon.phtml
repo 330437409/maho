@@ -1,0 +1,26 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Checkout
+ */
+
+/** @var Enterprise_Checkout_Block_Adminhtml_Manage_Form_Coupon $this */
+?>
+<div class="entry-edit box-left" style="width:25%;">
+    <div class="entry-edit-head">
+        <h4 class="icon-head"><?= $this->__('Apply Coupon Code') ?></h4>
+    </div>
+    <fieldset class="np">
+        <div class="content">
+            <p><input type="text" class="input-text" id="coupon_code" name="ccode" style="width:200px"> <?= $this->getApplyButtonHtml() ?></p>
+            <?php if ($this->getCouponCode()): ?>
+                <p id="cc_info"><strong><?= $this->escapeHtml($this->getCouponCode()) ?></strong> [<a href="#" onclick="checkoutObj.applyCoupon();return false;" title="<?= Mage::helper('core')->jsQuoteEscape($this->__('Remove Coupon Code')) ?>"><?= $this->__('Remove') ?></a>]</p>
+            <?php elseif ($invalid = $this->getInvalidCouponCode()): ?>
+                <p id="cc_info"><strong><?= $this->escapeHtml($this->helper('enterprise_checkout')->__('Coupon code "%s" is not valid', $invalid)) ?></strong></p>
+            <?php endif; ?>
+        </div>
+    </fieldset>
+</div>

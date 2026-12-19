@@ -1,0 +1,50 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<widgets>
+    <order_by_sku type="enterprise_checkout/widget_sku" translate="name description" module="enterprise_checkout">
+        <name>Order by SKU</name>
+        <description>Order by SKU Description</description>
+        <is_email_compatible>0</is_email_compatible>
+        <parameters>
+            <link_display translate="label description">
+                <visible>1</visible>
+                <label>Display a Link to Loading a Spreadsheet</label>
+                <description>Defines whether a link to My Account &amp;gt; Order by SKU page will be displayed on the widget</description>
+                <type>select</type>
+                <sort_order>10</sort_order>
+                <source_model>adminhtml/system_config_source_yesno</source_model>
+            </link_display>
+            <link_text translate="label description value">
+                <required>1</required>
+                <visible>1</visible>
+                <label>Link Text</label>
+                <description>The text of the link to the My Account &amp;gt; Order by SKU page</description>
+                <type>text</type>
+                <sort_order>20</sort_order>
+                <value>Load a list of SKUs</value>
+                <depends>
+                    <link_display>
+                        <value>1</value>
+                    </link_display>
+                </depends>
+            </link_text>
+            <template>
+                <required>1</required>
+                <visible>1</visible>
+                <label>Template</label>
+                <type>select</type>
+                <value>checkout/widget/sku.phtml</value>
+                <values>
+                    <default translate="label">
+                        <value>checkout/widget/sku.phtml</value>
+                        <label>Order by SKU Template</label>
+                    </default>
+                </values>
+            </template>
+        </parameters>
+    </order_by_sku>
+</widgets>

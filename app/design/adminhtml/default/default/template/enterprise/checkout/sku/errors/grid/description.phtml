@@ -1,0 +1,30 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Checkout
+ */
+
+/** @var Enterprise_Checkout_Block_Adminhtml_Sku_Errors_Grid_Description $this */
+$_item = $this->getItem();
+$_product = $this->getProduct();
+$_sku = $this->escapeHtml($_item->getSku());
+?>
+<div id="<?= 'sku_' . $_sku ?>" class="sku-failed-item">
+    <div class="sku-configure-button"><?= $this->getConfigureButtonHtml() ?></div>
+    <?php if ($_product->getName()): ?>
+        <strong><?= $this->escapeHtml($_product->getName()) ?></strong><br/>
+    <?php endif ?>
+    <strong><?= $this->__('SKU: ') ?></strong> <?= $_sku ?><br/>
+    <div class="notice">
+        <div style="font-size: 95%"><?= $this->getErrorMessage($_item) ?></div>
+    </div>
+
+    <?php if ($_item->getQtyMaxAllowed()): ?>
+        <?= $this->__('Only <span id="%s_max_allowed">%s</span> in stock', $_sku, $_item->getQtyMaxAllowed()) ?>
+    <?php endif ?>
+    <input type="hidden" name="sku" value="<?= $_sku ?>"/>
+    <input type="checkbox" name="<?= $this->getSourceId() ?>" value="<?= $_sku ?>" checked="checked" style="display:none"/>
+</div>

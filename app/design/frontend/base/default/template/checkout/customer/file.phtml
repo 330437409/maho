@@ -1,0 +1,35 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Checkout
+ */
+
+/** @var Enterprise_Checkout_Block_Customer_Sku $this */
+?>
+<div class="fieldset file-upload">
+    <ul class="form-list">
+        <li>
+            <label for="customer_sku_csv"><?= Mage::helper('enterprise_checkout')->__('File') ?></label>
+            <div class="input-box">
+                <input id="customer_sku_csv" type="file" name="<?= Enterprise_Checkout_Model_Import::FIELD_NAME_SOURCE_FILE ?>" class="customer-sku-csv">
+                <p class="btn-reset"><span onclick="resetUploadField()"><?= $this->__('Reset') ?></span></p>
+                <p class="note"><span><?= Mage::helper('enterprise_checkout')->__('File extensions allowed: .csv') ?></span></p>
+                <p class="note"><span><?= Mage::helper('enterprise_checkout')->__('File must contain two columns, with "sku" and "qty" in the header row.') ?></span></p>
+            </div>
+        </li>
+    </ul>
+    <script>
+        function resetUploadField() {
+            const input = document.getElementById('customer_sku_csv');
+            if (!input) {
+                return;
+            }
+            const replacement = input.cloneNode(false);
+            replacement.value = '';
+            input.replaceWith(replacement);
+        }
+    </script>
+</div>

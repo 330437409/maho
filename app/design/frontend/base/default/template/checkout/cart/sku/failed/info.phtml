@@ -1,0 +1,36 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Checkout
+ */
+
+/**
+ * Order by SKU Failed item info
+ *
+ * @see Enterprise_Checkout_Block_Sku_Products_Info
+ * @var Enterprise_Checkout_Block_Sku_Products_Info $this
+ */
+$_item = $this->getItem();
+$escapedSku = $this->escapeHtml((string) $_item->getSku());
+?>
+<h3 class="product-name product-sku"><?= $escapedSku ?></h3>
+<p class="tier-prices"><?= $this->getTierPriceHtml() ?></p>
+<p class="item-msg error"><?= $this->getMessage() ?></p>
+<p class="item-configure"><?= $this->getLink() ?></p>
+<input type="hidden" name="failed[<?= $escapedSku ?>][sku]" value="<?= $this->escapeHtml((string) $_item->getSku()) ?>" />
+<input type="hidden" name="failed[<?= $escapedSku ?>][code]" value="<?= $this->escapeHtml((string) $_item->getCode()) ?>" />
+<input type="hidden" name="failed[<?= $escapedSku ?>][qty]" value="<?= $this->escapeHtml((string) $_item->getQty()) ?>" class="sku_failed_qty" />
+<?php if (!$this->isItemSkuFailed()): ?>
+    <?php if ($_item->getQtyMaxAllowed()): ?>
+        <input type="hidden" class="qty_max_allowed" value="<?= $this->escapeHtml((string) $_item->getQtyMaxAllowed()) ?>"/>
+    <?php endif; ?>
+    <?php if ($_item->getQtyMinAllowed()): ?>
+        <input type="hidden" class="qty_min_allowed" value="<?= $this->escapeHtml((string) $_item->getQtyMinAllowed()) ?>"/>
+    <?php endif; ?>
+    <?php if ($_item->getCode() == Enterprise_Checkout_Helper_Data::ADD_ITEM_STATUS_FAILED_QTY_INCREMENTS): ?>
+        <input type="hidden" class="qty_increments" value="<?= $this->escapeHtml((string) $_item->getQtyIncrements()) ?>"/>
+    <?php endif; ?>
+<?php endif; ?>

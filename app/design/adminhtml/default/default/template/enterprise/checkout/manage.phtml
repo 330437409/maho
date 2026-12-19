@@ -1,0 +1,61 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Checkout
+ */
+
+/** @var Enterprise_Checkout_Block_Adminhtml_Manage $this */
+?>
+<?= $this->getChildHtml('checkout.js') ?>
+<script>
+    var checkoutObj = new AdminCheckout(<?= $this->getOrderDataJson() ?>);
+    checkoutObj.setLoadBaseUrl('<?= $this->jsQuoteEscape($this->getLoadBlockUrl()) ?>');
+    checkoutObj.setCurrencySymbol('<?= $this->jsQuoteEscape($this->getCurrencySymbol($this->getCurrentCurrencyCode())) ?>');
+</script>
+
+<div class="content-header">
+    <?= $this->getHeaderHtml() ?>
+    <p class="form-buttons"><?= $this->getButtonsHtml('header') ?></p>
+</div>
+
+<?= $this->getChildHtml('checkout.store.switcher') ?>
+
+<div id="checkout_message">
+    <?= $this->getChildHtml('checkout.message') ?>
+</div>
+
+<div class="entry-edit">
+    <div class="entry-edit-head">
+        <h4 class="fieldset-legend"><?= $this->__('Shopping Cart Items') ?></h4>
+    </div>
+</div>
+<div id="checkout_items">
+<?= $this->getChildHtml('checkout.items') ?>
+</div>
+<div style="overflow:hidden; width:100%;">
+    <div id="coupon_container">
+        <?= $this->getChildHtml('checkout.form_coupon') ?>
+    </div>
+    <?= $this->getChildHtml('update_button') ?>
+    <?= $this->getChildHtml('empty_customer_cart_button') ?>
+</div>
+
+<div id="checkout_errors">
+    <?= $this->getChildHtml('errors') ?>
+</div>
+
+<div id="products_search">
+    <p class="form-buttons" style="text-align:right;">
+        <?= $this->getChildHtml('addto_cart_button') ?>
+    </p>
+    <div id="products_search_accordion">
+        <?= $this->getChildHtml('checkout.accordion') ?>
+    </div>
+    <p></p>
+    <p class="form-buttons" style="text-align:right;">
+        <?= $this->getChildHtml('addto_cart_button') ?>
+    </p>
+</div>
