@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<config>
+    <modules>
+        <Enterprise_PromotionPermissions>
+            <version>1.11.0.0</version>
+        </Enterprise_PromotionPermissions>
+    </modules>
+    <global>
+        <models>
+            <enterprise_promotionpermissions>
+                <class>Enterprise_PromotionPermissions_Model</class>
+            </enterprise_promotionpermissions>
+        </models>
+        <helpers>
+            <enterprise_promotionpermissions>
+                <class>Enterprise_PromotionPermissions_Helper</class>
+            </enterprise_promotionpermissions>
+        </helpers>
+    </global>
+</config>
