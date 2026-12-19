@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<layout>
+    <PERMISSIONS_JAVASCRIPT>
+        <reference name="head">
+            <action method="addJs"><script>enterprise/adminhtml/catalogpermissions.js</script></action>
+        </reference>
+    </PERMISSIONS_JAVASCRIPT>
+    <adminhtml_catalog_category_edit>
+        <update handle="PERMISSIONS_JAVASCRIPT"/>
+    </adminhtml_catalog_category_edit>
+    <adminhtml_system_config_edit>
+        <reference name="head">
+            <action method="addJs"><script>enterprise/adminhtml/catalogpermissions-config.js</script></action>
+        </reference>
+    </adminhtml_system_config_edit>
+</layout>

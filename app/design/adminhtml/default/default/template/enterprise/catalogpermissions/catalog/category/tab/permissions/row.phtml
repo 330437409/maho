@@ -1,0 +1,71 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_CatalogPermissions
+ */
+
+/** @var Enterprise_CatalogPermissions_Block_Adminhtml_Catalog_Category_Tab_Permissions_Row $this */
+$_readonly = $this->isReadonly() ? ' disabled="disabled"' : '';
+?>
+<div class="option-box permission-box" id="{{html_id}}">
+    <?php if (!$this->canEditWebsites()): ?>
+    <input type="hidden" value="<?= $this->getDefaultWebsiteId() ?>" class="<?= $this->getFieldClassName('website') ?>" name="general[permissions][{{index}}][website_id]"/>
+    <?php endif; ?>
+    <input type="hidden" value="" class="<?= $this->getFieldClassName('id') ?>" name="general[permissions][{{index}}][id]"/>
+    <input type="hidden" value="" class="<?= $this->getFieldClassName('_deleted') ?>" name="general[permissions][{{index}}][_deleted]"/>
+    <table cellspacing="0" cellpadding="0" class="option-header">
+        <thead>
+            <tr>
+                <?php if ($this->canEditWebsites()): ?>
+                <th><?= $this->helper('enterprise_catalogpermissions')->__('Website') ?> <span class="required">*</span></th>
+                <?php endif; ?>
+                <th><?= $this->helper('enterprise_catalogpermissions')->__('Customer Group') ?> <span class="required">*</span></th>
+                <?php foreach ($this->getGrants() as $_label): ?>
+                <th><?= $_label ?></th>
+                <?php endforeach; ?>
+                <th class="a-right"><?= $this->getDeleteButtonHtml() ?></th>
+
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <?php if ($this->canEditWebsites()): ?>
+                <td><select <?= $_readonly ?> class="<?= $this->getFieldClassName('website_id') ?> select is-unique required-entry" name="general[permissions][{{index}}][website_id]">
+                    <option value=""><?= $this->helper('enterprise_catalogpermissions')->__('-- Please Select --') ?></option>
+                    <option value="-1"><?= $this->helper('enterprise_catalogpermissions')->__('All Websites') ?></option>
+                    <?php foreach ($this->getWebsiteCollection() as $_website): ?>
+                        <option value="<?= $_website->getId() ?>"><?= $this->escapeHtml($_website->getName()) ?></option>
+                    <?php endforeach; ?>
+                </select></td>
+                <?php endif; ?>
+                <td>
+                    <select <?= $_readonly ?> class="<?= $this->getFieldClassName('customer_group_id') ?> select is-unique required-entry" name="general[permissions][{{index}}][customer_group_id]">
+                        <option value=""><?= $this->helper('enterprise_catalogpermissions')->__('-- Please Select --') ?></option>
+                        <option value="-1"><?= $this->helper('enterprise_catalogpermissions')->__('All Customer Groups') ?></option>
+                        <?php foreach ($this->getCustomerGroupCollection() as $_customerGroup): ?>
+                            <option value="<?= $_customerGroup->getId() ?>"><?= $this->escapeHtml($_customerGroup->getCode()) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </td>
+                <?php foreach ($this->getGrants() as $_fieldId => $_label): ?>
+                <td>
+                    <input <?= $_readonly ?> type="radio" class="<?= $this->getFieldClassName($_fieldId) ?>" name="general[permissions][{{index}}][<?= $_fieldId ?>]" id="category_permissions_{{index}}_<?= $_fieldId ?>_allow" value="-1" {{<?= $_fieldId ?>_-1}} {{<?= $_fieldId ?>_disabled}}/><label for="category_permissions_{{index}}_<?= $_fieldId ?>_allow">
+                        <?= $this->helper('enterprise_catalogpermissions')->__('Allow') ?>
+                    </label><br />
+                    <input <?= $_readonly ?> type="radio" class="<?= $this->getFieldClassName($_fieldId) ?>" name="general[permissions][{{index}}][<?= $_fieldId ?>]" id="category_permissions_{{index}}_<?= $_fieldId ?>_deny" value="-2" {{<?= $_fieldId ?>_-2}} {{<?= $_fieldId ?>_disabled}}/><label for="category_permissions_{{index}}_<?= $_fieldId ?>_deny">
+                        <?= $this->helper('enterprise_catalogpermissions')->__('Deny') ?>
+                    </label><br />
+                    <input <?= $_readonly ?> type="radio" class="<?= $this->getFieldClassName($_fieldId) ?>" name="general[permissions][{{index}}][<?= $_fieldId ?>]" id="category_permissions_{{index}}_<?= $_fieldId ?>_default" value="0" {{<?= $_fieldId ?>_0}} {{<?= $_fieldId ?>_disabled}}/><label for="category_permissions_{{index}}_<?= $_fieldId ?>_default">
+                        <?= $this->helper('enterprise_catalogpermissions')->__('Use parent') ?>
+                        <span class="permissions-use-parent <?= $_fieldId ?>"></span>
+                    </label>
+                </td>
+                <?php endforeach; ?>
+            </tr>
+        </tbody>
+    </table>
+    <input type="hidden" value="" class="permission-duplicate" id="category_permissions_{{index}}_duplicate"/>
+</div>
