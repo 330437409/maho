@@ -1,0 +1,45 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_CatalogEvent
+ */
+
+/** @var Enterprise_CatalogEvent_Block_Adminhtml_Event_Edit_Category $this */
+?>
+<div class="entry-edit">
+    <div class="entry-edit-head">
+        <h4 class="icon-head head-edit-form fieldset-legend"><?= Mage::helper('enterprise_catalogevent')->__('Select Category') ?></h4>
+    </div>
+    <fieldset>
+        <div id="tree-div" class="hor-scroll" style="width:auto;"></div>
+    </fieldset>
+</div>
+
+<?php if ($this->getRoot()): ?>
+<style>
+.em { font-style: italic; }
+</style>
+<script type="module">
+    const currentUrl = <?= Mage::helper('core')->jsEscape($this->getCurrentUrl()) ?>;
+    const tree = new MahoTree('tree-div', {
+        showRootNode: false,
+        lazyload: {
+            nodeParameter: 'id',
+            dataUrl: <?= Mage::helper('core')->jsEscape($this->getLoadTreeUrl()) ?>,
+        },
+        selectable: {
+            mode: 'single',
+            showInputs: false,
+            onSelect: (selected) => {
+                if (selected.length === 1) {
+                    window.location = currentUrl + 'category_id/' + selected[0].id;
+                }
+            },
+        },
+    });
+    tree.setRootNode(<?= $this->getTreeArray(null, true) ?>);
+</script>
+<?php endif; ?>

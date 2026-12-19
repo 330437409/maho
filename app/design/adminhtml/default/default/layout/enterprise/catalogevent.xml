@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<layout version="0.1.0">
+    <adminhtml_catalog_event_index>
+        <reference name="content">
+            <block name="event_grid_container" type="enterprise_catalogevent/adminhtml_event" />
+        </reference>
+    </adminhtml_catalog_event_index>
+
+    <adminhtml_catalog_event_edit>
+        <reference name="content">
+            <block name="event_edit_page" type="enterprise_catalogevent/adminhtml_event_edit" />
+        </reference>
+        <reference name="left">
+            <block before="-" type="adminhtml/store_switcher" name="store_switcher" template="store/switcher.phtml"></block>
+        </reference>
+    </adminhtml_catalog_event_edit>
+
+    <adminhtml_catalog_category_edit>
+        <reference name="category.edit">
+            <block name="event.buttons" type="enterprise_catalogevent/adminhtml_catalog_category_edit_buttons">
+                <action method="addButtons"></action>
+            </block>
+        </reference>
+    </adminhtml_catalog_category_edit>
+</layout>

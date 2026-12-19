@@ -1,0 +1,61 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_CatalogEvent
+ */
+
+/** @var Enterprise_CatalogEvent_Block_Catalog_Product_Event $this */
+$_event = $this->getEvent();
+?>
+<?php if ($_event && $this->canDisplay()): ?>
+<div class="event-container container-<?= $this->escapeHtml((string) $_event->getStatus()) ?>">
+<div class="event <?= $this->escapeHtml((string) $_event->getStatus()) ?>">
+<div class="status">
+<?= $this->getStatusText($_event) ?>
+</div>
+<?php switch ($_event->getStatus()):
+        case 'upcoming': ?>
+        <div class="event-dates">
+        <div class="start">
+            <span class="date-part"><?= $this->getEventDate('start', $_event) ?></span>
+
+            <span class="time-part"><?= $this->getEventTime('start', $_event, 'hh a zzz') ?></span>
+        </div>
+        <div class="end">
+            <span class="delimiter-part">-</span>
+            <span class="date-part"><?= $this->getEventDate('end', $_event) ?></span>
+            <span class="time-part"><?= $this->getEventTime('end', $_event, 'hh a zzz') ?></span>
+        </div>
+        </div>
+    <?php break;
+        case 'open': ?>
+        <div class="event-ticker" id="event-ticker-<?= (int) $_event->getId() ?>">
+            <div class="container">
+                <span class="days">00</span><span class="delimiter">:</span><span class="hour">00</span><span class="delimiter">:</span><span class="minute">00</span><span class="delimiter">:</span><span class="second">00</span>
+            </div>
+        </div>
+        <script>
+        new Enterprise.CatalogEvent.Ticker('event-ticker-<?= (int) $_event->getId() ?>', <?= $this->getSecondsToClose($_event) ?>);
+        </script>
+    <?php break;
+        case 'closed': ?>
+        <div class="event-dates">
+        <div class="start">
+            <span class="date-part"><?= $this->getEventDate('start', $_event) ?></span>
+
+            <span class="time-part"><?= $this->getEventTime('start', $_event, 'hh a zzz') ?></span>
+        </div>
+        <div class="end">
+            <span class="delimiter-part">-</span>
+            <span class="date-part"><?= $this->getEventDate('end', $_event) ?></span>
+            <span class="time-part"><?= $this->getEventTime('end', $_event, 'hh a zzz') ?></span>
+        </div>
+        </div>
+    <?php break; ?>
+<?php endswitch; ?>
+</div>
+</div>
+<?php endif; ?>
