@@ -1,0 +1,30 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_CatalogPermissions
+ */
+
+/** @var Enterprise_CatalogPermissions_Block_Adminhtml_Catalog_Category_Tab_Permissions $this */
+?>
+<ul class="messages">
+    <li class="notice-msg">
+        <ul>
+            <li><?= Mage::helper('enterprise_catalogpermissions')->__('Permissions do not depend on store views.') ?></li>
+        </ul>
+    </li>
+</ul>
+<div class="entry-edit permissions custom-options" id="category_permissions_<?= $this->getCategoryId() ?>">
+    <div class="entry-edit-head">
+        <h4><?= $this->helper('enterprise_catalogpermissions')->__('Category Permissions') ?></h4>
+        <div class="right"><?= $this->getAddButtonHtml() ?></div>
+    </div>
+
+    <div class="box items">
+    </div>
+</div>
+<script>
+window.categoryPermissionsTab = new Enterprise.CatalogPermissions.CategoryTab('category_permissions_<?= $this->getCategoryId() ?>', <?= $this->getConfigJson() ?>);
+</script>
