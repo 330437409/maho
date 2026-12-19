@@ -1,0 +1,54 @@
+<?php
+
+/**
+ * Page cache report tabs.
+ *
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_PageCache
+ */
+
+declare(strict_types=1);
+
+class Enterprise_PageCache_Block_Adminhtml_Dashboard_Tabs extends Mage_Adminhtml_Block_Widget_Tabs
+{
+    #[\Override]
+    protected function _construct(): void
+    {
+        parent::_construct();
+        $this->setId('page_cache_tabs');
+        $this->setDestElementId('page_cache_tab_content');
+        $this->setTemplate('enterprise/pagecache/tabs.phtml');
+    }
+
+    #[\Override]
+    protected function _beforeToHtml(): static
+    {
+        $this->addTab('trend', [
+            'label' => $this->__('Trend'),
+            'content' => $this->getLayout()
+                ->createBlock('page_cache/adminhtml_dashboard_tab_trend')
+                ->toHtml(),
+        ]);
+        $this->addTab('top_missed', [
+            'label' => $this->__('Top Missed URLs'),
+            'content' => $this->getLayout()
+                ->createBlock('page_cache/adminhtml_dashboard_tab_topMissed')
+                ->toHtml(),
+        ]);
+        $this->addTab('recent', [
+            'label' => $this->__('Recent Events'),
+            'content' => $this->getLayout()
+                ->createBlock('page_cache/adminhtml_dashboard_tab_recent')
+                ->toHtml(),
+        ]);
+        $this->addTab('invalidations', [
+            'label' => $this->__('Invalidation Log'),
+            'content' => $this->getLayout()
+                ->createBlock('page_cache/adminhtml_dashboard_tab_invalidations')
+                ->toHtml(),
+        ]);
+
+        return parent::_beforeToHtml();
+    }
+}
