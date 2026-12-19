@@ -1,0 +1,52 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<config>
+    <acl>
+        <resources>
+            <admin>
+                <children>
+                    <promo>
+                        <children>
+                            <enterprise_reminder translate="title" module="enterprise_reminder">
+                                <title>Automated Email Reminder Rules</title>
+                                <sort_order>20</sort_order>
+                            </enterprise_reminder>
+                        </children>
+                    </promo>
+                    <system>
+                        <children>
+                            <config>
+                                <children>
+                                    <promo translate="title" module="enterprise_reminder">
+                                        <title>Promo Section</title>
+                                        <sort_order>10</sort_order>
+                                    </promo>
+                                </children>
+                            </config>
+                        </children>
+                    </system>
+                </children>
+            </admin>
+        </resources>
+    </acl>
+    <menu>
+        <promo>
+            <children>
+                <reminder translate="title" module="enterprise_reminder">
+                    <title>Automated Email Reminder Rules</title>
+                    <action>adminhtml/reminder</action>
+                    <sort_order>20</sort_order>
+                    <depends>
+                        <module>Enterprise_Reminder</module>
+                        <config>promo/enterprise_reminder/enabled</config>
+                    </depends>
+                    <resource>promo/enterprise_reminder</resource>
+                </reminder>
+            </children>
+        </promo>
+    </menu>
+</config>

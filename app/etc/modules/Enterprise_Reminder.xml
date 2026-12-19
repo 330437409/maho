@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<config>
+    <modules>
+        <Enterprise_Reminder>
+            <active>true</active>
+            <codePool>core</codePool>
+            <depends>
+                <Mage_Catalog/>
+                <Mage_Customer/>
+                <Mage_Adminhtml/>
+                <Mage_Checkout/>
+                <Mage_Wishlist/>
+                <Mage_SalesRule/>
+                <Mage_Rule/>
+            </depends>
+        </Enterprise_Reminder>
+    </modules>
+</config>
