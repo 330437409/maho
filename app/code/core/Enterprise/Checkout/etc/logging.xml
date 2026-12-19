@@ -1,0 +1,51 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<logging>
+    <actions>
+        <apply_coupon translate="label" module="enterprise_checkout">
+            <label>Apply Coupon</label>
+        </apply_coupon>
+        <add_to_cart translate="label" module="enterprise_checkout">
+            <label>Add To Cart</label>
+        </add_to_cart>
+    </actions>
+    <enterprise_checkout translate="label">
+        <label>Shopping Cart Management</label>
+        <actions>
+            <adminhtml_checkout_index>
+                <action>view</action>
+                <expected_models>
+                    <sales__quote/>
+                </expected_models>
+            </adminhtml_checkout_index>
+            <adminhtml_checkout_applyCoupon>
+                <action>apply_coupon</action>
+                <expected_models>
+                    <sales__quote/>
+                </expected_models>
+                <post_dispatch>postDispatchAdminCheckoutApplyCoupon</post_dispatch>
+            </adminhtml_checkout_applyCoupon>
+            <adminhtml_checkout_updateItems>
+                <action>save</action>
+                <expected_models>
+                    <sales__quote_item/>
+                </expected_models>
+            </adminhtml_checkout_updateItems>
+            <adminhtml_checkout_addToCart>
+                <action>add_to_cart</action>
+                <expected_models>
+                    <sales__quote_item>
+                    <additional_data>
+                    <item_id/>
+                    <quote_id/>
+                    </additional_data>
+                    </sales__quote_item>
+                </expected_models>
+            </adminhtml_checkout_addToCart>
+        </actions>
+    </enterprise_checkout>
+</logging>

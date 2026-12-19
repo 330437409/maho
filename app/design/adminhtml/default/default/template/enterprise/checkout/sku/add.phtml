@@ -1,0 +1,78 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Checkout
+ */
+
+/** @var Enterprise_Checkout_Block_Adminhtml_Sku_Abstract $this */
+?>
+<div class="entry-edit add-by-sku">
+    <div class="fieldset grid">
+        <table class="border" id="sku_table" cellspacing="0">
+            <colgroup>
+                <col class="col-sku" />
+                <col class="col-qty" />
+            </colgroup>
+            <thead>
+                <tr class="headings">
+                    <th><?= $this->__('SKU') ?></th>
+                    <th class="last"><?= $this->__('Qty') ?></th>
+                </tr>
+            </thead>
+            <tbody id="sku_container">
+                <tr>
+                    <td><input id="input_sku" type="text" name="sku" value="" class="input-text"></td>
+                    <td class="last">
+                        <div class="input-box"><input id="sku_qty_0" type="text" name="qty" value="" class="input-text qty"></div><?= $this->getAddButtonHtml() ?>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+        <div class="add-sku-csv">
+            <ul class="form-list">
+                <li>
+                    <label for="sku_upload"><?= $this->__('File') ?></label>
+                    <div class="input-box"><input type="file" id="sku_upload" name="<?= Enterprise_Checkout_Model_Import::FIELD_NAME_SOURCE_FILE ?>" value=""></div>
+                    <button type="button" onclick="resetUploadField()" class="button btn-reset"><span><span><span><?= $this->__('Reset') ?></span></span></span></button>
+                    <p class="note"><span><?= $this->__('Allowed file type: csv.<br/>File must contain two columns, with "sku" and "qty" in the header row.') ?></span></p>
+                </li>
+            </ul>
+            <script>
+                function resetUploadField() {
+                    const upload = document.getElementById('sku_upload');
+                    if (upload) {
+                        upload.value = '';
+                    }
+                }
+            </script>
+        </div>
+    </div>
+</div>
+<script>
+    function initSku() {
+        window.addBySku = new AddBySku(<?= $this->getJsOrderObject() ?>, <?= $this->getAddBySkuDataJson() ?>);
+        AddBySku.prototype.add = function() {
+            const id = ++this.lastId;
+            const container = document.getElementById(this.dataContainerId);
+            if (!container) {
+                return;
+            }
+            const row = document.createElement('tr');
+            row.innerHTML =
+                '<td><input id="sku_' + id + '" type="text" value="" name="sku" class="input-text"></td>'
+                + '<td class="last"><div class="input-box"><input id="sku_qty_' + id + '" type="text" value="" name="qty" class="input-text qty"></div>'
+                + this.deleteButtonHtml + '</td>';
+            container.appendChild(row);
+            const fields = container.querySelectorAll('#sku_' + id + ', #sku_qty_' + id);
+            fields.forEach((field) => {
+                field.addEventListener('keypress', this.formKeyPress.bind(this));
+            });
+        };
+        <?= $this->getAdditionalJavascript() ?>
+    }
+
+    <?= $this->getContextSpecificJs() ?>
+</script>

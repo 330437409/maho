@@ -1,0 +1,153 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Checkout
+ */
+
+/**
+ * Order by SKU Failed Items grid
+ *
+ * @see Enterprise_Checkout_Block_Sku_Products
+ */
+
+/** @var Enterprise_Checkout_Block_Sku_Products $this */
+?>
+<div class="failed-products">
+    <h2 class="sub-title"><?= $this->__('Products Requiring Attention') ?></h2>
+    <form action="<?= $this->escapeUrl($this->getFormActionUrl()) ?>" method="post">
+        <?= $this->getBlockHtml('formkey') ?>
+        <div class="fieldset">
+            <table id="failed-products-table" class="data-table cart-table">
+                <col width="1" />
+                <col />
+                <col width="1" />
+            <?php if ($this->helper('wishlist')->isAllowInCart()): ?>
+                <col width="1" />
+            <?php endif; ?>
+            <?php if ($this->helper('tax')->displayCartPriceExclTax() || $this->helper('tax')->displayCartBothPrices()): ?>
+                <col width="1" />
+            <?php endif; ?>
+            <?php if ($this->helper('tax')->displayCartPriceInclTax() || $this->helper('tax')->displayCartBothPrices()): ?>
+                <col width="1" />
+            <?php endif; ?>
+                <col width="1" />
+            <?php if ($this->helper('tax')->displayCartPriceExclTax() || $this->helper('tax')->displayCartBothPrices()): ?>
+                <col width="1" />
+            <?php endif; ?>
+            <?php if ($this->helper('tax')->displayCartPriceInclTax() || $this->helper('tax')->displayCartBothPrices()): ?>
+                <col width="1" />
+            <?php endif; ?>
+                <col width="1" />
+
+            <?php $mergedCells = ($this->helper('tax')->displayCartBothPrices() ? 2 : 1); ?>
+                <thead>
+                    <tr>
+                        <th rowspan="<?= $mergedCells ?>">&nbsp;</th>
+                        <th rowspan="<?= $mergedCells ?>"><span class="nobr"><?= $this->__('Product Name') ?></span></th>
+                        <th rowspan="<?= $mergedCells ?>"></th>
+                        <?php if ($this->helper('wishlist')->isAllowInCart()): ?>
+                        <th rowspan="<?= $mergedCells ?>" class="a-center"><span class="nobr"></span></th>
+                        <?php endif; ?>
+                        <th class="a-center" colspan="<?= $mergedCells ?>"><span class="nobr"><?= $this->__('Unit Price') ?></span></th>
+                        <th rowspan="<?= $mergedCells ?>" class="a-center"><?= $this->__('Qty') ?></th>
+                        <th rowspan="<?= $mergedCells ?>" class="a-center"><?= $this->__('Remove') ?></th>
+                    </tr>
+                    <?php if ($this->helper('tax')->displayCartBothPrices()): ?>
+                    <tr>
+                        <th class="a-right"><?= $this->helper('tax')->getIncExcTaxLabel(false) ?></th>
+                        <th><?= $this->helper('tax')->getIncExcTaxLabel(true) ?></th>
+                    </tr>
+                    <?php endif; ?>
+                </thead>
+                <tfoot>
+                    <tr>
+                        <td colspan="50" class="a-right">
+                            <button type="submit" title="<?= $this->quoteEscape($this->__('Add to Cart')) ?>" class="button btn-update"><span><span><?= $this->__('Add to Cart') ?></span></span></button>
+                            <button id="remove_all_failed_items" type="button" title="<?= $this->quoteEscape($this->__('Remove All')) ?>" class="button"><span><span><?= $this->__('Remove All') ?></span></span></button>
+                        </td>
+                    </tr>
+                </tfoot>
+                <tbody>
+                    <?php foreach ($this->getItems() as $_item): ?>
+                        <?= $this->getItemHtml($_item) ?>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </form>
+</div>
+<script>
+    (function () {
+        const removeAllButton = document.getElementById('remove_all_failed_items');
+        if (removeAllButton) {
+            removeAllButton.addEventListener('click', function () {
+                setLocation(<?= json_encode($this->getDeleteAllItemsUrl()) ?>);
+            });
+        }
+
+        const failedTable = document.getElementById('failed-products-table');
+        if (!failedTable) {
+            return;
+        }
+
+        document.querySelectorAll('.sku-out-of-stock').forEach(function (element) {
+            const row = element.closest('tr');
+            const qtyElement = row ? row.querySelector('td input.qty') : null;
+            if (qtyElement) {
+                qtyElement.classList.add('disabled');
+                qtyElement.disabled = true;
+            }
+        });
+
+        document.querySelectorAll('input.sku_failed_qty').forEach(function (element) {
+            const row = element.closest('tr');
+            const qtyElement = row ? row.querySelector('td input.qty') : null;
+            if (qtyElement) {
+                qtyElement.addEventListener('change', function () {
+                    element.value = qtyElement.value;
+                });
+            }
+        });
+
+        function modulo(dividend, divisor) {
+            const epsilon = divisor / 10000;
+            let remainder = dividend % divisor;
+            if (Math.abs(remainder - divisor) < epsilon || Math.abs(remainder) < epsilon) {
+                remainder = 0;
+            }
+            return remainder;
+        }
+
+        function validateErrorGrid() {
+            failedTable.querySelectorAll('input.qty').forEach(function (qtyElement) {
+                if (qtyElement.disabled) {
+                    qtyElement.classList.remove('validation-failed');
+                    return;
+                }
+                const tr = qtyElement.closest('tr');
+                if (!tr) {
+                    return;
+                }
+                const maxAllowed = tr.querySelector('.qty_max_allowed');
+                const minAllowed = tr.querySelector('.qty_min_allowed');
+                const qtyIncrements = tr.querySelector('.qty_increments');
+                const qty = parseFloat(qtyElement.value);
+                const isMaxAllowedValid = !maxAllowed || qty <= parseFloat(maxAllowed.value);
+                const isMinAllowedValid = !minAllowed || qty >= parseFloat(minAllowed.value);
+                const isQtyIncrementsValid = !qtyIncrements
+                    || modulo(qty, parseFloat(qtyIncrements.value)) === 0;
+                if (isMaxAllowedValid && isMinAllowedValid && isQtyIncrementsValid && qty > 0) {
+                    qtyElement.classList.remove('validation-failed');
+                } else {
+                    qtyElement.classList.add('validation-failed');
+                }
+            });
+        }
+
+        validateErrorGrid();
+        document.addEventListener('keyup', validateErrorGrid);
+    })();
+</script>

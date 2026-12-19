@@ -1,0 +1,79 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<config>
+    <modules>
+        <Enterprise_Checkout>
+            <version>1.11.0.0</version>
+        </Enterprise_Checkout>
+    </modules>
+    <global>
+        <models>
+            <enterprise_checkout>
+                <class>Enterprise_Checkout_Model</class>
+                <resourceModel>enterprise_checkout_resource</resourceModel>
+            </enterprise_checkout>
+            <enterprise_checkout_resource>
+                <class>Enterprise_Checkout_Model_Resource</class>
+            </enterprise_checkout_resource>
+        </models>
+        <blocks>
+            <enterprise_checkout>
+                <class>Enterprise_Checkout_Block</class>
+            </enterprise_checkout>
+        </blocks>
+        <helpers>
+            <enterprise_checkout>
+                <class>Enterprise_Checkout_Helper</class>
+            </enterprise_checkout>
+        </helpers>
+    </global>
+    <adminhtml>
+        <layout>
+            <updates>
+                <enterprise_checkout>
+                    <file>enterprise/checkout.xml</file>
+                </enterprise_checkout>
+            </updates>
+        </layout>
+        <translate>
+            <modules>
+                <Enterprise_Checkout>
+                    <files>
+                        <default>Enterprise_Checkout.csv</default>
+                    </files>
+                </Enterprise_Checkout>
+            </modules>
+        </translate>
+    </adminhtml>
+    <frontend>
+        <routers>
+            <checkout>
+                <args>
+                    <modules>
+                        <enterprise_checkout before="Mage_Checkout">Enterprise_Checkout</enterprise_checkout>
+                    </modules>
+                </args>
+            </checkout>
+        </routers>
+        <layout>
+            <updates>
+                <enterprise_checkout>
+                    <file>enterprise/checkout.xml</file>
+                </enterprise_checkout>
+            </updates>
+        </layout>
+        <translate>
+            <modules>
+                <Enterprise_Checkout>
+                    <files>
+                        <default>Enterprise_Checkout.csv</default>
+                    </files>
+                </Enterprise_Checkout>
+            </modules>
+        </translate>
+    </frontend>
+</config>

@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<jstranslator>
+    <sales-order-create-addproducts translate="message" module="enterprise_checkout">
+        <message>Add Products By SKU</message>
+    </sales-order-create-addproducts>
+</jstranslator>

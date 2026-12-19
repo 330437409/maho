@@ -1,0 +1,49 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Checkout
+ */
+
+/**
+ * Order by SKU Failed Items renderer
+ */
+
+/** @var Mage_Checkout_Block_Cart_Item_Renderer $this */
+$_item = $this->getItem();
+$displayBothPrices = $this->helper('tax')->displayCartBothPrices();
+$additionalInfoBlock = $this->getProductAdditionalInformationBlock();
+$_params = $this->escapeHtml(json_encode(['form_key' => $this->getFormKey()]));
+?>
+<tr>
+    <td>
+        <img src="<?= $this->getProductThumbnail()->resize(75) ?>" width="75" height="75" alt="<?= $this->escapeHtml($this->getProductName()) ?>" />
+    </td>
+    <td>
+        <h3 class="product-name"><?= $this->escapeHtml($this->getProductName()) ?></h3>
+        <?php if ($additionalInfoBlock): ?>
+            <?= $additionalInfoBlock->setItem($_item)->toHtml() ?>
+        <?php endif; ?>
+    </td>
+    <td class="a-center"></td>
+    <?php if ($this->helper('wishlist')->isAllowInCart()): ?><td class="a-center"></td><?php endif; ?>
+    <td class="a-right"<?php if ($displayBothPrices): ?> colspan="2"<?php endif; ?>></td>
+    <td class="a-center">
+        <input name="cart[<?= $_item->getId() ?>][qty]" value="<?= $this->getQty() ?>" size="4"
+               title="<?= $this->quoteEscape($this->__('Qty')) ?>"
+               class="input-text qty disabled" maxlength="12" disabled="disabled" />
+    </td>
+    <td class="a-center last">
+        <a href="#"
+           title="<?= $this->quoteEscape($this->__('Remove item')) ?>"
+           class="btn-remove btn-remove2"
+           onclick="customFormSubmit(
+                   '<?= $this->escapeUrl($this->getDeleteUrlCustom(false)) ?>',
+                   '<?= $this->escapeHtml(json_encode(['form_key' => $this->getFormKey()])) ?>',
+                   'post')">
+            <?= $this->__('Remove item') ?>
+        </a>
+    </td>
+</tr>

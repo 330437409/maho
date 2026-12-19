@@ -1,0 +1,214 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Checkout
+ */
+
+/**
+ * Order by SKU widget template
+ *
+ * @var Enterprise_Checkout_Block_Widget_Sku $this
+ */
+$uniqueSuffix = '_' . $this->helper('core')->getRandomString(20);
+$skuFormId = 'skuForm' . $uniqueSuffix;
+$qtyValidationClasses = 'required-entry validate-number validate-greater-than-zero'
+    . ' validate-number-range number-range-0.0001-99999999.9999';
+?>
+<div class="widget widget-addbysku">
+    <div class="block block-addbysku">
+        <?php if (!$this->getIsTitleHidden()): ?>
+        <div class="block-title">
+            <strong><span><?= $this->__('Order by SKU') ?></span></strong>
+        </div>
+        <?php endif; ?>
+        <form id="<?= $skuFormId ?>" action="<?= $this->escapeUrl($this->getFormAction()) ?>" method="post"<?php if ($this->getIsMultipart()): ?> enctype="multipart/form-data"<?php endif; ?>>
+            <?= $this->getBlockHtml('formkey') ?>
+            <div class="block-content">
+                <table id="items-table<?= $uniqueSuffix ?>" class="sku-table data-table" cellspacing="0" cellpadding="0">
+                    <colgroup>
+                        <col class="col-sku" />
+                        <col class="col-qty" />
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th><?= $this->__('SKU') ?></th>
+                            <th class="last"><?= $this->__('Qty') ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="order-row">
+                            <td><div class="input-box"><input type="text" name="items[0<?= $uniqueSuffix ?>][sku]" class="input-text" /></div></td>
+                            <td class="last"><div class="input-box"><input type="text" pattern="\d*(\.\d+)?" name="items[0<?= $uniqueSuffix ?>][qty]" class="input-text qty" maxlength="13" /></div></td>
+                        </tr>
+                    </tbody>
+                    <tfoot>
+                    <tr class="last">
+                        <td colspan="2" class="last">
+                            <span href="#" id="add_new_item_button<?= $uniqueSuffix ?>" title="<?= $this->__('Add Row') ?>" class="add-row"><?= $this->__('Add Row') ?></span>
+                        </td>
+                    </tr>
+                    </tfoot>
+                </table>
+                <?= $this->getChildHtml() ?>
+                <div class="actions">
+                    <button id="sku-submit-button<?= $uniqueSuffix ?>" type="submit" title="<?= $this->quoteEscape($this->__('Add to Cart')) ?>" class="button"><span><span><?= $this->__('Add to Cart') ?></span></span></button>
+                </div>
+                <?php if ($this->getLink()): ?>
+                    <p class="link-widget-sku"><?= $this->getLink() ?></p>
+                <?php endif; ?>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+(function () {
+    const suffix = <?= json_encode($uniqueSuffix) ?>;
+    const formId = <?= json_encode($skuFormId) ?>;
+    const tableId = <?= json_encode('items-table' . $uniqueSuffix) ?>;
+    const qtyValidationClasses = <?= json_encode($qtyValidationClasses) ?>;
+    const fileImportedParamName = <?= json_encode($this->getRequestParameterSkuFileImportedFlag()) ?>;
+    const removeRowTitle = <?= json_encode($this->jsQuoteEscape($this->__('Remove Row'))) ?>;
+    const form = document.getElementById(formId);
+    if (!form) {
+        return;
+    }
+    const table = document.getElementById(tableId);
+    if (!table) {
+        return;
+    }
+    const tbody = table.querySelector('tbody');
+    let itemCount = 1;
+
+    function getRowInputs(row) {
+        return {
+            sku: row.querySelector('input[name$="[sku]"]'),
+            qty: row.querySelector('input[name$="[qty]"]')
+        };
+    }
+
+    function validateRow(qtyInput, checkActiveElement) {
+        const row = qtyInput.closest('tr');
+        if (!row) {
+            return true;
+        }
+        const inputs = getRowInputs(row);
+        if (!inputs.sku || !inputs.qty) {
+            return true;
+        }
+        const skuEmpty = Validation.get('IsEmpty').test(inputs.sku.value);
+        if ((!checkActiveElement || document.activeElement !== inputs.qty) && !skuEmpty) {
+            qtyValidationClasses.split(' ').forEach(function (cls) {
+                inputs.qty.classList.add(cls);
+            });
+        } else {
+            if (typeof inputs.qty.keepValidation === 'undefined' || !inputs.qty.keepValidation || skuEmpty) {
+                qtyValidationClasses.split(' ').forEach(function (cls) {
+                    inputs.qty.classList.remove(cls);
+                });
+                const parent = inputs.qty.parentNode;
+                const advice = parent ? parent.querySelector('.validation-advice') : null;
+                if (advice) {
+                    advice.remove();
+                }
+                inputs.qty.keepValidation = true;
+            }
+            if (skuEmpty) {
+                inputs.qty.keepValidation = false;
+            }
+        }
+        return skuEmpty || Validation.validate(inputs.qty);
+    }
+
+    function bindRow(row) {
+        const inputs = getRowInputs(row);
+        if (!inputs.sku || !inputs.qty) {
+            return;
+        }
+        const deferred = function () {
+            setTimeout(function () {
+                validateRow(inputs.qty, true);
+            }, 200);
+        };
+        inputs.sku.addEventListener('blur', deferred);
+        inputs.qty.addEventListener('blur', deferred);
+    }
+
+    function addRow() {
+        const id = itemCount++ + suffix;
+        const row = document.createElement('tr');
+        row.className = 'order-row';
+        row.innerHTML =
+            '<td><div class="input-box"><input type="text" name="items[' + id + '][sku]" class="input-text" /></div></td>'
+            + '<td class="last"><div class="input-box"><input type="text" name="items[' + id + '][qty]" class="input-text qty" maxlength="13" /></div>'
+            + '<span class="btn-remove" title="' + removeRowTitle + '"></span></td>';
+        tbody.appendChild(row);
+        bindRemoveButtons();
+        bindRow(row);
+    }
+
+    function removeRow(event) {
+        const row = event.target.closest('tr');
+        if (row) {
+            row.remove();
+        }
+    }
+
+    function bindRemoveButtons() {
+        table.querySelectorAll('.btn-remove').forEach(function (button) {
+            if (!button.dataset.bound) {
+                button.dataset.bound = '1';
+                button.addEventListener('click', removeRow);
+            }
+        });
+    }
+
+    const addButton = document.getElementById('add_new_item_button' + suffix);
+    if (addButton) {
+        addButton.addEventListener('click', function (event) {
+            event.preventDefault();
+            addRow();
+        });
+    }
+    const initialRow = tbody.querySelector('tr.order-row');
+    if (initialRow) {
+        bindRow(initialRow);
+    }
+    bindRemoveButtons();
+
+    form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        let importedFlag = form.querySelector('input[name="' + fileImportedParamName + '"]');
+        if (!importedFlag) {
+            importedFlag = document.createElement('input');
+            importedFlag.type = 'hidden';
+            importedFlag.name = fileImportedParamName;
+            importedFlag.value = '0';
+            form.appendChild(importedFlag);
+        }
+        const fileInput = form.querySelector('input[name="sku_file"]');
+        if (fileInput && fileInput.files && fileInput.files.length > 0) {
+            importedFlag.value = '1';
+        } else {
+            importedFlag.value = '0';
+        }
+        let valid = true;
+        tbody.querySelectorAll('input.input-text').forEach(function (element) {
+            const row = element.closest('tr');
+            if (!row) {
+                return;
+            }
+            const inputs = getRowInputs(row);
+            if (inputs.sku && inputs.qty && !Validation.get('IsEmpty').test(inputs.sku.value)) {
+                valid = validateRow(inputs.qty, false) && valid;
+            }
+        });
+        if (valid) {
+            form.submit();
+        }
+    });
+})();
+</script>
