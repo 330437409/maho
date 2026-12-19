@@ -1,0 +1,67 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Cms
+ */
+
+/** @var Enterprise_Cms_Block_Hierarchy_Pagination $this */
+?>
+<div class="pager pager-only">
+    <div class="pages">
+        <strong><?= $this->__('Page:') ?></strong>
+        <ol>
+        <?php if ($this->canShowSequence()): ?>
+            <?php if ($this->canShowPrevious()): ?>
+            <?php $previousNode = $this->getPreviousNode(); ?>
+            <li><a class="previous" href="<?= $this->escapeUrl($previousNode?->getUrl()) ?>"><img src="<?= $this->getSkinUrl('images/pager_arrow_left.gif') ?>" alt="<?= $this->quoteEscape($this->__('Previous')) ?>" class="v-middle" /></a></li>
+            <?php endif; ?>
+        <?php endif; ?>
+
+        <?php if ($this->canShowOuter() && $this->canShowFirst()): ?>
+            <?php $firstNode = $this->getFirstNode(); ?>
+            <?php if ($firstNode): ?>
+            <li><a class="first" title="<?= $this->escapeHtml((string) $firstNode->getLabel()) ?>" href="<?= $this->escapeUrl($firstNode->getUrl()) ?>"><?= $this->escapeHtml($this->getNodeLabel($firstNode)) ?></a></li>
+            <?php endif; ?>
+        <?php endif; ?>
+
+        <?php if ($this->canShowPreviousJump()): ?>
+            <?php $previousJumpNode = $this->getPreviousJumpNode(); ?>
+            <?php if ($previousJumpNode): ?>
+            <li><a class="previous_jump" title="<?= $this->escapeHtml((string) $previousJumpNode->getLabel()) ?>" href="<?= $this->escapeUrl($previousJumpNode->getUrl()) ?>">...</a></li>
+            <?php endif; ?>
+        <?php endif; ?>
+
+        <?php foreach ($this->getNodesInRange() as $node): ?>
+            <?php if ($node->getData('is_current')): ?>
+                <li class="current"><?= $this->escapeHtml($this->getNodeLabel($node)) ?></li>
+            <?php else: ?>
+                <li><a title="<?= $this->escapeHtml((string) $node->getLabel()) ?>" href="<?= $this->escapeUrl($node->getUrl()) ?>"><?= $this->escapeHtml($this->getNodeLabel($node)) ?></a></li>
+            <?php endif; ?>
+        <?php endforeach; ?>
+
+        <?php if ($this->canShowNextJump()): ?>
+            <?php $nextJumpNode = $this->getNextJumpNode(); ?>
+            <?php if ($nextJumpNode): ?>
+            <li><a class="next_jump" title="<?= $this->escapeHtml((string) $nextJumpNode->getLabel()) ?>" href="<?= $this->escapeUrl($nextJumpNode->getUrl()) ?>">...</a></li>
+            <?php endif; ?>
+        <?php endif; ?>
+
+        <?php if ($this->canShowOuter() && $this->canShowLast()): ?>
+            <?php $lastNode = $this->getLastNode(); ?>
+            <?php if ($lastNode): ?>
+            <li><a class="last" title="<?= $this->escapeHtml((string) $lastNode->getLabel()) ?>" href="<?= $this->escapeUrl($lastNode->getUrl()) ?>"><?= $this->escapeHtml($this->getNodeLabel($lastNode)) ?></a></li>
+            <?php endif; ?>
+        <?php endif; ?>
+
+        <?php if ($this->canShowSequence()): ?>
+            <?php if ($this->canShowNext()): ?>
+            <?php $nextNode = $this->getNextNode(); ?>
+            <li><a class="next" href="<?= $this->escapeUrl($nextNode?->getUrl()) ?>"><img src="<?= $this->getSkinUrl('images/pager_arrow_right.gif') ?>" alt="<?= $this->quoteEscape($this->__('Next')) ?>" class="v-middle" /></a></li>
+            <?php endif; ?>
+        <?php endif; ?>
+        </ol>
+    </div>
+</div>

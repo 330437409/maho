@@ -1,0 +1,269 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Cms
+ */
+
+/** @var Enterprise_Cms_Block_Adminhtml_Cms_Hierarchy_Widget_Radio $this */
+$uniqueHash = preg_replace('/[^A-Za-z0-9_-]/', '_', (string) $this->getUniqHash());
+$uniqueId = (string) $this->getUniqId();
+$parameters = $this->getParameters();
+$isIndividual = !empty($parameters['radio']);
+$chooserLabel = $this->__('Select Page or Node...');
+$notSelectedLabel = $this->__('Not Selected');
+$chooserUrls = [];
+foreach ($this->getAllStoreViewsList() as $viewStore) {
+    $viewStoreId = (string) $viewStore['value'];
+    $chooserUrls[$viewStoreId] = $this->getUrl('*/cms_hierarchy_widget/chooser', [
+        'uniq_id' => $uniqueId . '_' . $viewStoreId,
+        'scope_id' => $viewStore['value'],
+        'scope' => $viewStoreId === '0' ? 'default' : 'store',
+    ]);
+}
+?>
+<input type="hidden" name="parameters[radio]" id="radio_mode_<?= $this->escapeHtml($uniqueHash) ?>" value="<?= $isIndividual ? '1' : '0' ?>">
+<div id="<?= $this->escapeHtml($uniqueHash) ?>_new" style="display:block;margin-bottom:10px;">
+    <dl style="margin-bottom:5px;">
+        <input type="radio" name="hierarchy_widget_radio_<?= $this->escapeHtml($uniqueHash) ?>" value="0" id="general_<?= $this->escapeHtml($uniqueHash) ?>" <?= !$isIndividual ? 'checked="checked"' : '' ?>>
+        <label for="general_<?= $this->escapeHtml($uniqueHash) ?>"><?= $this->__('Single Hierarchy for All Store Views') ?></label>
+    </dl>
+    <dl style="margin-bottom:5px;">
+        <input type="radio" name="hierarchy_widget_radio_<?= $this->escapeHtml($uniqueHash) ?>" value="1" id="individual_<?= $this->escapeHtml($uniqueHash) ?>" <?= $isIndividual ? 'checked="checked"' : '' ?>>
+        <label for="individual_<?= $this->escapeHtml($uniqueHash) ?>"><?= $this->__('Specific Hierarchy for Each Store View') ?></label>
+    </dl>
+</div>
+<div id="<?= $this->escapeHtml($uniqueHash) ?>_fields">
+<?php foreach ($this->getAllStoreViewsList() as $store): ?>
+    <?php
+    $storeId = (string) $store['value'];
+    $prefix = $uniqueId . '_' . $storeId;
+    $nodeValue = $this->getParamValue('node_id_' . $storeId);
+    $nodeLabel = $this->getLabelByNodeId($nodeValue);
+    ?>
+    <div id="<?= $this->escapeHtml($uniqueHash) ?>_store_<?= $this->escapeHtml($storeId) ?>" class="form-list hierarchy-store-fields" data-store-id="<?= $this->escapeHtml($storeId) ?>" style="display:none;border-top:1px solid #ddd;padding-top:8px;margin-top:8px;">
+        <dl style="margin-bottom:5px;">
+            <h3><?= $this->__('CMS Hierarchy for') . ' ' . $this->escapeHtml((string) $store['label']) ?></h3>
+        </dl>
+        <dl style="margin-bottom:5px;">
+            <dt style="float:left;width:150px;height:25px;"><label for="<?= $this->escapeHtml($prefix) ?>anchor_text"><?= $this->__('Anchor Custom Text') ?></label></dt>
+            <dd>
+                <input type="text" class="widget-option input-text" value="<?= $this->escapeHtml($this->getParamValue('anchor_text_' . $storeId)) ?>" name="parameters[anchor_text_<?= $this->escapeHtml($storeId) ?>]" id="<?= $this->escapeHtml($prefix) ?>anchor_text">
+                <p style="margin-left:150px;" class="note"><span><?= $this->__('If empty, will use the Node or Page Name') ?></span></p>
+            </dd>
+        </dl>
+        <dl style="margin-bottom:5px;">
+            <dt style="float:left;width:150px;height:25px;"><label for="<?= $this->escapeHtml($prefix) ?>title"><?= $this->__('Anchor Custom Title') ?></label></dt>
+            <dd>
+                <input type="text" class="widget-option input-text" value="<?= $this->escapeHtml($this->getParamValue('title_' . $storeId)) ?>" name="parameters[title_<?= $this->escapeHtml($storeId) ?>]" id="<?= $this->escapeHtml($prefix) ?>title">
+            </dd>
+        </dl>
+        <dl style="margin-bottom:5px;">
+            <dt style="float:left;width:150px;height:25px;"><?= $this->__('Node') ?></dt>
+            <dd>
+                <input style="display:none;" type="text" class="widget-option required-entry" value="<?= $this->escapeHtml($nodeValue) ?>" name="parameters[node_id_<?= $this->escapeHtml($storeId) ?>]" id="<?= $this->escapeHtml($prefix) ?>value" />
+                <label id="<?= $this->escapeHtml($prefix) ?>label" class="widget-option-label"><?= $this->escapeHtml($nodeLabel !== '' ? $nodeLabel : (string) $notSelectedLabel) ?></label>
+                <div class="hidden" id="<?= $this->escapeHtml($prefix) ?>advice-container"></div>
+            </dd>
+        </dl>
+        <dl style="margin-bottom:5px;clear:both;">
+            <dt style="float:left;width:150px;height:25px;"></dt>
+            <dd>
+                <button class="scalable btn-chooser hierarchy-store-chooser" type="button" id="<?= $this->escapeHtml($prefix) ?>control" data-chooser-id="<?= $this->escapeHtml($prefix) ?>"><span><?= $chooserLabel ?></span></button>
+            </dd>
+        </dl>
+    </div>
+<?php endforeach; ?>
+</div>
+<script>
+(function () {
+    'use strict';
+
+    var stores = <?= Mage::helper('core')->jsonEncode(array_values($this->getAllStoreViewIds())) ?>;
+    var uniqId = <?= Mage::helper('core')->jsonEncode($uniqueId) ?>;
+    var hash = <?= Mage::helper('core')->jsonEncode($uniqueHash) ?>;
+    var chooserUrls = <?= Mage::helper('core')->jsonEncode($chooserUrls) ?>;
+    var isIndividual = <?= $isIndividual ? 'true' : 'false' ?>;
+    var chooserLabel = <?= Mage::helper('core')->jsonEncode((string) $chooserLabel) ?>;
+    var notSelectedLabel = <?= Mage::helper('core')->jsonEncode((string) $notSelectedLabel) ?>;
+    var initialized = false;
+
+    function findFormField(name) {
+        return document.querySelector('[name="' + name + '"]');
+    }
+
+    function configureChooser(storeId) {
+        var chooserId = uniqId + '_' + storeId;
+        var prefix = chooserId;
+        var valueInput = document.getElementById(prefix + 'value');
+        var label = document.getElementById(prefix + 'label');
+        if (valueInput && label && !valueInput.value) {
+            label.textContent = notSelectedLabel;
+        }
+        if (window[chooserId] || !valueInput) {
+            return;
+        }
+        var url = chooserUrls[String(storeId)];
+        if (!url) {
+            return;
+        }
+        window[chooserId] = new WysiwygWidget.chooser(chooserId, url, {
+            buttons: { open: chooserLabel, close: <?= Mage::helper('core')->jsonEncode((string) $this->__('Close')) ?> }
+        });
+        var button = document.getElementById(prefix + 'control');
+        if (button) {
+            button.addEventListener('click', function (event) {
+                event.preventDefault();
+                window[chooserId].choose();
+            });
+        }
+        if (typeof valueInput.advaiceContainer === 'undefined') {
+            valueInput.advaiceContainer = prefix + 'advice-container';
+        }
+    }
+
+    function setStoreSectionEnabled(storeId, enabled) {
+        var section = document.querySelector('.hierarchy-store-fields[data-store-id="' + storeId + '"]');
+        if (!section) {
+            return;
+        }
+        section.style.display = enabled ? '' : 'none';
+        section.querySelectorAll('input, button').forEach(function (el) {
+            el.disabled = !enabled;
+            el.classList.toggle('skip-submit', !enabled);
+            if (enabled && el.name === 'parameters[node_id_' + storeId + ']') {
+                el.classList.add('required-entry');
+            } else if (!enabled && el.name === 'parameters[node_id_' + storeId + ']') {
+                el.classList.remove('required-entry');
+            }
+        });
+        if (enabled) {
+            configureChooser(storeId);
+        }
+    }
+
+    function getSelectedStoreIds() {
+        var storeSelect = document.getElementById('store_ids');
+        if (!storeSelect) {
+            return stores;
+        }
+        var selected = Array.from(storeSelect.selectedOptions).map(function (option) {
+            return String(option.value);
+        });
+        return selected.length ? selected : stores;
+    }
+
+    function toggleOriginalFields(visible) {
+        ['parameters[anchor_text]', 'parameters[title]'].forEach(function (name) {
+            var input = findFormField(name);
+            if (!input) {
+                return;
+            }
+            var row = input.closest('tr');
+            if (row) {
+                row.style.display = visible ? '' : 'none';
+            }
+            input.disabled = !visible;
+            input.classList.toggle('skip-submit', !visible);
+        });
+        var nodeInput = findFormField('parameters[node_id]');
+        if (nodeInput) {
+            var noteRow = nodeInput.closest('tr');
+            if (noteRow) {
+                noteRow.style.display = visible ? '' : 'none';
+            }
+            nodeInput.disabled = !visible;
+            nodeInput.classList.toggle('skip-submit', !visible);
+        }
+        var controlEl = document.getElementById(uniqId + 'control');
+        if (controlEl) {
+            var controlRow = controlEl.closest('tr');
+            if (controlRow) {
+                controlRow.style.display = visible ? '' : 'none';
+            }
+        }
+        var legacyLabel = document.getElementById(uniqId + 'label');
+        if (legacyLabel) {
+            legacyLabel.style.display = visible ? '' : 'none';
+        }
+        var adviceContainer = document.getElementById(uniqId + 'advice-container');
+        if (adviceContainer) {
+            adviceContainer.style.display = visible ? '' : 'none';
+        }
+    }
+
+    function showHierarchy() {
+        var general = document.getElementById('general_' + hash);
+        var individual = document.getElementById('individual_' + hash);
+        var individualMode = !!(individual && individual.checked) || (general && !general.checked);
+        var radioMode = document.getElementById('radio_mode_' + hash);
+        if (radioMode) {
+            radioMode.value = individualMode ? '1' : '0';
+        }
+        toggleOriginalFields(false);
+
+        stores.forEach(function (storeId) {
+            setStoreSectionEnabled(String(storeId), false);
+        });
+
+        if (!individualMode) {
+            setStoreSectionEnabled('0', true);
+            return;
+        }
+
+        var selectedIds = getSelectedStoreIds();
+        if (selectedIds.indexOf('0') !== -1 || selectedIds.length === 0) {
+            stores.forEach(function (storeId) {
+                if (String(storeId) !== '0') {
+                    setStoreSectionEnabled(String(storeId), true);
+                }
+            });
+        } else {
+            selectedIds.forEach(function (storeId) {
+                if (String(storeId) !== '0') {
+                    setStoreSectionEnabled(String(storeId), true);
+                }
+            });
+        }
+    }
+
+    function init() {
+        if (initialized) {
+            return;
+        }
+        var general = document.getElementById('general_' + hash);
+        var individual = document.getElementById('individual_' + hash);
+        if (!general || !individual) {
+            return;
+        }
+        initialized = true;
+        if (isIndividual) {
+            individual.checked = true;
+        } else {
+            general.checked = true;
+        }
+        if (general.dataset.bound !== '1') {
+            general.dataset.bound = '1';
+            general.addEventListener('change', showHierarchy);
+            individual.addEventListener('change', showHierarchy);
+        }
+        var storeSelect = document.getElementById('store_ids');
+        if (storeSelect && storeSelect.dataset.hierarchyBound !== '1') {
+            storeSelect.dataset.hierarchyBound = '1';
+            storeSelect.addEventListener('change', showHierarchy);
+        }
+        stores.forEach(function (storeId) {
+            configureChooser(String(storeId));
+        });
+        showHierarchy();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();
+</script>

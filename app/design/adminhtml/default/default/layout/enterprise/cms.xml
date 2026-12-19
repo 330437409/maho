@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<layout>
+    <adminhtml_cms_page_edit>
+        <reference name="cms_page_edit_tabs">
+            <block type="enterprise_cms/adminhtml_cms_page_edit_tab_hierarchy" name="cms_page_edit_tab_hierarchy" template="enterprise/cms/page/tab/hierarchy.phtml"/>
+            <action method="addTab"><name>hierarchy</name><block>cms_page_edit_tab_hierarchy</block></action>
+        </reference>
+    </adminhtml_cms_page_edit>
+
+    <adminhtml_cms_hierarchy_index>
+        <reference name="content">
+            <block type="enterprise_cms/adminhtml_cms_hierarchy_edit" name="enterprise_cms_hierarchy_edit_tree">
+                <block type="enterprise_cms/adminhtml_cms_hierarchy_manage" name="hierarchy_manage" template="enterprise/cms/hierarchy/manage.phtml"/>
+                <block type="enterprise_cms/adminhtml_cms_hierarchy_edit_form_grid" name="cms_page_grid"/>
+            </block>
+        </reference>
+        <block type="enterprise_cms/adminhtml_scope_switcher" name="scope_switcher" template="enterprise/cms/hierarchy/scope/switcher.phtml"/>
+    </adminhtml_cms_hierarchy_index>
+
+    <adminhtml_cms_hierarchy_pagegrid>
+        <remove name="root"/>
+        <block type="enterprise_cms/adminhtml_cms_hierarchy_edit_form_grid" name="cms_page_grid" output="toHtml"/>
+    </adminhtml_cms_hierarchy_pagegrid>
+</layout>

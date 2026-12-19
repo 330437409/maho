@@ -1,0 +1,242 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Cms
+ */
+
+/** @var Enterprise_Cms_Block_Adminhtml_Cms_Page_Edit_Tab_Hierarchy $this */
+$page = $this->getPage();
+if (!$page) {
+    return;
+}
+$websiteRoot = $page->getData('website_root');
+?>
+<div class="entry-edit">
+    <div class="entry-edit-head">
+        <h4 class="icon-head head-edit-form fieldset-legend"><?= $this->__('This Page Belongs To') ?></h4>
+    </div>
+    <div class="fieldset fieldset-wide">
+        <input type="hidden" name="node_ids" id="node_ids" value="<?= $this->escapeHtml($this->getSelectedNodeIds()) ?>" />
+        <input type="hidden" name="website_root" id="website_root" value="<?= $this->escapeHtml($websiteRoot === null ? '' : (string) (int) $websiteRoot) ?>" />
+        <input type="hidden" name="nodes_data" id="nodes_data" value="" />
+        <div id="tree-container" class="cms-tree tree"></div>
+    </div>
+</div>
+<script>
+(function () {
+    'use strict';
+
+    function init() {
+        var container = document.getElementById('tree-container');
+        var nodesDataInput = document.getElementById('nodes_data');
+        var websiteRootInput = document.getElementById('website_root');
+        if (!container || !nodesDataInput || !websiteRootInput) {
+            return;
+        }
+
+        var config = {
+            nodes: <?= $this->getNodesJson() ?>,
+            page: <?= $this->getCurrentPageJson() ?>,
+            pageAssignedToWebsiteRoot: <?= $websiteRoot ? 'true' : 'false' ?>
+        };
+        var page = config.page;
+        var selectedNode = null;
+
+        function findCurrentPageChildNode(node) {
+            return node.childNodes.find(function (child) {
+                return Boolean(child.attributes.current_page);
+            }) || null;
+        }
+
+        function makeCurrentPageNode() {
+            var node = {
+                id: '_' + increment++,
+                text: page.label,
+                type: 'folder',
+                identifier: null,
+                page_id: page.id,
+                expanded: false,
+                current_page: true,
+                allowDrop: false,
+                allowDrag: true,
+                selectable: false,
+                checked: false,
+                children: [],
+                cls: 'cms_page cms-current'
+            };
+            return node;
+        }
+
+        var increment = 0;
+
+        function addPageToNode(parent) {
+            var child = new MahoTreeNode(tree, makeCurrentPageNode());
+            parent.appendChild(child);
+            parent.expand();
+            return child;
+        }
+
+        function buildNodeData(data) {
+            var children = config.nodes
+                .filter(function (item) {
+                    return String(item.parent_node_id ?? '') === String(data ? data.node_id : '');
+                })
+                .map(function (item) {
+                    return buildNodeData(item);
+                });
+
+            var node = {
+                id: String(data ? data.node_id : '_root'),
+                text: data ? (data.label ?? '') : <?= Mage::helper('core')->jsonEncode($this->__('Website Root')) ?>,
+                type: 'folder',
+                cls: data
+                    ? ((data.page_id ? 'cms_page' : 'cms_node') + (data.current_page ? ' cms-current' : '')).trim()
+                    : 'cms_node_root',
+                expanded: data ? Boolean(data.page_exists) : true,
+                allowDrop: data ? true : false,
+                allowDrag: data ? !data.current_page : false,
+                page_id: data ? data.page_id : null,
+                current_page: data ? Boolean(data.current_page) : false,
+                identifier: null,
+                selectable: !data || !(data.current_page || data.append_denied),
+                checked: data ? Boolean(data.page_exists) : config.pageAssignedToWebsiteRoot,
+                children: children
+            };
+
+            if (!data) {
+                node.id = '_root';
+                node.selectedRoot = true;
+            }
+
+            if (node.selectable) {
+                var currentChild = children.find(function (child) {
+                    return child.current_page;
+                });
+                if (node.checked && !currentChild) {
+                    children.push({
+                        id: '_' + increment++,
+                        text: page.label,
+                        type: 'folder',
+                        identifier: null,
+                        page_id: page.id,
+                        expanded: false,
+                        current_page: true,
+                        allowDrop: false,
+                        allowDrag: true,
+                        cls: 'cms_page cms-current',
+                        selectable: false,
+                        checked: false,
+                        children: []
+                    });
+                } else if (!node.checked && currentChild) {
+                    node.children = children.filter(function (child) {
+                        return !child.current_page;
+                    });
+                }
+            }
+
+            node.expanded = node.checked || node.current_page || node.children.length > 0;
+            return node;
+        }
+
+        var tree = new MahoTree('tree-container', {
+            showRootNode: true,
+            treatAllNodesAsFolders: true,
+            showIcons: false,
+            selectable: {
+                mode: 'simple',
+                showInputs: true,
+            },
+            sortable: {
+                onEnd: function () {
+                    window.setTimeout(saveTreeData, 0);
+                },
+            },
+        });
+
+        function saveTreeData() {
+            var data = {};
+            var root = tree.rootNode;
+            if (!root) {
+                return;
+            }
+
+            function collect(node) {
+                if (node.id !== '_root') {
+                    var parent = node.parentNode;
+                    var checkbox = node.ui.checkbox;
+                    var checked = checkbox ? checkbox.checked : Boolean(node.attributes.checked);
+                    data[node.id] = {
+                        node_id: node.id,
+                        page_id: node.attributes.page_id ?? null,
+                        parent_node_id: parent && parent.id !== '_root' ? parent.id : null,
+                        label: node.attributes.text ?? node.text,
+                        sort_order: parent ? parent.childNodes.indexOf(node) : 0,
+                        current_page: Boolean(node.attributes.current_page),
+                        page_exists: node.attributes.current_page ? false : checked
+                    };
+                }
+                node.childNodes.forEach(collect);
+            }
+
+            collect(root);
+            var rootCheckbox = root.ui.checkbox;
+            websiteRootInput.value = rootCheckbox && rootCheckbox.checked ? '1' : '0';
+            nodesDataInput.value = JSON.stringify(data);
+        }
+
+        function findCurrentPageChild(node) {
+            return findCurrentPageChildNode(node);
+        }
+
+        function handleCheckboxChange(event) {
+            var input = event.target;
+            if (!input || input.type !== 'checkbox') {
+                return;
+            }
+            var li = input.closest('li');
+            if (!li) {
+                return;
+            }
+            var node = tree.getNodeByEl(li);
+            if (!node) {
+                return;
+            }
+            node.attributes.checked = input.checked;
+            var child = findCurrentPageChild(node);
+            if (input.checked && !child) {
+                addPageToNode(node);
+            } else if (!input.checked && child) {
+                node.removeChild(child);
+            }
+            saveTreeData();
+        }
+
+        tree.setRootNode(buildNodeData(null));
+        tree.rootEl.addEventListener('change', handleCheckboxChange);
+
+        var rows = tree.rootEl.querySelectorAll('input[type="checkbox"]');
+        if (rows.length) {
+            saveTreeData();
+        }
+        if (tree.rootNode) {
+            tree.rootNode.expand();
+            tree.rootNode.childNodes.forEach(function (child) {
+                if (child.attributes.checked || child.attributes.current_page) {
+                    child.expand();
+                }
+            });
+        }
+        saveTreeData();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();
+</script>

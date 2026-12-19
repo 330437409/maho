@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<config>
+    <acl>
+        <resources>
+            <admin>
+                <children>
+                    <cms>
+                        <children>
+                            <hierarchy translate="title" module="enterprise_cms">
+                                <title>Pages Hierarchy</title>
+                                <sort_order>5</sort_order>
+                            </hierarchy>
+                        </children>
+                    </cms>
+                </children>
+            </admin>
+        </resources>
+    </acl>
+    <menu>
+        <cms>
+            <children>
+                <hierarchy translate="title" module="enterprise_cms">
+                    <title>Manage Hierarchy</title>
+                    <action>adminhtml/cms_hierarchy</action>
+                    <sort_order>5</sort_order>
+                    <resource>cms/hierarchy</resource>
+                    <depends>
+                        <module>Enterprise_Cms</module>
+                        <config>cms/hierarchy/enabled</config>
+                    </depends>
+                </hierarchy>
+            </children>
+        </cms>
+    </menu>
+</config>

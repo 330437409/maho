@@ -1,0 +1,43 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Cms
+ */
+
+/** @var Enterprise_Cms_Block_Adminhtml_Scope_Switcher $this */
+$confirmMessage = Mage::helper('core')->jsonEncode(
+    $this->__('Please confirm site switching. All data that hasn\'t been saved will be lost.'),
+);
+$defaultValue = Mage::helper('core')->jsonEncode($this->getDefaultValue());
+?>
+<div class="switcher">
+    <label for="store_switcher"><?= $this->escapeHtml($this->__('Choose Scope:')) ?></label>
+    <select id="store_switcher" class="system-config-store-switcher" onchange="switchHierarchyScope(this)">
+        <?php foreach ($this->getStoreSelectOptions() as $_value => $_option): ?>
+        <?php if (isset($_option['is_group'])): ?>
+            <?php if (!empty($_option['is_close'])): ?>
+                </optgroup>
+            <?php else: ?>
+            <optgroup label="<?= $this->escapeHtml((string) ($_option['label'] ?? '')) ?>" style="<?= $this->escapeHtml((string) ($_option['style'] ?? '')) ?>">
+            <?php endif; ?>
+            <?php continue; ?>
+        <?php endif; ?>
+        <option value="<?= $this->escapeHtml((string) $_value) ?>" url="<?= $this->escapeHtml((string) ($_option['url'] ?? '')) ?>" <?= !empty($_option['selected']) ? 'selected="selected"' : '' ?> style="<?= $this->escapeHtml((string) ($_option['style'] ?? '')) ?>">
+            <?= $this->escapeHtml((string) ($_option['label'] ?? '')) ?>
+        </option>
+        <?php endforeach; ?>
+    </select>
+</div>
+<script>
+function switchHierarchyScope(obj) {
+    if (confirm(<?= $confirmMessage ?>)) {
+        setLocation(obj.options[obj.selectedIndex].getAttribute('url'));
+        return true;
+    }
+    obj.value = <?= $defaultValue ?>;
+    return false;
+}
+</script>

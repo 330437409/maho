@@ -1,0 +1,16 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Cms
+ */
+
+/** @var Enterprise_Cms_Block_Hierarchy_Menu $this */
+$tree = $this->getTree();
+$menu = $this->drawMenu($tree);
+?>
+<?php if ($this->geMenuNodesQty() > 1): ?>
+    <?= $menu ?>
+<?php endif; ?>

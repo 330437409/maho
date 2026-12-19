@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<logging>
+    <enterprise_cms_hierarchy translate="label" module="enterprise_cms">
+        <label>CMS Hierarchy</label>
+        <expected_models>
+            <enterprise_cms__hierarchy_node/>
+        </expected_models>
+        <actions>
+            <adminhtml_cms_hierarchy_index>
+                <action>view</action>
+                <expected_models/>
+                <post_dispatch>Enterprise_Cms_Model_Observer::postDispatchCmsHierachyView</post_dispatch>
+            </adminhtml_cms_hierarchy_index>
+            <adminhtml_cms_hierarchy_save>
+                <action>save</action>
+                <skip_on_back>
+                    <adminhtml_cms_hierarchy_index/>
+                </skip_on_back>
+            </adminhtml_cms_hierarchy_save>
+        </actions>
+    </enterprise_cms_hierarchy>
+</logging>

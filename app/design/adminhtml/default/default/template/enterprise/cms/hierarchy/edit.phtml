@@ -1,0 +1,1244 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Cms
+ */
+
+/** @var Enterprise_Cms_Block_Adminhtml_Cms_Hierarchy_Edit_Form $this */
+$helper = Mage::helper('enterprise_cms');
+$hierarchyHelper = Mage::helper('enterprise_cms/hierarchy');
+$metadataEnabled = $hierarchyHelper instanceof Enterprise_Cms_Helper_Hierarchy && $hierarchyHelper->isMetadataEnabled();
+$treeNodes = $this->getNodesJson();
+$currentScope = (string) $this->getData('current_scope');
+$useDefaultScope = (bool) $this->getData('use_default_scope');
+$form = $this->getForm();
+$formId = $form ? (string) $form->getId() : 'edit_form';
+$gridJsObject = $this->getGridJsObject();
+$metadataFields = [
+    'pager_visibility',
+    'pager_frame',
+    'pager_jump',
+    'menu_visibility',
+    'menu_brief',
+    'menu_layout',
+    'menu_excluded',
+    'menu_levels_down',
+    'menu_ordered',
+    'menu_list_type',
+    'top_menu_visibility',
+    'top_menu_excluded',
+];
+if ($metadataEnabled) {
+    array_unshift(
+        $metadataFields,
+        'meta_first_last',
+        'meta_next_previous',
+        'meta_cs_enabled',
+        'meta_chapter_section',
+    );
+}
+?>
+<style>
+.cms-hierarchy .switcher { margin-bottom: 15px; }
+.cms-hierarchy .col-left { padding: 0 10px 0; border-right: 1px solid #d6d6d6; width: 50%; vertical-align: top; }
+.cms-hierarchy .col-right { padding: 0 10px 20px; width: 50%; vertical-align: top; }
+.cms-hierarchy .cms-tree { height: 400px; overflow: auto; }
+.cms-hierarchy .cms-tree .label.selected { outline: 2px solid #0090FF; }
+.cms-hierarchy .cms-tree .disallowed > .label,
+.cms-hierarchy .cms-tree .disallowed > details > summary > .label { color: #999; }
+.cms-hierarchy .cms-tree .modified > .label,
+.cms-hierarchy .cms-tree .modified > details > summary > .label { font-style: italic; }
+.cms-hierarchy .cms-tree .cms-current > .label,
+.cms-hierarchy .cms-tree .cms-current > details > summary > .label { background: #f5d6c7; }
+</style>
+<div class="cms-hierarchy">
+    <?= $this->getStoreSwitcherHtml() ?>
+    <table cellspacing="0" width="100%">
+        <col width="50%" />
+        <col width="50%" />
+        <tr>
+            <td class="col-left">
+                <?= $this->getParentBlock()?->getChildHtml('hierarchy_manage') ?>
+                <?php if ($currentScope !== Enterprise_Cms_Model_Hierarchy_Node::NODE_SCOPE_DEFAULT): ?>
+                <span class="cms-scope">
+                    <input type="checkbox" name="use_default_scope" id="use_default_scope" <?= $useDefaultScope ? 'checked="checked"' : '' ?> onchange="hierarchyNodes.useDefaultScope()" />
+                    <label for="use_default_scope"><?= $helper->__('Use Parent Node\'s Hierarchy') ?></label>
+                </span>
+                <?php endif; ?>
+                <div id="tree-container" class="cms-tree tree"></div>
+            </td>
+            <td class="col-right">
+                <div class="buttons-set">
+                    <?= $this->getTreeButtonsHtml() ?>
+                    <?= $this->getPagePropertiesButtons() ?>
+                </div>
+                <div id="node_prop_container" class="entry-edit">
+                    <?= $this->getFormHtml() ?>
+                </div>
+            </td>
+        </tr>
+    </table>
+
+    <script>
+    (function () {
+        'use strict';
+
+        var translations = {
+            deleteHierarchyConfirm: <?= json_encode($helper->__('Are you sure you want to delete current hierarchy?')) ?>,
+            nodeSameIdentifier: <?= json_encode($helper->__('Node with same URL Key already exists.')) ?>,
+            treeAddSameIdentifier: <?= json_encode($helper->__('This page cannot be added, because a node or page with the same URL Key already exists in this tree part.')) ?>,
+            defaultListType: <?= json_encode($helper->__('Default')) ?>,
+            saveLabel: <?= json_encode($this->getButtonSaveLabel()) ?>,
+            updateLabel: <?= json_encode($this->getButtonUpdateLabel()) ?>,
+            nodeLegend: <?= json_encode($this->getNodeFieldsetLegend()) ?>,
+            pageLegend: <?= json_encode($this->getPageFieldsetLegend()) ?>
+        };
+
+        var config = {
+            nodes: <?= $treeNodes ?>,
+            metadataEnabled: <?= $metadataEnabled ? 'true' : 'false' ?>,
+            metadataFields: <?= json_encode($metadataFields) ?>,
+            menuListTypes: <?= $this->getListModesJson() ?>,
+            useDefaultScopeInitial: <?= $useDefaultScope ? 'true' : 'false' ?>,
+            currentScope: <?= json_encode($currentScope) ?>,
+            storeBaseUrl: <?= json_encode($this->getStoreBaseUrl()) ?>,
+            storeUrlParam: <?= json_encode($this->getCurrentStoreUrlParam()) ?>,
+            editPageUrl: <?= json_encode($this->getUrl('*/cms_page/edit')) ?>,
+            formId: <?= json_encode($formId) ?>,
+            deleteHierarchyUrl: <?= json_encode($this->getDeleteHierarchyUrl()) ?>
+        };
+
+        var hierarchyNodes = {
+            nodes: config.nodes,
+            removedNodes: [],
+            dataModification: false,
+            lastChangedNode: null,
+            increment: 0,
+            menuListTypes: config.menuListTypes,
+            metadataEnabled: config.metadataEnabled,
+            metadataFields: config.metadataFields,
+            initialUseDefaultScope: config.useDefaultScopeInitial,
+            selectedNode: null,
+            tree: null,
+            treeRoot: null,
+            defaultValues: {},
+
+            byId: function (id) {
+                return document.getElementById(id);
+            },
+
+            escapeHtml: function (value) {
+                var div = document.createElement('div');
+                div.textContent = value === null || value === undefined ? '' : String(value);
+                return div.innerHTML;
+            },
+
+            setFieldsetLegend: function (fieldsetId, legend) {
+                var fieldset = this.byId(fieldsetId);
+                if (!fieldset) {
+                    return;
+                }
+                var previous = fieldset.previousElementSibling;
+                if (!previous) {
+                    return;
+                }
+                var heading = previous.querySelector('h4') || previous;
+                heading.textContent = legend;
+            },
+
+            hideRow: function (id) {
+                var row = this.byId(id);
+                if (row) {
+                    row.style.display = 'none';
+                }
+            },
+
+            showRow: function (id) {
+                var row = this.byId(id);
+                if (row) {
+                    row.style.display = '';
+                }
+            },
+
+            hasPageId: function (node) {
+                if (!node || !node.attributes) {
+                    return false;
+                }
+                var pageId = node.attributes.page_id;
+                return pageId !== null && pageId !== undefined && pageId !== '';
+            },
+
+            buildNodeData: function (item) {
+                var self = this;
+                var children = config.nodes
+                    .filter(function (child) {
+                        return String(child.parent_node_id ?? '') === String(item.node_id);
+                    })
+                    .map(function (child) {
+                        return self.buildNodeData(child);
+                    });
+                var pageId = item.page_id !== null && item.page_id !== undefined && item.page_id !== ''
+                    ? item.page_id
+                    : null;
+                var data = {
+                    id: String(item.node_id),
+                    text: item.label ?? item.label_esc ?? '',
+                    type: 'folder',
+                    expanded: false,
+                    allowDrop: true,
+                    allowDrag: true,
+                    page_id: pageId,
+                    input: item.label ?? '',
+                    identifier: item.identifier ?? '',
+                    cls: (pageId ? 'cms_page' : 'cms_node'),
+                    children: children
+                };
+                this.metadataFields.forEach(function (field) {
+                    if (Object.prototype.hasOwnProperty.call(item, field)) {
+                        data[field] = item[field];
+                    } else {
+                        data[field] = null;
+                    }
+                });
+                return data;
+            },
+
+            initialize: function () {
+                var self = this;
+                this.increment = 0;
+                this.removedNodes = [];
+                this.dataModification = false;
+                this.lastChangedNode = null;
+
+                var rootData = {
+                    id: '_root',
+                    text: '/',
+                    type: 'folder',
+                    expanded: true,
+                    allowDrop: true,
+                    allowDrag: false,
+                    cls: 'cms_node_root',
+                    children: config.nodes
+                        .filter(function (item) {
+                            return String(item.parent_node_id ?? '') === '';
+                        })
+                        .map(function (item) {
+                            return self.buildNodeData(item);
+                        })
+                };
+
+                this.tree = new MahoTree('tree-container', {
+                    showRootNode: true,
+                    treatAllNodesAsFolders: true,
+                    selectable: false,
+                    sortable: {
+                        onEnd: function () {
+                            hierarchyNodes.dataModification = true;
+                        }
+                    }
+                });
+                this.tree.setRootNode(rootData);
+                this.treeRoot = this.tree.rootNode;
+                this.selectedNode = this.treeRoot;
+
+                this.tree.rootEl.addEventListener('click', function (event) {
+                    var label = event.target.closest('.label');
+                    if (!label) {
+                        return;
+                    }
+                    var li = label.closest('li');
+                    var node = li ? hierarchyNodes.tree.getNodeByEl(li) : null;
+                    if (node) {
+                        hierarchyNodes.onNodeClick(node);
+                    }
+                });
+
+                ['node_label', 'node_identifier'].forEach(function (id) {
+                    var el = self.byId(id);
+                    if (el) {
+                        el.classList.remove('required-entry');
+                    }
+                });
+
+                this.metadataFields.forEach(function (field) {
+                    var el = self.byId(field);
+                    if (el) {
+                        self.defaultValues[field] = el.value;
+                    }
+                });
+
+                this.onNodeClick(this.treeRoot);
+                this.dataModification = false;
+                this.useDefaultScope();
+                this.captureFormValues();
+            },
+
+            captureFormValues: function () {
+                this._defaultSelectValues = {};
+                var self = this;
+                this.metadataFields.forEach(function (field) {
+                    var el = self.byId(field);
+                    if (el && el.tagName.toLowerCase() === 'select') {
+                        var selected = el.querySelector('option[selected]');
+                        self._defaultSelectValues[field] = selected ? selected.value : (el.options[0] ? el.options[0].value : '');
+                    }
+                });
+            },
+
+            isDefaultScope: function () {
+                var checkbox = this.byId('use_default_scope');
+                return checkbox !== null && checkbox.checked ? 1 : 0;
+            },
+
+            treeNodesDisabler: function (node) {
+                if (!node) {
+                    return;
+                }
+                if (this.isDefaultScope()) {
+                    node.ui.wrap.classList.add('disallowed');
+                    node.attributes.allowDrag = false;
+                    node.attributes.allowDrop = false;
+                } else {
+                    if (String(node.id).indexOf('_') === -1 && this.initialUseDefaultScope) {
+                        var newNodeId = '_' + this.increment;
+                        var nodeIdInput = this.byId('node_id');
+                        if (nodeIdInput && nodeIdInput.value && nodeIdInput.value === node.id) {
+                            nodeIdInput.value = newNodeId;
+                        }
+                        node.attributes.id = newNodeId;
+                        node.id = newNodeId;
+                        node.ui.wrap.dataset.id = newNodeId;
+                        this.increment++;
+                    }
+                    node.ui.wrap.classList.remove('disallowed');
+                    node.attributes.allowDrag = true;
+                    node.attributes.allowDrop = true;
+                }
+                node.childNodes.forEach(this.treeNodesDisabler.bind(this));
+            },
+
+            useDefaultScope: function () {
+                var self = this;
+                if (this.treeRoot) {
+                    this.treeRoot.childNodes.forEach(function (node) {
+                        self.treeNodesDisabler(node);
+                    });
+                }
+
+                var buttons = [
+                    'new_node_button',
+                    'delete_node_button',
+                    'cancel_node_button',
+                    'save_node_button',
+                    'add_cms_pages'
+                ];
+                var disabled = Boolean(this.isDefaultScope());
+                buttons.forEach(function (name) {
+                    var button = document.getElementById(name);
+                    if (!button) {
+                        return;
+                    }
+                    button.classList.toggle('disabled', disabled);
+                    button.disabled = disabled;
+                });
+
+                var form = this.byId(config.formId);
+                if (form) {
+                    form.querySelectorAll('input:not([type="hidden"]), select, textarea').forEach(function (item) {
+                        item.disabled = disabled;
+                    });
+                }
+            },
+
+            _changeNodePropShow: function (hasPageId) {
+                var self = this;
+                ['node_identifier_text', 'node_label_text'].forEach(function (id) {
+                    var el = self.byId(id);
+                    if (!el) {
+                        return;
+                    }
+                    var row = el.closest('tr');
+                    if (row) {
+                        row.style.display = hasPageId ? '' : 'none';
+                    }
+                    el.innerHTML = '';
+                });
+                ['node_identifier', 'node_label'].forEach(function (id) {
+                    var el = self.byId(id);
+                    if (!el) {
+                        return;
+                    }
+                    var row = el.closest('tr');
+                    if (row) {
+                        row.style.display = hasPageId ? 'none' : '';
+                    }
+                    el.value = '';
+                });
+            },
+
+            renderMetadata: function (node) {
+                var hasChilds = node ? node.childNodes.length > 0 : false;
+                if (hasChilds) {
+                    this.showFieldSet('pager_fieldset');
+                } else {
+                    this.hideFieldSet('pager_fieldset');
+                }
+
+                var currentParent = node ? node.parentNode : (this.selectedNode || this.treeRoot);
+                if (!currentParent) {
+                    currentParent = this.treeRoot;
+                }
+                var isRootParent = currentParent.id === '_root';
+                this.toggleFieldset(null, 'menu_fieldset', !isRootParent);
+
+                if (!isRootParent) {
+                    this.showRow('field_menu_excluded');
+                    this.showRow('field_top_menu_excluded');
+                    this.hideRow('field_top_menu_visibility');
+                } else {
+                    this.hideRow('field_menu_excluded');
+                    this.hideRow('field_top_menu_excluded');
+                    this.showRow('field_top_menu_visibility');
+
+                    var listType = node
+                        ? (node.attributes.menu_ordered !== undefined && node.attributes.menu_ordered !== null ? node.attributes.menu_ordered : '')
+                        : this.getValue('menu_ordered');
+                    this.renderListStyle(String(listType));
+                }
+
+                if (node) {
+                    this.assignNodeMetadataToValues(node);
+                }
+
+                if (isRootParent) {
+                    this.toggleMetadataFieldset('menu_visibility', 'menu_fieldset');
+                    this.toggleMetadataFieldset('top_menu_visibility', 'top_menu_fieldset');
+                }
+
+                this.toggleMetadataFieldset('pager_visibility', 'pager_fieldset');
+
+                var pagerVisibility = this.byId('pager_visibility');
+                if (pagerVisibility) {
+                    var parentOption = pagerVisibility.querySelector('option[value="0"]');
+                    if (isRootParent) {
+                        if (pagerVisibility.value === '0') {
+                            pagerVisibility.value = '2';
+                        }
+                        if (parentOption) {
+                            parentOption.style.display = 'none';
+                        }
+                    } else if (parentOption) {
+                        parentOption.style.display = '';
+                    }
+                }
+            },
+
+            getMetadataFields: function () {
+                return this.metadataFields;
+            },
+
+            copyMetadata: function (source, dest) {
+                this.getMetadataFields().forEach(function (field) {
+                    if (source[field] !== undefined) {
+                        dest[field] = source[field];
+                    }
+                });
+            },
+
+            assignNodeMetadataToValues: function (node) {
+                var self = this;
+                this.getMetadataFields().forEach(function (field) {
+                    var element = self.byId(field);
+                    if (!element) {
+                        return;
+                    }
+                    var rawValue = node.attributes[field];
+                    var value = rawValue !== undefined && rawValue !== null ? String(rawValue) : '';
+                    if (element.tagName.toLowerCase() === 'select') {
+                        if (value === '') {
+                            value = self._defaultSelectValues[field] !== undefined
+                                ? self._defaultSelectValues[field]
+                                : (element.options[0] ? element.options[0].value : '');
+                        }
+                        element.value = value;
+                    } else {
+                        element.value = value === '0' ? '' : value;
+                    }
+                });
+            },
+
+            assignValuesMetadataToNode: function (node) {
+                var self = this;
+                this.getMetadataFields().forEach(function (field) {
+                    var element = self.byId(field);
+                    if (element) {
+                        node.attributes[field] = element.value;
+                    }
+                });
+            },
+
+            metadataChanged: function (switcher, fieldsetId) {
+                this.nodeChanged();
+                this.toggleMetadataFieldset(switcher, fieldsetId);
+            },
+
+            toggleMetadataFieldset: function (switcherId, fieldsetId) {
+                var container = this.byId(fieldsetId);
+                var switcher = this.byId(switcherId);
+                if (!container || !switcher) {
+                    return;
+                }
+                var hidden = switcher.value !== '1';
+                this.toggleFieldset(switcher, container, hidden);
+                if (switcherId === 'menu_visibility') {
+                    this.hideRow('field_menu_excluded');
+                }
+                if (switcherId === 'top_menu_visibility') {
+                    this.hideRow('field_top_menu_excluded');
+                }
+            },
+
+            toggleFieldset: function (switcher, container, hidden) {
+                var containerEl = typeof container === 'string' ? this.byId(container) : container;
+                if (!containerEl) {
+                    return;
+                }
+                containerEl.querySelectorAll('select, input, textarea, button').forEach(function (element) {
+                    if (element === switcher) {
+                        return;
+                    }
+                    var row = element.closest('tr');
+                    if (row) {
+                        row.style.display = hidden ? 'none' : '';
+                    }
+                });
+            },
+
+            hideFieldSet: function (id) {
+                var fieldset = this.byId(id);
+                if (!fieldset) {
+                    return;
+                }
+                fieldset.style.display = 'none';
+                if (fieldset.previousElementSibling) {
+                    fieldset.previousElementSibling.style.display = 'none';
+                }
+            },
+
+            showFieldSet: function (id) {
+                var fieldset = this.byId(id);
+                if (!fieldset) {
+                    return;
+                }
+                fieldset.style.display = '';
+                if (fieldset.previousElementSibling) {
+                    fieldset.previousElementSibling.style.display = '';
+                }
+            },
+
+            resetFieldSet: function (id) {
+                var fieldset = this.byId(id);
+                if (!fieldset) {
+                    return;
+                }
+                fieldset.querySelectorAll('select, input, textarea').forEach(function (element) {
+                    if (element.tagName.toLowerCase() === 'select') {
+                        element.selectedIndex = 0;
+                    } else {
+                        element.value = '';
+                    }
+                });
+            },
+
+            resetMetadataFieldSet: function () {
+                var fields = [
+                    'meta_first_last',
+                    'meta_next_previous',
+                    'meta_cs_enabled',
+                    'menu_visibility',
+                    'menu_excluded',
+                    'top_menu_visibility',
+                    'top_menu_excluded'
+                ];
+                var self = this;
+                fields.forEach(function (field) {
+                    var element = self.byId(field);
+                    if (element) {
+                        element.value = '0';
+                    }
+                });
+                var chapterSection = this.byId('meta_chapter_section');
+                if (chapterSection) {
+                    chapterSection.value = '';
+                }
+            },
+
+            getValue: function (id) {
+                var element = this.byId(id);
+                return element ? element.value : '';
+            },
+
+            setValue: function (id, value) {
+                var element = this.byId(id);
+                if (element) {
+                    element.value = value === null || value === undefined ? '' : value;
+                }
+            },
+
+            addOptionToSelect: function (selectId, optionValue, optionText) {
+                var select = this.byId(selectId);
+                if (!select) {
+                    return false;
+                }
+                if (select.querySelector('option[value="' + optionValue + '"]')) {
+                    return false;
+                }
+                var option = document.createElement('option');
+                option.value = optionValue;
+                option.textContent = optionText;
+                select.appendChild(option);
+                return true;
+            },
+
+            renderListStyle: function (listType) {
+                var select = this.byId('menu_list_type');
+                if (!select) {
+                    return;
+                }
+                select.replaceChildren();
+                var defaultOption = document.createElement('option');
+                defaultOption.value = '';
+                defaultOption.textContent = translations.defaultListType;
+                select.appendChild(defaultOption);
+
+                var allowedTypes = this.menuListTypes[listType] || null;
+                if (allowedTypes) {
+                    Object.keys(allowedTypes).forEach(function (key) {
+                        var option = document.createElement('option');
+                        option.value = key;
+                        option.textContent = allowedTypes[key];
+                        select.appendChild(option);
+                    });
+                }
+                select.value = '';
+            },
+
+            menuListTypeChanged: function () {
+                this.nodeChanged();
+                this.renderListStyle(this.getValue('menu_ordered'));
+            },
+
+            getEditPageAnchorHtml: function (pageId, pageTitle) {
+                return '<a href="' + config.editPageUrl + 'page_id/' + encodeURIComponent(pageId) + '/" target="_blank">'
+                    + this.escapeHtml(pageTitle) + '</a>';
+            },
+
+            getNodePreviewUrlInfo: function (node) {
+                var urlKeys = [];
+                var current = node;
+                while (current && current.id !== '_root') {
+                    urlKeys.unshift(current.attributes.identifier ?? '');
+                    current = current.parentNode;
+                }
+                if (urlKeys.length === 0) {
+                    return false;
+                }
+                var urlPath = urlKeys.join('/');
+                return {
+                    path: urlPath,
+                    url: config.storeBaseUrl + urlPath + config.storeUrlParam
+                };
+            },
+
+            onNodeClick: function (node) {
+                if (!node) {
+                    return;
+                }
+                var nodeIdInput = this.byId('node_id');
+                if (nodeIdInput && nodeIdInput.value) {
+                    if (this.saveNodePage() === false) {
+                        return;
+                    }
+                }
+
+                if (this.lastChangedNode) {
+                    this.lastChangedNode = null;
+                }
+
+                if (node.id === '_root') {
+                    this.selectedNode = node;
+                    var propContainer = this.byId('node_prop_container');
+                    if (propContainer) {
+                        propContainer.style.display = 'none';
+                    }
+                    this.hideRow('cancel_node_button');
+                    this.hideRow('save_node_button');
+                    this.hideRow('delete_node_button');
+                    this.pageGridLoad();
+                    return;
+                }
+
+                this.selectedNode = node;
+                var container = this.byId('node_prop_container');
+                if (container) {
+                    container.style.display = '';
+                }
+
+                var isTreeNode = node.parentNode && node.parentNode.id === '_root';
+                if (this.metadataEnabled) {
+                    ['field_meta_first_last', 'field_meta_next_previous', 'field_meta_cs_enabled'].forEach(function (id) {
+                        var row = document.getElementById(id);
+                        if (row) {
+                            row.style.display = isTreeNode ? '' : 'none';
+                        }
+                    });
+                }
+
+                this.byId('node_id').value = node.id;
+                this.byId('node_page_id').value = node.attributes.page_id !== null && node.attributes.page_id !== undefined
+                    ? node.attributes.page_id
+                    : '';
+
+                this.renderMetadata(node);
+
+                var hasPageId = this.hasPageId(node);
+                this._changeNodePropShow(hasPageId);
+
+                this.setFieldsetLegend(
+                    'node_properties_fieldset',
+                    hasPageId ? translations.pageLegend : translations.nodeLegend
+                );
+
+                var nodeValue = this.byId('node_id').value;
+                var isNodeSaved = /^\d+$/.test(String(nodeValue));
+                var storeField = this.byId('store');
+                var isStoreViewLevel = storeField && storeField.value;
+                var preview = this.byId('node_preview');
+                if (preview) {
+                    var previewRow = preview.closest('tr');
+                    if (isStoreViewLevel && isNodeSaved) {
+                        var nodeUrlInfo = this.getNodePreviewUrlInfo(node);
+                        if (nodeUrlInfo !== false) {
+                            if (previewRow) {
+                                previewRow.style.display = '';
+                            }
+                            preview.setAttribute('target', '_blank');
+                            preview.setAttribute('href', nodeUrlInfo.url);
+                            preview.textContent = nodeUrlInfo.path;
+                        } else if (previewRow) {
+                            previewRow.style.display = 'none';
+                        }
+                    } else if (previewRow) {
+                        previewRow.style.display = 'none';
+                    }
+                }
+
+                if (!hasPageId) {
+                    this.byId('node_label').value = node.attributes.input ?? '';
+                    this.byId('node_identifier').value = node.attributes.identifier ?? '';
+                } else {
+                    var labelText = this.byId('node_label_text');
+                    if (labelText) {
+                        labelText.innerHTML = this.getEditPageAnchorHtml(
+                            node.attributes.page_id,
+                            node.attributes.input ?? node.text
+                        );
+                    }
+                    var identifierText = this.byId('node_identifier_text');
+                    if (identifierText) {
+                        identifierText.textContent = node.attributes.identifier ?? '';
+                    }
+                }
+
+                this.nodePropReset();
+                this.showRow('delete_node_button');
+                this.hideRow('cancel_node_button');
+                this.saveButton(false);
+                this.pageGridLoad();
+            },
+
+            checkDuplicateIdentifier: function (parent, identifier, excludeNodeId) {
+                if (!parent) {
+                    return false;
+                }
+                return parent.childNodes.some(function (child) {
+                    return child.id !== excludeNodeId
+                        && String(child.attributes.identifier ?? '') === String(identifier);
+                });
+            },
+
+            onNodeAppend: function (parent, node) {
+                if (!parent || !node) {
+                    return false;
+                }
+                var identifier = node.attributes.identifier;
+                if (this.checkDuplicateIdentifier(parent, identifier, node.id)) {
+                    alert(translations.treeAddSameIdentifier);
+                    return false;
+                }
+                return true;
+            },
+
+            pageGridRowClick: function (container, evt) {
+                var target = evt.target;
+                if (!target) {
+                    return;
+                }
+                var tr = target.closest('tr');
+                if (!tr || tr.classList.contains('invalid')) {
+                    return;
+                }
+                var checkbox = tr.querySelector('input.checkbox');
+                if (!checkbox || checkbox.disabled) {
+                    return;
+                }
+                if (['a', 'select', 'option', 'textarea', 'button'].indexOf(target.tagName.toLowerCase()) !== -1) {
+                    return;
+                }
+                if (target.tagName.toLowerCase() === 'input') {
+                    if (target.type !== 'checkbox') {
+                        return;
+                    }
+                    container.setCheckboxChecked(checkbox, checkbox.checked);
+                    return;
+                }
+                checkbox.checked = !checkbox.checked;
+                container.setCheckboxChecked(checkbox, checkbox.checked);
+            },
+
+            pageGridAddSelected: function () {
+                var addButton = this.byId('add_cms_pages');
+                if (addButton && (addButton.classList.contains('disabled') || addButton.disabled)) {
+                    return false;
+                }
+                var parentNode = this.selectedNode;
+                if (!parentNode) {
+                    parentNode = this.treeRoot;
+                }
+                var rows = document.querySelectorAll('#cms_page_grid .grid table tbody tr');
+                rows.forEach(function (tr) {
+                    var checkbox = tr.querySelector('input.checkbox');
+                    if (!checkbox || !checkbox.checked || checkbox.disabled) {
+                        return;
+                    }
+                    var pageId = checkbox.value;
+                    var labelCell = tr.querySelector('.label');
+                    var identifierCell = tr.querySelector('.identifier');
+                    var label = labelCell ? labelCell.textContent.trim() : '';
+                    var identifier = identifierCell ? identifierCell.textContent.trim() : '';
+
+                    if (hierarchyNodes.checkDuplicateIdentifier(parentNode, identifier, null)) {
+                        alert(translations.treeAddSameIdentifier);
+                        checkbox.checked = false;
+                        return;
+                    }
+
+                    var nodeData = {
+                        id: '_' + hierarchyNodes.increment,
+                        text: label,
+                        type: 'folder',
+                        expanded: true,
+                        allowDrop: true,
+                        allowDrag: true,
+                        page_id: pageId,
+                        input: label,
+                        identifier: identifier,
+                        cls: 'cms_page',
+                        children: []
+                    };
+                    hierarchyNodes.increment++;
+                    var treeNode = new MahoTreeNode(hierarchyNodes.tree, nodeData);
+                    parentNode.appendChild(treeNode);
+                    parentNode.expand();
+                    checkbox.checked = false;
+                });
+                this.pageGridLoad();
+            },
+
+            collectChilds: function (node, depth, rows) {
+                if (node.id !== '_root') {
+                    var parent = node.parentNode;
+                    var pageId = node.attributes.page_id !== null && node.attributes.page_id !== undefined && node.attributes.page_id !== ''
+                        ? node.attributes.page_id
+                        : null;
+                    var data = {
+                        node_id: node.id,
+                        parent_node_id: parent && parent.id !== '_root' ? parent.id : null,
+                        page_id: pageId,
+                        label: node.attributes.input ?? node.text,
+                        identifier: node.attributes.identifier ?? null,
+                        sort_order: parent ? parent.childNodes.indexOf(node) : 0,
+                        level: depth
+                    };
+                    this.copyMetadata(node.attributes, data);
+                    rows.push(data);
+                }
+                var self = this;
+                node.childNodes.forEach(function (child) {
+                    self.collectChilds(child, node.id === '_root' ? 1 : depth + 1, rows);
+                });
+            },
+
+            save: function () {
+                var useDefaultProperty = this.byId('use_default_scope_property');
+                if (useDefaultProperty) {
+                    useDefaultProperty.value = this.isDefaultScope() ? '1' : '0';
+                }
+                if (this.isDefaultScope()) {
+                    var checkbox = this.byId('use_default_scope');
+                    if (checkbox) {
+                        checkbox.checked = false;
+                    }
+                    this.useDefaultScope();
+                }
+
+                if (this.saveNodePage() === false) {
+                    return;
+                }
+
+                var rows = [];
+                this.collectChilds(this.treeRoot, 0, rows);
+                this.byId('nodes_data').value = JSON.stringify(rows);
+                this.byId('removed_nodes').value = this.removedNodes.join(',');
+                if (window.editForm && typeof editForm.submit === 'function') {
+                    editForm.submit();
+                } else {
+                    var form = this.byId(config.formId);
+                    if (form) {
+                        form.submit();
+                    }
+                }
+            },
+
+            nodePropValidate: function () {
+                var nodeLabel = this.byId('node_label');
+                var nodeIdentifier = this.byId('node_identifier');
+                if (!nodeLabel || !nodeIdentifier) {
+                    return true;
+                }
+                nodeLabel.classList.add('required-entry');
+                nodeIdentifier.classList.add('required-entry');
+
+                var isValid = true;
+                [nodeLabel, nodeIdentifier].forEach(function (element) {
+                    if (element.value.trim() === '') {
+                        isValid = false;
+                    } else if (typeof Validation !== 'undefined' && typeof Validation.validate === 'function') {
+                        isValid = Validation.validate(element) && isValid;
+                    }
+                });
+
+                nodeLabel.classList.remove('required-entry');
+                nodeIdentifier.classList.remove('required-entry');
+                return isValid;
+            },
+
+            nodePropReset: function () {
+                var fieldset = this.byId('node_properties_fieldset');
+                if (!fieldset) {
+                    return;
+                }
+                fieldset.querySelectorAll('input').forEach(function (element) {
+                    if (typeof Validation !== 'undefined' && typeof Validation.reset === 'function') {
+                        Validation.reset(element);
+                    }
+                });
+            },
+
+            newNodePage: function () {
+                var button = this.byId('new_node_button');
+                if (button && (button.classList.contains('disabled') || button.disabled)) {
+                    return false;
+                }
+                if (this.saveNodePage() === false) {
+                    return false;
+                }
+
+                this.nodePropReset();
+                this.byId('node_id').value = '';
+                this.byId('node_page_id').value = '';
+                this._changeNodePropShow(false);
+                this.saveButton(true, false, true);
+                this.setFieldsetLegend('node_properties_fieldset', translations.nodeLegend);
+
+                if (this.metadataEnabled) {
+                    var selected = this.selectedNode || this.treeRoot;
+                    var isRootParent = selected && selected.id === '_root';
+                    ['field_meta_first_last', 'field_meta_next_previous', 'field_meta_cs_enabled'].forEach(function (id) {
+                        var row = document.getElementById(id);
+                        if (row) {
+                            row.style.display = isRootParent ? '' : 'none';
+                        }
+                    });
+                }
+
+                var preview = this.byId('node_preview');
+                if (preview && preview.closest('tr')) {
+                    preview.closest('tr').style.display = 'none';
+                }
+                this.hideRow('delete_node_button');
+                this.showRow('cancel_node_button');
+                var container = this.byId('node_prop_container');
+                if (container) {
+                    container.style.display = '';
+                }
+
+                this.resetFieldSet('pager_fieldset');
+                this.resetFieldSet('menu_fieldset');
+                this.resetMetadataFieldSet();
+                this.renderMetadata();
+            },
+
+            cancelNodePage: function () {
+                var button = this.byId('cancel_node_button');
+                if (button && (button.classList.contains('disabled') || button.disabled)) {
+                    return false;
+                }
+                this.saveButton(false);
+                this.dataModification = false;
+                if (this.selectedNode) {
+                    var nodeIdInput = this.byId('node_id');
+                    if (nodeIdInput) {
+                        nodeIdInput.value = '';
+                    }
+                    this.onNodeClick(this.selectedNode);
+                } else {
+                    this.hideRow('cancel_node_button');
+                    var container = this.byId('node_prop_container');
+                    if (container) {
+                        container.style.display = 'none';
+                    }
+                }
+            },
+
+            saveNodePage: function () {
+                var saveButton = this.byId('save_node_button');
+                if (!this.dataModification || (saveButton && (saveButton.classList.contains('disabled') || saveButton.disabled))) {
+                    return true;
+                }
+
+                var hasNodeId = this.byId('node_id').value !== '';
+                var hasPageId = this.byId('node_page_id').value !== '';
+
+                if (!hasPageId && !this.nodePropValidate()) {
+                    return false;
+                }
+
+                var label = this.byId('node_label').value;
+                var identifier = this.byId('node_identifier').value;
+                var node;
+                if (hasNodeId) {
+                    var nodeId = this.byId('node_id').value;
+                    node = this.tree.getNodeById(nodeId);
+                    if (!node) {
+                        return true;
+                    }
+                    if (this.checkDuplicateIdentifier(node.parentNode, identifier, nodeId)) {
+                        alert(translations.nodeSameIdentifier);
+                        return false;
+                    }
+                    if (!hasPageId) {
+                        node.attributes.identifier = identifier;
+                        node.attributes.input = label;
+                        node.updateAttributes({ text: label });
+                    }
+                } else {
+                    var parentNode = this.selectedNode || this.treeRoot;
+                    if (this.checkDuplicateIdentifier(parentNode, identifier, null)) {
+                        alert(translations.nodeSameIdentifier);
+                        return false;
+                    }
+                    node = new MahoTreeNode(this.tree, {
+                        id: '_' + this.increment,
+                        text: label,
+                        type: 'folder',
+                        input: label,
+                        identifier: identifier,
+                        page_id: null,
+                        cls: 'cms_node',
+                        expanded: true,
+                        allowDrop: true,
+                        allowDrag: true,
+                        children: []
+                    });
+                    this.increment++;
+                    parentNode.appendChild(node);
+                    parentNode.expand();
+                }
+
+                this.assignValuesMetadataToNode(node);
+                node.ui.wrap.classList.add('cms-saved');
+                this.dataModification = false;
+                this.lastChangedNode = null;
+                this.saveButton(false);
+                if (!hasNodeId) {
+                    this.selectedNode = node;
+                    var nodeIdInput = this.byId('node_id');
+                    if (nodeIdInput) {
+                        nodeIdInput.value = node.id;
+                    }
+                    this.onNodeClick(node);
+                }
+                return true;
+            },
+
+            deleteNodePage: function () {
+                var button = this.byId('delete_node_button');
+                if (button && (button.classList.contains('disabled') || button.disabled)) {
+                    return false;
+                }
+                var nodeId = this.byId('node_id').value;
+                if (!nodeId) {
+                    return false;
+                }
+                var node = this.tree.getNodeById(nodeId);
+                if (!node) {
+                    return false;
+                }
+                var parentNode = node.parentNode;
+                this.byId('node_id').value = '';
+                this.dataModification = false;
+                node.remove();
+                if (/^\d+$/.test(String(node.id)) && this.removedNodes.indexOf(String(node.id)) === -1) {
+                    this.removedNodes.push(String(node.id));
+                }
+                this.selectedNode = parentNode || this.treeRoot;
+                this.onNodeClick(this.selectedNode);
+                this.pageGridLoad();
+                return true;
+            },
+
+            checkCheckboxes: function (grid, element, checked) {
+                if (element.disabled) {
+                    element.checked = false;
+                }
+            },
+
+            pageGridLoad: function () {
+                var node = this.selectedNode;
+                var fullReset = !node;
+                var identifiers = {};
+                if (node) {
+                    node.childNodes.forEach(function (child) {
+                        var identifier = child.attributes.identifier;
+                        if (identifier !== undefined && identifier !== null && identifier !== '') {
+                            identifiers[String(identifier).trim()] = true;
+                        }
+                    });
+                }
+
+                var rows = document.querySelectorAll('#cms_page_grid .grid table tbody tr');
+                rows.forEach(function (tr) {
+                    if (fullReset) {
+                        tr.classList.remove('invalid');
+                        var cb = tr.querySelector('input.checkbox');
+                        if (cb) {
+                            cb.disabled = false;
+                        }
+                        return;
+                    }
+                    var identifierColumn = tr.querySelector('.identifier');
+                    if (!identifierColumn) {
+                        return;
+                    }
+                    var identifier = identifierColumn.textContent.trim();
+                    var checkbox = tr.querySelector('input.checkbox');
+                    if (identifiers[identifier]) {
+                        tr.classList.add('invalid');
+                        if (checkbox) {
+                            checkbox.disabled = true;
+                            checkbox.checked = false;
+                        }
+                    } else {
+                        tr.classList.remove('invalid');
+                        if (checkbox) {
+                            checkbox.disabled = false;
+                        }
+                    }
+                });
+            },
+
+            saveButton: function (show, enabled, save) {
+                var button = this.byId('save_node_button');
+                if (!button) {
+                    return;
+                }
+                if (show) {
+                    button.style.display = '';
+                    if (!this.isDefaultScope()) {
+                        button.disabled = false;
+                    }
+                    button.classList.toggle('disabled', !enabled);
+                    if (save !== undefined) {
+                        button.textContent = save ? translations.saveLabel : translations.updateLabel;
+                    }
+                } else {
+                    button.style.display = 'none';
+                }
+            },
+
+            nodeChanged: function () {
+                var node = this.selectedNode;
+                if (node && node.id !== '_root') {
+                    node.ui.wrap.classList.add('modified');
+                    this.lastChangedNode = node;
+                }
+                this.dataModification = true;
+                var nodeIdInput = this.byId('node_id');
+                if (nodeIdInput && !nodeIdInput.value) {
+                    this.saveButton(true, true);
+                }
+                if (window.editForm && editForm.validator && typeof editForm.validator.validate === 'function') {
+                    editForm.validator.validate();
+                }
+            }
+        };
+
+        window.hierarchyNodes = hierarchyNodes;
+        window.deleteCurrentHierarchy = function () {
+            if (confirm(translations.deleteHierarchyConfirm)) {
+                document.location = config.deleteHierarchyUrl;
+            }
+        };
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', function () {
+                hierarchyNodes.initialize();
+            });
+        } else {
+            hierarchyNodes.initialize();
+        }
+    })();
+    </script>
+
+    <br />
+    <div id="cms_page_grid_container">
+        <div class="entry-edit">
+            <div class="entry-edit-head">
+                <div class="f-right"><?= $this->getPageGridButtonsHtml() ?></div>
+                <h4 class="fieldset-legend head-cms-page-grid icon-head"><?= $helper->__('CMS Pages') ?></h4>
+            </div>
+            <fieldset>
+                <?= $this->getParentBlock()?->getChildHtml('cms_page_grid') ?>
+            </fieldset>
+        </div>
+    </div>
+
+    <script>
+    (function () {
+        'use strict';
+        var grid = window[<?= json_encode($gridJsObject) ?>];
+        if (grid) {
+            grid.initCallback = function () {
+                window.hierarchyNodes.pageGridLoad();
+            };
+            if (window.hierarchyNodes && window.hierarchyNodes.treeRoot) {
+                window.hierarchyNodes.pageGridLoad();
+            }
+        }
+    })();
+    </script>
+</div>
