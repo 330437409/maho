@@ -1,0 +1,26 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_CustomerBalance
+ */
+
+/** @var Enterprise_CustomerBalance_Block_Adminhtml_Sales_Order_Creditmemo_Controls $this */
+?>
+<input type="hidden" name="creditmemo[refund_customerbalance]" value="0">
+<?php if ($this->canRefundToCustomerBalance()): ?>
+    <p>
+        <label for="creditmemo_refund_customerbalance"><?= $this->helper('enterprise_customerbalance')->__('Refund Store Credit to Store Credit') ?></label>
+        <input type="checkbox" name="creditmemo[refund_customerbalance]" value="1" id="creditmemo_refund_customerbalance">
+    </p>
+<?php endif; ?>
+
+<input type="hidden" name="creditmemo[refund_real_customerbalance]" value="0">
+<?php if ($this->canRefundMoneyToCustomerBalance()): ?>
+    <p>
+        <label for="creditmemo_refund_real_customerbalance"><?= $this->helper('enterprise_customerbalance')->__('Refund Money to Store Credit') ?></label>
+        <input type="checkbox" name="creditmemo[refund_real_customerbalance]" value="1" id="creditmemo_refund_real_customerbalance">
+    </p>
+<?php endif; ?>

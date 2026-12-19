@@ -1,0 +1,40 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_CustomerBalance
+ */
+
+/** @var Enterprise_CustomerBalance_Block_Account_History $this */
+$helper = $this->helper('enterprise_customerbalance');
+$events = $this->getEvents();
+?>
+<?php if ($this->canShow() && $events && count($events)): ?>
+    <h2 class="table-caption"><?= $helper->__('Balance History') ?></h2>
+    <table id="customerbalance-history" class="data-table">
+        <col />
+        <col width="100" />
+        <col width="100" />
+        <col width="150" />
+        <thead>
+            <tr>
+                <th><?= $helper->__('Action') ?></th>
+                <th><?= $helper->__('Balance Change') ?></th>
+                <th><?= $helper->__('Balance') ?></th>
+                <th><?= $helper->__('Date') ?></th>
+            </tr>
+        </thead>
+        <tbody>
+        <?php foreach ($events as $event): ?>
+            <tr>
+                <td><?= $this->escapeHtml($this->getActionLabel($event->getAction())) ?></td>
+                <td><?= $this->helper('core')->currency($event->getBalanceDelta()) ?></td>
+                <td><?= $this->helper('core')->currency($event->getBalanceAmount()) ?></td>
+                <td><?= $this->helper('core')->formatDate($event->getUpdatedAt(), 'short', true) ?></td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+<?php endif; ?>

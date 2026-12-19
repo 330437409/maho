@@ -1,0 +1,21 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_CustomerBalance
+ */
+
+/** @var Mage_Core_Block_Template $this */
+?>
+<div class="page-title">
+    <h1><?= $this->__('Store Credit') ?></h1>
+</div>
+<div class="storecredit">
+    <?php $messagesBlock = $this->getMessagesBlock(); ?>
+    <?php if ($messagesBlock): ?>
+        <?= $messagesBlock->toHtml() ?>
+    <?php endif; ?>
+    <?= $this->getChildHtml('', true, true) ?>
+</div>

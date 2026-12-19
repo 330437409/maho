@@ -1,0 +1,56 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_CustomerBalance
+ */
+
+/** @var Enterprise_CustomerBalance_Block_Adminhtml_Customer_Edit_Tab_Customerbalance_Js $this */
+$prefix = (string) $this->getPrefix();
+?>
+<script>
+function updateEmailWebsites() {
+    const emailWebsites = document.getElementById(<?= json_encode($prefix . 'store_id') ?>);
+    const balanceWebsites = document.getElementById(<?= json_encode($prefix . 'website_id') ?>);
+    const selectedWebsite = balanceWebsites ? balanceWebsites.value : <?= json_encode((string) $this->getCustomerWebsite()) ?>;
+    const allowedWebsites = <?= $this->getWebsitesJson() ?>;
+
+    if (!emailWebsites) {
+        return;
+    }
+
+    emailWebsites.innerHTML = '';
+    const site = allowedWebsites[selectedWebsite];
+    if (!site) {
+        return;
+    }
+
+    Object.keys(site.groups || {}).forEach((groupKey) => {
+        const group = site.groups[groupKey];
+        if (!group || !Array.isArray(group.stores)) {
+            return;
+        }
+        const optionGroup = document.createElement('OPTGROUP');
+        optionGroup.label = group.name || '';
+        emailWebsites.appendChild(optionGroup);
+        group.stores.forEach((store) => {
+            const option = document.createElement('option');
+            option.textContent = store.name || '';
+            option.value = String(store.store_id);
+            optionGroup.appendChild(option);
+        });
+    });
+
+    const note = document.getElementById('note_amount_delta');
+    if (note && site.currency_code) {
+        let container = note.querySelector('small');
+        if (!container) {
+            container = document.createElement('small');
+            note.appendChild(container);
+        }
+        container.innerHTML = '<strong>[' + site.currency_code + ']</strong>';
+    }
+}
+</script>

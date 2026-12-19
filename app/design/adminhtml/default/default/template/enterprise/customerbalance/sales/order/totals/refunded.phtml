@@ -1,0 +1,39 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_CustomerBalance
+ */
+
+/** @var Mage_Adminhtml_Block_Sales_Order_Totals_Item $this */
+$parent = $this->getParentBlock();
+$source = $parent instanceof Mage_Sales_Block_Order_Totals ? $parent->getSource() : null;
+if (!$source) {
+    return;
+}
+$_source = $source;
+$this->setPriceDataObject($_source);
+
+$field = (string) $this->getSourceField();
+$baseField = $field === 'customer_bal_total_refunded' ? 'bs_customer_bal_total_refunded' : 'base_' . $field;
+$baseAmount = (float) $source->getData($baseField);
+$amount = (float) $source->getData($field);
+$strong = (bool) $this->getStrong();
+$htmlClass = (string) $this->getData('html_class');
+?>
+<?php if ($amount): ?>
+    <tr>
+        <td class="label">
+            <?php if ($strong): ?><strong><?php endif ?>
+            <?= $this->helper('enterprise_customerbalance')->__((string) $this->getLabel()) ?>
+            <?php if ($strong): ?></strong><?php endif ?>
+        </td>
+        <td<?= $htmlClass !== '' ? ' class="' . $this->escapeHtml($htmlClass) . '"' : '' ?>>
+            <?php if ($strong): ?><strong><?php endif ?>
+            <?= $this->displayPrices($baseAmount, $amount) ?>
+            <?php if ($strong): ?></strong><?php endif ?>
+        </td>
+    </tr>
+<?php endif; ?>

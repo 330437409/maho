@@ -1,0 +1,24 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_CustomerBalance
+ */
+
+/** @var Enterprise_CustomerBalance_Block_Checkout_Onepage_Payment_Additional $this */
+$quote = $this->getQuote();
+$balance = (float) $this->getBalance();
+$formattedBalance = (string) $this->helper('core')->currency($balance);
+?>
+<?php if ($this->isAllowed()): ?>
+window.isFullyPaidAfterCustomerBalanceApplication = <?= $this->isFullyPaidAfterApplication() ? 'true' : 'false' ?>;
+window.quoteBaseGrandTotal = <?= $quote ? (float) $quote->getBaseGrandTotal() : 0.0 ?>;
+if (typeof window.setCustomerBalanceAvailable === 'function') {
+    window.setCustomerBalanceAvailable(
+        <?= $this->helper('core')->jsonEncode($balance) ?>,
+        <?= $this->helper('core')->jsonEncode($formattedBalance) ?>
+    );
+}
+<?php endif; ?>
