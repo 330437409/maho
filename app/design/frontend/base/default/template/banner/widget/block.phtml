@@ -1,0 +1,19 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Banner
+ */
+
+/** @var Enterprise_Banner_Block_Widget_Banner $this */
+?>
+<div class="widget widget-banner">
+    <?php $bannersContent = $this->getBannersContent() ?>
+    <ul>
+    <?php foreach ($bannersContent as $bannerId => $content): ?>
+        <li id="banner-<?= (int) $bannerId ?>"><?= $content ?></li>
+    <?php endforeach; ?>
+    </ul>
+</div>

@@ -1,0 +1,68 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<config>
+    <modules>
+        <Enterprise_Banner>
+            <version>1.11.0.0</version>
+        </Enterprise_Banner>
+    </modules>
+    <global>
+        <models>
+            <enterprise_banner>
+                <class>Enterprise_Banner_Model</class>
+                <resourceModel>enterprise_banner_resource</resourceModel>
+            </enterprise_banner>
+            <enterprise_banner_resource>
+                <class>Enterprise_Banner_Model_Resource</class>
+                <entities>
+                    <banner><table>enterprise_banner</table></banner>
+                    <content><table>enterprise_banner_content</table></content>
+                    <customersegment><table>enterprise_banner_customersegment</table></customersegment>
+                    <catalogrule><table>enterprise_banner_catalogrule</table></catalogrule>
+                    <salesrule><table>enterprise_banner_salesrule</table></salesrule>
+                </entities>
+            </enterprise_banner_resource>
+        </models>
+        <helpers>
+            <enterprise_banner>
+                <class>Enterprise_Banner_Helper</class>
+            </enterprise_banner>
+        </helpers>
+        <blocks>
+            <enterprise_banner>
+                <class>Enterprise_Banner_Block</class>
+            </enterprise_banner>
+        </blocks>
+        <enterprise>
+            <banner>
+                <types translate="content footer header leftcol rightcol">
+                    <content>Content Area</content>
+                    <footer>Footer</footer>
+                    <header>Header</header>
+                    <leftcol>Left Column</leftcol>
+                    <rightcol>Right Column</rightcol>
+                </types>
+            </banner>
+        </enterprise>
+    </global>
+    <adminhtml>
+        <layout>
+            <updates>
+                <enterprise_banner>
+                    <file>enterprise/banner.xml</file>
+                </enterprise_banner>
+            </updates>
+        </layout>
+        <translate>
+            <modules>
+                <Enterprise_Banner>
+                    <files><default>Enterprise_Banner.csv</default></files>
+                </Enterprise_Banner>
+            </modules>
+        </translate>
+    </adminhtml>
+</config>
