@@ -1,0 +1,36 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Rma
+ */
+?>
+<?php /** @var Mage_Adminhtml_Block_Template $this */ ?>
+<div id="rma_reason_container" class="rma-popup" style="display:none">
+    <div class="entry-edit">
+        <div class="entry-edit-head">
+            <h4 class="icon-head head-edit-form fieldset-legend">
+                <?= Mage::helper('enterprise_rma')->__('Reason to Return') ?>
+            </h4>
+        </div>
+        <div id="rma_reason_content" class="content"></div>
+        <div class="buttons-set">
+            <div class="f-right">
+                <button style="" class="scalable ok_button" type="button" id="">
+                    <span><span><span><?= Mage::helper('enterprise_rma')->__('OK') ?></span></span></span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const reasonContainer = document.getElementById('rma_reason_container');
+    const editForm = document.getElementById('edit_form');
+    if (reasonContainer && editForm) {
+        editForm.appendChild(reasonContainer);
+    }
+});
+</script>

@@ -1,0 +1,25 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Rma
+ */
+?>
+<?php /** @var Enterprise_Rma_Block_Adminhtml_Rma_Edit_Tab_General_Returnaddress $this */ ?>
+<?php
+/**
+ * @see Enterprise_Rma_Block_Adminhtml_Rma_Edit_Tab_General_Returnaddress
+ */
+
+$customerLink = $this->getCustomerLink();
+?>
+<div class="entry-edit">
+    <div class="entry-edit-head">
+        <h4 class="icon-head head-shipping-method"><?php echo Mage::helper('enterprise_rma')->__('Return Address') ?></h4>
+    </div>
+    <fieldset>
+        <address><?php echo $this->maliciousCodeFilter($this->getReturnAddress()) ?></address>
+    </fieldset>
+</div>

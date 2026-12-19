@@ -1,0 +1,73 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Rma
+ */
+?>
+<?php /** @var Enterprise_Rma_Block_Adminhtml_Rma_Edit_Tab_General_Shipping_Tracking $this */ ?>
+<div class="field-row grid" id="shipment_tracking_info">
+<table cellspacing="0" class="data">
+    <col width="100" />
+    <col />
+    <col />
+    <col width="80" />
+    <thead>
+        <tr class="headings">
+            <th><?= Mage::helper('sales')->__('Carrier') ?></th>
+            <th><?= Mage::helper('sales')->__('Title') ?></th>
+            <th><?= Mage::helper('sales')->__('Number') ?></th>
+            <th class="last"><?= Mage::helper('sales')->__('Action') ?></th>
+        </tr>
+    </thead>
+    <tfoot>
+        <tr>
+            <td>
+                <select name="carrier" class="select" style="width:110px" onchange="selectCarrier(this)">
+                    <option value="custom"><?= $this->helper('shipping')->__('Custom Value') ?></option>
+                    <?php foreach ($this->getCarriers() as $_code => $_name): ?>
+                    <option value="<?= $_code ?>"><?= $this->escapeHtml($_name) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </td>
+            <td><input class="input-text" type="text" id="tracking_title" name="title" value="" /></td>
+            <td><input class="input-text" type="text" id="tracking_number" name="number" value="" /></td>
+            <td class="last"><?= $this->getSaveButtonHtml() ?></td>
+        </tr>
+    </tfoot>
+<?php if ($_tracks = $this->getAllTracks()): ?>
+    <tbody>
+    <?php $i = 0;
+    foreach ($_tracks as $_track): $i++ ?>
+        <?php if (!$_track instanceof Enterprise_Rma_Model_Shipping): continue; endif; ?>
+        <tr class="<?= ($i % 2 == 0) ? 'even' : 'odd' ?>">
+            <td><?= $this->escapeHtml($this->getCarrierTitle($_track->getCarrierCode())) ?></td>
+            <td><?= $this->escapeHtml($_track->getCarrierTitle()) ?></td>
+            <td>
+                <a href="#" onclick="popWin('<?= $this->helper('enterprise_rma')->getTrackingPopupUrlBySalesModel($_track) ?>','trackorder','width=800,height=600,resizable=yes,scrollbars=yes')"><?= $this->escapeHtml($_track->getTrackNumber()) ?></a>
+                <div id="shipment_tracking_info_response_<?= $_track->getId() ?>"></div>
+            </td>
+            <td class="last"><a href="#" onclick="deleteTrackingNumber('<?= $this->getRemoveUrl($_track) ?>'); return false;"><?= Mage::helper('sales')->__('Delete') ?></a></td>
+        </tr>
+    <?php endforeach; ?>
+    </tbody>
+<?php endif; ?>
+</table>
+</div>
+<script>
+function selectCarrier(elem) {
+    const option = elem.options[elem.selectedIndex];
+    const title = document.getElementById('tracking_title');
+    if (title) {
+        title.value = option.value && option.value !== 'custom' ? option.text : '';
+    }
+}
+
+function deleteTrackingNumber(url) {
+    if (confirm('<?= Mage::helper('core')->jsQuoteEscape(Mage::helper('sales')->__('Are you sure?')) ?>')) {
+        submitAndReloadArea(document.getElementById('shipment_tracking_info').parentNode, url);
+    }
+}
+</script>

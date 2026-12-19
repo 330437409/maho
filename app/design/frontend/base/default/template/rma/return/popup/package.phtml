@@ -1,0 +1,99 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Rma
+ */
+?>
+<?php /** @var Enterprise_Rma_Block_Return_Tracking_Package $this */ ?>
+<div class="page-title title-buttons">
+    <h1><?= $this->__('Packages') ?></h1>
+    <button class="button" type="button" title="<?= $this->quoteEscape($this->__('Print')) ?>" onclick="setLocation('<?= $this->getPrintPackageUrl() ?>');return false;"><span><span><?= $this->__('Print') ?></span></span></button>
+    <button class="button" type="button" title="<?= $this->quoteEscape($this->__('Close Window')) ?>" onclick="window.close(); window.opener?.focus();"><span><span><?= $this->__('Close Window') ?></span></span></button>
+</div>
+<div class="packed-content">
+<?php foreach ($this->getPackages() as $packageId => $package): ?>
+    <?php $packageObj = new Maho\DataObject($package) ?>
+    <?php $packageParams = $packageObj->getData('params'); ?>
+    <?php $params = new Maho\DataObject(is_array($packageParams) ? $packageParams : []) ?>
+    <div class="package">
+        <h4><?= Mage::helper('sales')->__('Package') . ' ' . $this->escapeHtml((string) $packageId) ?></h4>
+        <div class="package-info">
+            <table class="tracking-table-popup data-table">
+                <colgroup>
+                    <col width="40%" />
+                    <col width="*" />
+                    <col width="40%" />
+                    <col width="*" />
+                </colgroup>
+                <tbody>
+                    <tr>
+                        <th class="label"><?= Mage::helper('enterprise_rma')->__('Type') ?></th>
+                        <td class="value"><?= $this->escapeHtml($this->getContainerTypeByCode((string) $params->getData('container'))) ?></td>
+                        <th class="label"><?= Mage::helper('enterprise_rma')->__('Length') ?></th>
+                        <td class="value"><?= $this->escapeHtml((string) $params->getData('length')) . ' ' . Mage::helper('usa')->getMeasureDimensionName((string) $params->getData('dimension_units')) ?></td>
+                    </tr>
+                    <tr>
+                        <th class="label"><?= Mage::helper('enterprise_rma')->__('Total Weight') ?></th>
+                        <td class="value"><?= $this->escapeHtml((string) $params->getData('weight')) . ' ' . Mage::helper('usa')->getMeasureWeightName((string) $params->getData('weight_units')) ?></td>
+                        <th class="label"><?= Mage::helper('enterprise_rma')->__('Width') ?></th>
+                        <td class="value"><?= $this->escapeHtml((string) $params->getData('width')) . ' ' . Mage::helper('usa')->getMeasureDimensionName((string) $params->getData('dimension_units')) ?></td>
+                    </tr>
+                    <tr>
+                        <th>&nbsp;</th>
+                        <td>&nbsp;</td>
+                        <th class="label"><?= Mage::helper('enterprise_rma')->__('Height') ?></th>
+                        <td class="value"><?= $this->escapeHtml((string) $params->getData('height')) . ' ' . Mage::helper('usa')->getMeasureDimensionName((string) $params->getData('dimension_units')) ?></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <strong><?= Mage::helper('enterprise_rma')->__('Items in the Package') ?></strong>
+        <div class="grid">
+            <div class="hor-scroll">
+                <table class="tracking-table-popup data-table">
+                    <colgroup>
+                        <col>
+                        <col>
+                        <col width="100">
+                        <col width="*">
+                    </colgroup>
+                    <thead>
+                    <tr class="headings">
+                        <th class="a-center"><?= Mage::helper('enterprise_rma')->__('Product') ?></th>
+                        <th class="a-center"><?= Mage::helper('enterprise_rma')->__('Weight') ?></th>
+                        <th class="a-center"><?= Mage::helper('enterprise_rma')->__('Qty') ?></th>
+                    </tr>
+                    </thead>
+
+                    <tbody>
+                    <?php $items = $packageObj->getData('items'); ?>
+                    <?php if (is_array($items)): ?>
+                    <?php foreach ($items as $itemId => $item): ?>
+                        <?php $itemObj = new Maho\DataObject(is_array($item) ? $item : []) ?>
+                        <tr>
+                            <td class="name label">
+                                <?= $this->escapeHtml((string) $itemObj->getData('name')) ?>
+                            </td>
+                            <td class="a-center value">
+                                <?= $this->escapeHtml((string) $itemObj->getData('weight')) ?>
+                            </td>
+                            <td class="a-right value last">
+                                <?= $this->escapeHtml((string) ((float) $itemObj->getData('qty'))) ?>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                    <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+<?php endforeach; ?>
+</div>
+<div class="buttons-set">
+    <button class="button" type="button" title="<?= $this->quoteEscape($this->__('Close Window')) ?>" onclick="window.close(); window.opener?.focus();"><span><span><?= $this->__('Close Window') ?></span></span></button>
+    <button class="button" type="button" title="<?= $this->quoteEscape($this->__('Print')) ?>" onclick="setLocation('<?= $this->getPrintPackageUrl() ?>');return false;"><span><span><?= $this->__('Print') ?></span></span></button>
+</div>

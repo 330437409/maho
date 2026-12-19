@@ -1,0 +1,33 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Rma
+ */
+?>
+<?php /** @var Enterprise_Rma_Block_Adminhtml_Rma_Edit_Js $this */ ?>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    window.rma = new AdminRma();
+    rma.setLoadAttributesUrl('<?= $this->getLoadAttributesUrl() ?>');
+    rma.setLoadSplitLineUrl('<?= $this->getLoadSplitLineUrl() ?>');
+    rma.setDeleteLineLabel('<?= Mage::helper('core')->jsQuoteEscape(Mage::helper('enterprise_rma')->__('Delete Line')) ?>');
+    document.querySelectorAll('a.item_details').forEach((element) => {
+        element.addEventListener('click', rma.itemDetailsRowClick.bind(rma));
+    });
+    document.querySelectorAll('a.item_split_line').forEach((element) => {
+        element.addEventListener('click', rma.itemSplitLineRowClick.bind(rma));
+    });
+    document.querySelectorAll('a.item_reason_other').forEach((element) => {
+        element.addEventListener('click', rma.itemReasonOtherRowClick.bind(rma));
+    });
+    rma.setLoadShippingMethodsUrl('<?= $this->getLoadShippingMethodsUrl() ?>');
+    rma.setLoadPslUrl('<?= $this->getLoadPslUrl() ?>');
+    document.getElementById('get-shipping-method-and-rates')?.addEventListener(
+        'click',
+        rma.showShippingMethods.bind(rma),
+    );
+});
+</script>

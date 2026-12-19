@@ -1,0 +1,36 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Rma
+ */
+?>
+<?php /** @var Enterprise_Rma_Block_Form_Renderer_Select $this */ ?>
+<?php
+/**
+ * Create account form template
+ *
+ * @see Enterprise_Customer_Block_Form_Renderer_Select
+ */
+
+?>
+<label for="items:<?php echo $this->getHtmlId()?>_index_"<?php if ($this->isRequired()) {
+echo ' class="required"';
+} ?>><?php if ($this->isRequired()) {
+echo '<em>*</em>';
+} ?><?php echo $this->getLabel() ?></label>
+<div class="input-box">
+    <select id="items:<?php echo $this->getHtmlId()?>_index_" name="items[_index_][<?php echo $this->getFieldName()?>]"<?php if ($this->getHtmlClass()):?> class="<?php echo $this->getHtmlClass();?>"<?php endif;?><?php if ($this->getFieldName() == 'reason'): ?> onchange="showOtherOption(this.value, '_index_')"<?php endif; ?>>
+    <?php foreach ($this->getOptions() as $option):?>
+    <option value="<?php echo $option['value']?>"<?php if ($option['value'] == $this->getValue()):?> selected="selected"<?php endif;?>><?php echo $this->escapeHtml($option['label'])?></option>
+    <?php endforeach;?>
+    <?php if ($this->getFieldName() == 'reason'): ?>
+        <?php $attribute = $this->getAttribute('reason_other'); ?>
+        <?php if ($attribute): ?>
+        <option value="other"<?php if ($this->getValue() == 'other' || ($this->getValue() == 0 && $this->getValue() !== null)):?> selected="selected"<?php endif;?>><?php echo $this->escapeHtml($attribute->getStoreLabel())?></option>
+        <?php endif; ?>
+    <?php endif; ?>
+    </select>
+</div>
