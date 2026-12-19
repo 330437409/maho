@@ -1,0 +1,83 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<config>
+    <menu>
+        <sales>
+            <children>
+                <archive translate="title" module="enterprise_salesarchive">
+                    <title>Archive</title>
+                    <sort_order>15</sort_order>
+                    <depends>
+                        <config>sales/enterprise_salesarchive/active</config>
+                    </depends>
+                    <children>
+                        <orders translate="title" module="enterprise_salesarchive">
+                            <title>Orders</title>
+                            <action>adminhtml/sales_archive/orders</action>
+                            <sort_order>10</sort_order>
+                        </orders>
+
+                        <invoices translate="title" module="enterprise_salesarchive">
+                            <title>Invoices</title>
+                            <action>adminhtml/sales_archive/invoices</action>
+                            <sort_order>20</sort_order>
+                        </invoices>
+
+                        <shipments translate="title" module="enterprise_salesarchive">
+                            <title>Shipments</title>
+                            <action>adminhtml/sales_archive/shipments</action>
+                            <sort_order>30</sort_order>
+                        </shipments>
+
+                        <creditmemos translate="title" module="enterprise_salesarchive">
+                            <title>Credit Memos</title>
+                            <action>adminhtml/sales_archive/creditmemos</action>
+                            <sort_order>40</sort_order>
+                        </creditmemos>
+                    </children>
+                </archive>
+            </children>
+        </sales>
+    </menu>
+    <acl>
+        <resources>
+            <admin>
+                <children>
+                    <sales>
+                        <children>
+                            <archive translate="title" module="enterprise_salesarchive">
+                                <title>Archive</title>
+                                <children>
+                                    <orders translate="title">
+                                        <title>Orders</title>
+                                        <children>
+                                            <add translate="title">
+                                                <title>Move to Archive</title>
+                                            </add>
+                                            <remove translate="title">
+                                                <title>Restore from Archive</title>
+                                            </remove>
+                                        </children>
+                                    </orders>
+                                    <invoices translate="title">
+                                        <title>Invoices</title>
+                                    </invoices>
+                                    <shipments translate="title">
+                                        <title>Shipments</title>
+                                    </shipments>
+                                    <creditmemos translate="title">
+                                        <title>Credit Memos</title>
+                                    </creditmemos>
+                                </children>
+                            </archive>
+                        </children>
+                    </sales>
+                </children>
+            </admin>
+        </resources>
+    </acl>
+</config>

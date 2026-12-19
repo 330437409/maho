@@ -1,0 +1,49 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<logging>
+    <actions>
+        <massAdd translate="label" module="enterprise_salesarchive">
+            <label>Mass Add</label>
+        </massAdd>
+        <add translate="label" module="enterprise_salesarchive">
+            <label>Add</label>
+        </add>
+    </actions>
+    <enterprise_salesarchive translate="label">
+        <label>Sales Archive</label>
+        <expected_models>
+            <enterprise_salesarchive__archive />
+        </expected_models>
+        <actions>
+            <adminhtml_sales_archive_add>
+                <action>add</action>
+                <skip_on_back>
+                    <adminhtml_sales_order_view />
+                </skip_on_back>
+                <post_dispatch>postDispatchSalesArchiveManagement</post_dispatch>
+            </adminhtml_sales_archive_add>
+
+            <adminhtml_sales_archive_remove>
+                <action>delete</action>
+                <skip_on_back>
+                    <adminhtml_sales_order_view />
+                </skip_on_back>
+                <post_dispatch>postDispatchSalesArchiveManagement</post_dispatch>
+            </adminhtml_sales_archive_remove>
+
+            <adminhtml_sales_archive_massAdd>
+                <action>massAdd</action>
+                <post_dispatch>postDispatchSalesArchiveManagement</post_dispatch>
+            </adminhtml_sales_archive_massAdd>
+
+            <adminhtml_sales_archive_massRemove>
+                <action>massDelete</action>
+                <post_dispatch>postDispatchSalesArchiveManagement</post_dispatch>
+            </adminhtml_sales_archive_massRemove>
+        </actions>
+    </enterprise_salesarchive>
+</logging>
