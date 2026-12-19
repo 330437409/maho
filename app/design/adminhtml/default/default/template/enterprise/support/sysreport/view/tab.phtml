@@ -19,13 +19,13 @@ $helper = Mage::helper('enterprise_support');
         <div class="fieldset" id="grid_fieldset_<?= md5($title) ?>">
             <?php
             $error = $gridData->getData('error');
-            $gridObject = $gridData->getData('grid_object');
-            if ($error) {
-                echo $error;
-            } elseif ($gridObject instanceof Enterprise_Support_Block_Adminhtml_Sysreport_View_Tab_Grid) {
-                echo $gridObject->getHtml();
-            }
-            ?>
+    $gridObject = $gridData->getData('grid_object');
+    if ($error) {
+        echo $error;
+    } elseif ($gridObject instanceof Enterprise_Support_Block_Adminhtml_Sysreport_View_Tab_Grid) {
+        echo $gridObject->getHtml();
+    }
+    ?>
         </div>
     </div>
 <?php endforeach; ?>

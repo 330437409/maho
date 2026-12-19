@@ -51,7 +51,7 @@ $entityValues = $this->getEntityValues();
                 <?php foreach ($this->getWishlistItems() as $item): ?>
                     <?php
                         $product = $item->getProduct();
-                        $isVisibleProduct = $product->isVisibleInSiteVisibility();
+                    $isVisibleProduct = $product->isVisibleInSiteVisibility();
                     ?>
                     <tr>
                         <td>

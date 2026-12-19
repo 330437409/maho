@@ -44,7 +44,7 @@
                                 $customsValueDisplay = ' style="display: none;" ';
                                 $customsValueValidation = '';
                             }
-                        ?>
+                    ?>
                         <td <?php echo $customsValueDisplay ?>>
                             <input type="text" name="customs_value" class="input-text <?php echo $customsValueValidation ?>" value="<?php echo $this->formatPrice($item->getPrice()); ?>" size="10" onblur="packaging.recalcContainerWeightAndCustomsValue(this);">
                         </td>

@@ -18,7 +18,7 @@ $_event = $this->getEvent();
 <?= $this->getStatusText($_event) ?>
 </strong>
 <?php switch ($_event->getStatus()):
-        case 'upcoming': ?>
+    case 'upcoming': ?>
         <div class="event-dates">
             <p class="start">
                 <strong class="date-part"><?= $this->getEventDate('start', $_event) ?></strong>
@@ -31,7 +31,7 @@ $_event = $this->getEvent();
             </p>
         </div>
     <?php break;
-        case 'open': ?>
+    case 'open': ?>
         <div class="event-ticker" id="event-ticker-<?= (int) $_event->getId() ?>">
             <div class="container">
                 <span class="days">00</span><span class="delimiter">:</span><span class="hour">00</span><span class="delimiter">:</span><span class="minute">00</span><span class="delimiter">:</span><span class="second">00</span>
@@ -41,7 +41,7 @@ $_event = $this->getEvent();
         new Enterprise.CatalogEvent.Ticker('event-ticker-<?= (int) $_event->getId() ?>', <?= $this->getSecondsToClose($_event) ?>);
         </script>
     <?php break;
-        case 'closed': ?>
+    case 'closed': ?>
         <div class="event-dates">
             <p class="start">
                 <strong class="date-part"><?= $this->getEventDate('start', $_event) ?></strong>

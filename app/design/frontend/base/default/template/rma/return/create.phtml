@@ -64,9 +64,9 @@
                     <?php if ($i == 0): ?>
                         <?php
                             $firstId = $_item->getId();
-                            $productType = $_item->getProductType();
-                            $availableQty = $this->getAvailableQty($_item);
-                            $i = 1;
+                        $productType = $_item->getProductType();
+                        $availableQty = $this->getAvailableQty($_item);
+                        $i = 1;
                         ?>
                     <?php endif; ?>
                     <?php if ($_item->getProductType() == Mage_Catalog_Model_Product_Type::TYPE_BUNDLE): ?>

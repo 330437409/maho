@@ -22,7 +22,8 @@ $helper = Mage::helper('enterprise_invitation');
     <h2 class="legend"><?= $helper->__('Invite your friends by entering their email addresses below') ?></h2>
         <p class="required"><?= $helper->__('* Required Fields') ?></p>
         <ul class="form-list">
-            <?php $messageTabIndex = $maxPerSend + 1; for ($_index = 1; $_index <= $maxPerSend; $_index++): ?>
+            <?php $messageTabIndex = $maxPerSend + 1;
+    for ($_index = 1; $_index <= $maxPerSend; $_index++): ?>
             <li>
                 <label for="email_<?= $_index ?>"<?php if ($_index == 1): ?> class="required"<?php endif; ?>><?php if ($_index == 1): ?><em>*</em><?php endif; ?><?= $_index ?>:</label>
                 <div class="input-box">

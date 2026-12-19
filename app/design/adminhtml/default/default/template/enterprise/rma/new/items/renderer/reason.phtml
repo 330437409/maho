@@ -20,17 +20,17 @@
             <?php
                 if ($values = $this->getElement()->getValues()) {
 
-                foreach ($values as $key => $option) {
-                    if (!isset($option['title'])) {
-                        $option['title'] = $option['label'];
-                    }
-                    ?>
+                    foreach ($values as $key => $option) {
+                        if (!isset($option['title'])) {
+                            $option['title'] = $option['label'];
+                        }
+                        ?>
                         <option value="<?php echo $this->escapeHtml($option['value']) ?>" title="<?php echo $this->escapeHtml($option['title']) ?>">
                             <?php echo $this->escapeHtml($option['label']) ?>
                         </option>
                     <?php }
-                }
-            ?>
+                    }
+?>
         </select>
     </td>
 </tr>

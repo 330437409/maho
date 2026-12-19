@@ -17,9 +17,9 @@
 
 ?>
 <label for="items:<?php echo $this->getHtmlId()?>_index_"<?php if ($this->isRequired()) {
-echo ' class="required"';
+    echo ' class="required"';
 } ?>><?php if ($this->isRequired()) {
-echo '<em>*</em>';
+    echo '<em>*</em>';
 } ?><?php echo $this->getLabel() ?></label>
 <div class="input-box">
     <textarea id="items:<?php echo $this->getHtmlId()?>_index_" name="items[_index_][<?php echo $this->getFieldName()?>]" rows="5" cols="25" class="input-text<?php echo $this->getHtmlClass(); ?>"><?php echo $this->getEscapedValue() ?></textarea>

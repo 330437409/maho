@@ -136,9 +136,9 @@
     document.addEventListener('DOMContentLoaded', function () {
         <?php
         $registrantsData = $this->getRegistrantPresets($this->getEntity()->getId());
-        $i = 0;
-        foreach ($registrantsData as $registrant):
-        ?>
+$i = 0;
+foreach ($registrantsData as $registrant):
+    ?>
         addRegistrant();
             <?php foreach ($registrant as $field => $value): ?>
                 <?php if (!is_array($value)): ?>

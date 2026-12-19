@@ -17,9 +17,9 @@
 
 ?>
 <label for="items:<?php echo $this->getHtmlId()?>_index_"<?php if ($this->isRequired()) {
-echo ' class="required"';
+    echo ' class="required"';
 } ?>><?php if ($this->isRequired()) {
-echo '<em>*</em>';
+    echo '<em>*</em>';
 } ?><?php echo $this->getLabel() ?></label>
 <div class="input-box">
     <select id="items:<?php echo $this->getHtmlId()?>_index_" name="items[_index_][<?php echo $this->getFieldName()?>]"<?php if ($this->getHtmlClass()):?> class="<?php echo $this->getHtmlClass();?>"<?php endif;?><?php if ($this->getFieldName() == 'reason'): ?> onchange="showOtherOption(this.value, '_index_')"<?php endif; ?>>

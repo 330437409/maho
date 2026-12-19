@@ -17,9 +17,9 @@
 
 ?>
 <label for="items:<?php echo $this->getHtmlId()?>_index_"<?php if ($this->isRequired()) {
-echo ' class="required"';
+    echo ' class="required"';
 } ?>><?php if ($this->isRequired()) {
-echo '<em>*</em>';
+    echo '<em>*</em>';
 } ?><?php echo $this->getLabel() ?></label>
 <div class="input-box">
     <input type="text" id="items:<?php echo $this->getHtmlId()?>_index_" name="items[_index_][<?php echo $this->getFieldName()?>]" value="<?php echo $this->getEscapedValue() ?>" class="input-text<?php echo $this->getHtmlClass(); ?><?php echo  ($this->getFieldName() == 'qty_requested') ? ' check-count' : ''?>" />

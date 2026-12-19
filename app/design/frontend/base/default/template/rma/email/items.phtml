@@ -35,12 +35,12 @@
             } else {
                 $color = '';
             }
-        ?>
+            ?>
         <tr>
             <td valign="top" align="left" style="font-size:11px;padding:3px 9px;border-bottom:1px dotted <?php echo $color?>">
                 <strong><?php echo $this->escapeHtml($item->getProductName()) ?></strong>
                 <?php $_options = $item->getOptions();
-                    if ($_options): ?>
+            if ($_options): ?>
                 <dl class="item-options">
                 <?php foreach ($_options as $_option) : ?>
                     <dt><?php echo $this->escapeHtml($_option['label']) ?></dt>
