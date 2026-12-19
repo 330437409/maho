@@ -1,0 +1,46 @@
+<?php
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package default_default
+ */
+
+/** @var Enterprise_GiftWrapping_Block_Adminhtml_Sales_Order_View_Items $this */
+$helper = $this->helper('enterprise_giftwrapping');
+$_item = $this->getItem();
+if (!$_item) {
+    return;
+}
+?>
+<tr class="border">
+    <td><?= $this->__('Gift Wrapping') ?></td>
+    <td class="a-right">
+        <?php if ($helper->displaySalesWrappingBothPrices() || $helper->displaySalesWrappingExcludeTaxPrice()): ?>
+            <span class="price-excl-tax">
+                <?php if ($helper->displaySalesWrappingBothPrices()): ?>
+                    <span class="label"><?= $this->__('Excl. Tax') ?>:</span>
+                <?php endif; ?>
+                <?= $this->displayPrices($_item->getGwBasePrice(), $_item->getGwPrice()) ?>
+            </span>
+        <?php endif; ?>
+        <?php if ($helper->displaySalesWrappingBothPrices() || $helper->displaySalesWrappingIncludeTaxPrice()): ?>
+            <br />
+            <span class="price-incl-tax">
+                <?php if ($helper->displaySalesWrappingBothPrices()): ?>
+                    <span class="label"><?= $this->__('Incl. Tax') ?>:</span>
+                <?php endif; ?>
+                <?php $_incl = (float) $_item->getGwPrice() + (float) $_item->getGwTaxAmount(); ?>
+                <?php $_baseIncl = (float) $_item->getGwBasePrice() + (float) $_item->getGwBaseTaxAmount(); ?>
+                <?= $this->displayPrices($_baseIncl, $_incl) ?>
+            </span>
+        <?php endif; ?>
+    </td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td class="a-right"><?= $this->displayPrices($_item->getGwBaseTaxAmount(), $_item->getGwTaxAmount()) ?></td>
+    <td></td>
+    <td class="last"></td>
+</tr>

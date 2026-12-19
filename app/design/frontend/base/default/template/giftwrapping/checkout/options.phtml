@@ -1,0 +1,274 @@
+<?php
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package base_default
+ */
+
+/** @var Enterprise_GiftWrapping_Block_Checkout_Options $this */
+?>
+
+<?php if ($this->canDisplayGiftWrapping()): ?>
+<div class="no-display">
+    <?php if ($this->getDesignCollectionCount() && ($this->getAllowForOrder() || $this->getAllowForItems() || $this->getGiftWrappingAvailable())): ?>
+    <div id="gift-wrapping-container">
+        <div class="gift-wrapping-form">
+            <label><?= $this->__('Gift Wrapping Design') ?></label><?= $this->getDesignSelectHtml() ?>
+            <div class="gift-wrapping-design no-display">
+                <img class="image-box no-display" id="image-box-{{id}}" height="75" width="75" alt="" src="<?= $this->getSkinUrl('images/spacer.gif') ?>" />
+                <div class="price-box no-display" id="price-box-{{id}}">
+                   <?php if ($this->getDisplayWrappingBothPrices()): ?>
+                    <span class="price-excluding-tax">
+                        <span class="label"><?= $this->__('Price Excl. Tax') ?>:</span>
+                        <span class="price" id="price-excluding-tax-{{id}}"></span>
+                    </span>
+                    <span class="price-including-tax">
+                        <span class="label"><?= $this->__('Price Incl. Tax') ?>:</span>
+                        <span class="price" id="price-including-tax-{{id}}"></span>
+                    </span>
+                    <?php else: ?>
+                    <span class="regular-price">
+                        <span class="label"><?= $this->__('Price') ?>:</span>
+                        <span class="price" id="regular-price-{{id}}"></span>
+                    </span>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <div id="gift-options-container">
+        <?php if ($this->getAllowGiftReceipt()): ?>
+        <p>
+            <input type="checkbox" name="giftwrapping[{{id}}][allow_gift_receipt]" id="allow-gift-receipt-{{id}}" value="1" class="checkbox" />
+            <label for="allow-gift-receipt-{{id}}"><?= $this->__('Send Gift Receipt') ?></label>
+        </p>
+        <?php endif; ?>
+        <?php if ($this->getAllowPrintedCard()): ?>
+        <p>
+            <input type="checkbox" name="giftwrapping[{{id}}][add_printed_card]" id="add-printed-card-{{id}}" value="1" onclick="" class="checkbox" />
+            <label for="add-printed-card-{{id}}"><?= $this->__('Add Printed Card') ?></label>
+        </p>
+        <p class="price-box no-display" id="price-options-box-{{id}}">
+            <?php if ($this->getDisplayCardBothPrices()): ?>
+                <span class="price-excluding-tax">
+                    <span class="label"><?= $this->__('Price Excl. Tax') ?>:</span>
+                    <span class="price" id="price-card-excluding-tax-{{id}}">{{price_excl_tax}}</span>
+                </span>
+                <span class="price-including-tax">
+                    <span class="label"><?= $this->__('Price Incl. Tax') ?>:</span>
+                    <span class="price" id="price-card-including-tax-{{id}}">{{price_incl_tax}}</span>
+                </span>
+                <?php else: ?>
+                <span class="regular-price">
+                    <span class="label"><?= $this->__('Price') ?>:</span>
+                    <span class="price" id="regular-card-price-{{id}}">{{price}}</span>
+                </span>
+            <?php endif; ?>
+        </p>
+        <?php endif; ?>
+    </div>
+</div>
+
+<script>
+if (typeof window.toogleVisibility !== 'function') {
+    window.toogleVisibility = function(objects, show) {
+        (Array.isArray(objects) ? objects : [objects]).forEach(function(item) {
+            const element = typeof item === 'string' ? document.getElementById(item) : item;
+            if (!element) {
+                return;
+            }
+            element.style.display = show ? '' : 'none';
+            element.classList.toggle('no-display', !show);
+        });
+    };
+}
+
+var giftWrapping = {
+    designsInfo : <?= $this->getDesignsInfo()->toJson() ?: '{}' ?>,
+    itemsInfo : <?= $this->getItemsInfo()->toJson() ?: '{}' ?>,
+    cardInfo : <?= $this->getCardInfo()->toJson() ?: '{}' ?>,
+    allowForOrder : <?= (int) $this->getAllowForOrder() ?>,
+    allowGiftReceipt : <?= (int) $this->getAllowGiftReceipt() ?>,
+    allowPrintedCard : <?= (int) $this->getAllowPrintedCard() ?>,
+
+    renderTemplate : function(html, data) {
+        return html.replace(/\{\{(\w+)\}\}/g, function(match, key) {
+            return data[key] !== undefined && data[key] !== null ? data[key] : '';
+        });
+    },
+
+    assign : function() {
+        if (this.allowForOrder) {
+            document.querySelectorAll('.options-order-container').forEach(function(element) {
+                const data = {
+                    id: element.id.replace('options-order-container-', ''),
+                    addrId: false
+                };
+                this.insertBlock(element, data);
+                window.toogleVisibility(
+                    ['add-gift-options-' + data.id, 'add-gift-options-for-order-' + data.id],
+                    true
+                );
+            }, this);
+        }
+
+        document.querySelectorAll('.options-items-container').forEach(function(element) {
+            const parts = element.id.replace('options-items-container-', '').split('-');
+            const id = parts[1];
+            if (this.itemsInfo[id]) {
+                const data = {
+                    id: id,
+                    addrId: parts[0]
+                };
+                this.insertBlock(element, data);
+                window.toogleVisibility(
+                    ['add-gift-options-' + parts[0], 'add-gift-options-for-items-' + parts[0]],
+                    true
+                );
+            }
+        }, this);
+
+        if (this.allowGiftReceipt || this.allowPrintedCard) {
+            document.querySelectorAll('.extra-options-container').forEach(function(element) {
+                const id = element.id.replace('extra-options-container-', '');
+                let data = this.cardInfo[id];
+                if (!data) {
+                    data = {id: id};
+                    this.cardInfo[id] = data;
+                } else {
+                    data.id = id;
+                }
+                this.insertOptions(element, data);
+                window.toogleVisibility(['add-gift-options-' + id], true);
+            }, this);
+        }
+    },
+
+    insertOptions : function(element, data) {
+        const tmplBlock = document.getElementById('gift-options-container');
+        if (!tmplBlock) {
+            return;
+        }
+        const template = document.createElement('template');
+        template.innerHTML = this.renderTemplate(tmplBlock.innerHTML, data);
+        element.replaceChildren(template.content.cloneNode(true));
+        if (this.allowPrintedCard) {
+            const checkbox = document.getElementById('add-printed-card-' + data.id);
+            if (checkbox) {
+                checkbox.addEventListener('click', this.showCardPrice.bind(this));
+            }
+        }
+    },
+
+    showCardPrice : function(event) {
+        const element = event.currentTarget || event.target;
+        const id = element.id.replace('add-printed-card-', '');
+        const box = document.getElementById('price-options-box-' + id);
+        if (!box) {
+            return;
+        }
+        if (element.checked) {
+            box.classList.remove('no-display');
+        } else {
+            box.classList.add('no-display');
+        }
+    },
+
+    insertBlock : function(element, data) {
+        const tmplBlock = document.getElementById('gift-wrapping-container');
+        if (!tmplBlock) {
+            return;
+        }
+        const template = document.createElement('template');
+        template.innerHTML = this.renderTemplate(tmplBlock.innerHTML, data);
+        element.replaceChildren(template.content.cloneNode(true));
+        const select = document.getElementById('giftwrapping_' + data.id);
+        if (select) {
+            select.addEventListener('change', (event) => this.setWrapping(event, data.addrId));
+        }
+    },
+
+    setDesign : function(value, id) {
+        const imageBox = document.getElementById('image-box-' + id);
+        if (!imageBox) {
+            return;
+        }
+        const info = this.designsInfo[value];
+        if (info && info.path) {
+            imageBox.src = info.path;
+            imageBox.classList.remove('no-display');
+        } else {
+            imageBox.src = '<?= $this->getSkinUrl('images/spacer.gif') ?>';
+            imageBox.classList.add('no-display');
+        }
+        if (imageBox.parentElement) {
+            imageBox.parentElement.classList.remove('no-display');
+        }
+    },
+
+    setPrice : function(value, id, addressId) {
+        const info = this.designsInfo[value];
+        if (!info) {
+            return;
+        }
+        const blockId = addressId ? addressId : id;
+        const priceData = info[blockId] || {};
+        let price = priceData.price;
+        let priceInclTax = priceData.price_incl_tax;
+        let priceExclTax = priceData.price_excl_tax;
+
+        if (this.itemsInfo[id]) {
+            if (this.itemsInfo[id].price) {
+                price = this.itemsInfo[id].price;
+            }
+            if (this.itemsInfo[id].price_incl_tax) {
+                priceInclTax = this.itemsInfo[id].price_incl_tax;
+            }
+            if (this.itemsInfo[id].price_excl_tax) {
+                priceExclTax = this.itemsInfo[id].price_excl_tax;
+            }
+        }
+
+        if (price || (priceInclTax && priceExclTax)) {
+            if (document.getElementById('price-including-tax-' + id)) {
+                document.getElementById('price-including-tax-' + id).textContent = priceInclTax ?? '';
+            }
+            if (document.getElementById('price-excluding-tax-' + id)) {
+                document.getElementById('price-excluding-tax-' + id).textContent = priceExclTax ?? '';
+            }
+            if (document.getElementById('regular-price-' + id)) {
+                document.getElementById('regular-price-' + id).textContent = price ?? '';
+            }
+            if (document.getElementById('price-box-' + id)) {
+                document.getElementById('price-box-' + id).classList.remove('no-display');
+            }
+        }
+    },
+
+    setWrapping : function(event, addressId) {
+        const element = event.currentTarget || event.target;
+        const id = element.id.replace('giftwrapping_', '');
+        if (element.value) {
+            this.setDesign(element.value, id);
+            this.setPrice(element.value, id, addressId);
+        } else {
+            const priceBox = document.getElementById('price-box-' + id);
+            if (priceBox) {
+                priceBox.classList.add('no-display');
+            }
+            const imageBox = document.getElementById('image-box-' + id);
+            if (imageBox) {
+                imageBox.classList.add('no-display');
+                if (imageBox.parentElement) {
+                    imageBox.parentElement.classList.add('no-display');
+                }
+            }
+        }
+    }
+};
+giftWrapping.assign();
+</script>
+<?php endif; ?>

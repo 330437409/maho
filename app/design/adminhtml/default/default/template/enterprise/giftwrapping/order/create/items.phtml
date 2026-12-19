@@ -1,0 +1,267 @@
+<?php
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package default_default
+ */
+
+/** @var Enterprise_GiftWrapping_Block_Adminhtml_Order_Create_Items $this */
+?>
+
+<?php if ($this->canDisplayGiftWrappingForItems()): ?>
+<div id="wrapping-item-container">
+    <h4>Gift Wrapping</h4>
+    <div class="gift-wrapping-form">
+        <label><?= $this->__('Gift Wrapping Design') ?></label><?= $this->getDesignSelectHtml() ?>
+        <div class="gift-wrapping-design no-display">
+            <img id="wrapping-item-image-box" class="image-box no-display" height="75" width="75" alt="" src="" />
+            <div id="wrapping-item-price-box" class="no-display">
+                <?php if ($this->getDisplayWrappingBothPrices()): ?>
+                <div>
+                    <span class="label"><?= $this->__('Price Excl. Tax') ?>:</span>
+                    <span class="price" id="wrapping-item-price-excl-tax"></span>
+                </div>
+                <div>
+                    <span class="label"><?= $this->__('Price Incl. Tax') ?>:</span>
+                    <span class="price" id="wrapping-item-price-incl-tax"></span>
+                </div>
+                <?php else: ?>
+                <div>
+                    <span class="label"><?= $this->__('Price') ?>:</span>
+                    <span class="price" id="wrapping-item-price"></span>
+                </div>
+                <?php endif; ?>
+            </div>
+        </div>
+        <div class="no-display"><input type="hidden" id="giftwrapping_type" value="quote_item" /></div>
+    </div>
+</div>
+
+<script>
+var giftWrappingItem = {
+    itemId : null,
+    itemsInfo : <?= $this->getItemsInfo()->toJson() ?: '{}' ?>,
+    designsInfo : <?= $this->getDesignsInfo()->toJson() ?: '{}' ?>,
+    isObserved : false,
+    init : function() {
+        document.querySelectorAll('.action-link').forEach((el) => {
+            el.addEventListener('click', this.setData.bind(this));
+        });
+    },
+
+    setWrapping : function(event, value) {
+        var design = event ? event.target.value : value;
+        if (design) {
+            this.setDesign(design);
+            this.setPrice(design);
+        } else {
+            var priceBox = document.getElementById('wrapping-item-price-box');
+            if (priceBox) {
+                priceBox.classList.add('no-display');
+                if (priceBox.parentElement) {
+                    priceBox.parentElement.classList.add('no-display');
+                }
+            }
+            var imageBox = document.getElementById('wrapping-item-image-box');
+            if (imageBox) {
+                imageBox.classList.add('no-display');
+            }
+        }
+    },
+
+    setDesign : function(value) {
+        var imageBox = document.getElementById('wrapping-item-image-box');
+        if (!imageBox) {
+            return;
+        }
+        var info = this.designsInfo[value];
+        var path = info ? info.path : null;
+        if (path) {
+            imageBox.src = path;
+            imageBox.classList.remove('no-display');
+            if (imageBox.parentElement) {
+                imageBox.parentElement.classList.remove('no-display');
+            }
+        } else {
+            imageBox.classList.add('no-display');
+        }
+    },
+
+    setPrice : function(value) {
+        var info = this.designsInfo[value] || {};
+        var price = info.price;
+        var priceInclTax = info.price_incl_tax;
+        var priceExclTax = info.price_excl_tax;
+
+        if (this.itemsInfo[this.itemId]) {
+            var itemInfo = this.itemsInfo[this.itemId];
+            if (itemInfo.price) {
+                price = itemInfo.price;
+            }
+            if (itemInfo.price_incl_tax) {
+                priceInclTax = itemInfo.price_incl_tax;
+            }
+            if (itemInfo.price_excl_tax) {
+                priceExclTax = itemInfo.price_excl_tax;
+            }
+        }
+
+        if (document.getElementById('wrapping-item-price-incl-tax')) {
+            document.getElementById('wrapping-item-price-incl-tax').textContent = priceInclTax ?? '';
+        }
+        if (document.getElementById('wrapping-item-price-excl-tax')) {
+            document.getElementById('wrapping-item-price-excl-tax').textContent = priceExclTax ?? '';
+        }
+        if (document.getElementById('wrapping-item-price')) {
+            document.getElementById('wrapping-item-price').textContent = price ?? '';
+        }
+        var priceBox = document.getElementById('wrapping-item-price-box');
+        if (priceBox) {
+            priceBox.classList.remove('no-display');
+            if (priceBox.parentElement) {
+                priceBox.parentElement.classList.remove('no-display');
+            }
+        }
+    },
+
+    setData : function(event) {
+        var link = event.currentTarget || event.target;
+        var element = link && link.id ? link.id : '';
+        this.itemId = element.replace('gift_options_link_', '');
+        var designEl = document.getElementById('giftwrapping_design_item');
+        var typeEl = document.getElementById('giftwrapping_type');
+        if (designEl) {
+            designEl.name = 'giftwrapping[' + this.itemId + '][design]';
+        }
+        if (typeEl) {
+            typeEl.name = 'giftwrapping[' + this.itemId + '][type]';
+        }
+
+        var container = document.getElementById('wrapping-item-container');
+        if (this.itemsInfo[this.itemId]) {
+            if (this.itemsInfo[this.itemId].design && designEl) {
+                designEl.value = this.itemsInfo[this.itemId].design;
+                this.setWrapping(null, this.itemsInfo[this.itemId].design);
+            }
+            if (container) {
+                container.classList.remove('no-display');
+            }
+        } else if (container) {
+            container.classList.add('no-display');
+        }
+        this.bindDialog();
+    },
+
+    bindDialog : function() {
+        if (this.isObserved) {
+            return;
+        }
+        var okButton = document.getElementById('gift_options_ok_button');
+        var cancelButton = document.getElementById('gift_options_cancel_button');
+        if (okButton) {
+            okButton.addEventListener('click', this.processOk.bind(this));
+        }
+        if (cancelButton) {
+            cancelButton.addEventListener('click', this.processCancel.bind(this));
+        }
+        var designEl = document.getElementById('giftwrapping_design_item');
+        if (designEl) {
+            designEl.addEventListener('change', this.setWrapping.bind(this));
+        }
+        this.isObserved = true;
+    },
+
+    processOk : function() {
+        var dialogForm = document.getElementById('gift_options_configuration_form');
+        var dialogDesign = dialogForm ? dialogForm.querySelector('#giftwrapping_design_item') : null;
+        var sourceDesign = document.getElementById('giftwrapping_design_item');
+        if (dialogDesign && sourceDesign) {
+            sourceDesign.value = dialogDesign.value;
+        }
+        var data = order.serializeData('wrapping-item-container');
+        order.loadArea(['items', 'totals', 'billing_method'], true, data);
+        this.reset();
+    },
+
+    processCancel : function() {
+        this.reset();
+    },
+
+    reset : function() {
+        var designEl = document.getElementById('giftwrapping_design_item');
+        if (designEl) {
+            designEl.value = '';
+        }
+        this.setWrapping(null, 0);
+    }
+};
+giftWrappingItem.init();
+
+if (typeof GiftOptionsPopup !== 'undefined' && !GiftOptionsPopup.prototype._enterpriseGiftWrappingPatched) {
+    GiftOptionsPopup.prototype._enterpriseGiftWrappingPatched = true;
+    var originalValidateAndSubmit = GiftOptionsPopup.prototype.validateAndSubmitForm;
+    GiftOptionsPopup.prototype.validateAndSubmitForm = function() {
+        var result = originalValidateAndSubmit.call(this);
+        if (result && typeof giftWrappingItem !== 'undefined' && giftWrappingItem.itemId) {
+            giftWrappingItem.processOk();
+        }
+        return result;
+    };
+    var originalSetupForm = GiftOptionsPopup.prototype.setupForm;
+    GiftOptionsPopup.prototype.setupForm = function(dialog, itemId) {
+        originalSetupForm.call(this, dialog, itemId);
+        if (typeof giftWrappingItem !== 'undefined') {
+            var dialogDesign = dialog.querySelector('#giftwrapping_design_item');
+            var sourceDesign = document.getElementById('giftwrapping_design_item');
+            if (dialogDesign && sourceDesign) {
+                dialogDesign.value = sourceDesign.value;
+                dialogDesign.addEventListener('change', function() {
+                    sourceDesign.value = dialogDesign.value;
+                    var info = giftWrappingItem.designsInfo[dialogDesign.value] || {};
+                    var itemInfo = giftWrappingItem.itemsInfo[itemId] || {};
+                    var dialogImage = dialog.querySelector('#wrapping-item-image-box');
+                    if (dialogImage) {
+                        if (info.path) {
+                            dialogImage.src = info.path;
+                            dialogImage.classList.remove('no-display');
+                            if (dialogImage.parentElement) {
+                                dialogImage.parentElement.classList.remove('no-display');
+                            }
+                        } else {
+                            dialogImage.classList.add('no-display');
+                        }
+                    }
+                    var dialogPriceBox = dialog.querySelector('#wrapping-item-price-box');
+                    if (dialogPriceBox) {
+                        var priceIncl = info.price_incl_tax || itemInfo.price_incl_tax || '';
+                        var priceExcl = info.price_excl_tax || itemInfo.price_excl_tax || '';
+                        var price = info.price || itemInfo.price || '';
+                        var inclEl = dialog.querySelector('#wrapping-item-price-incl-tax');
+                        var exclEl = dialog.querySelector('#wrapping-item-price-excl-tax');
+                        var priceEl = dialog.querySelector('#wrapping-item-price');
+                        if (inclEl) {
+                            inclEl.textContent = priceIncl;
+                        }
+                        if (exclEl) {
+                            exclEl.textContent = priceExcl;
+                        }
+                        if (priceEl) {
+                            priceEl.textContent = price;
+                        }
+                        if (dialogDesign.value) {
+                            dialogPriceBox.classList.remove('no-display');
+                            if (dialogPriceBox.parentElement) {
+                                dialogPriceBox.parentElement.classList.remove('no-display');
+                            }
+                        } else {
+                            dialogPriceBox.classList.add('no-display');
+                        }
+                    }
+                });
+            }
+        }
+    };
+}
+</script>
+<?php endif; ?>

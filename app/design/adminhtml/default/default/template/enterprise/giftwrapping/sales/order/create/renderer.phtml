@@ -1,0 +1,46 @@
+<?php
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package default_default
+ */
+
+/** @var Enterprise_GiftWrapping_Block_Adminhtml_Sales_Order_Create_Items $this */
+$helper = $this->helper('enterprise_giftwrapping');
+$_item = $this->getItem();
+if (!$_item) {
+    return;
+}
+?>
+<tr>
+    <td class="first"><?= $this->__('Gift Wrapping') ?></td>
+    <td></td>
+    <td class="price">
+        <?php if ($helper->displayCartWrappingBothPrices($this->getStore()) || $helper->displayCartWrappingExcludeTaxPrice($this->getStore())): ?>
+            <?php if ($helper->displayCartWrappingBothPrices($this->getStore())): ?>
+                <span class="label"><?= $this->__('Excl. Tax') ?>:</span>
+            <?php endif; ?>
+            <?= $this->formatPrice((float) $_item->getGwPrice()) ?>
+        <?php endif; ?>
+        <?php if ($helper->displayCartWrappingBothPrices($this->getStore()) || $helper->displayCartWrappingIncludeTaxPrice($this->getStore())): ?>
+            <?php if ($helper->displayCartWrappingBothPrices($this->getStore())): ?>
+                <br />
+                <span class="label"><?= $this->__('Incl. Tax') ?>:</span>
+            <?php endif; ?>
+            <?= $this->formatPrice((float) $_item->getGwPrice() + (float) $_item->getGwTaxAmount()) ?>
+        <?php endif; ?>
+
+        <?php $_isCustomPrice = $this->hasCustomPrice($_item) ?>
+        <div class="nobr">
+        <input type="checkbox" id="item_use_custom_price_<?= $_item->getId() ?>"<?php if ($_isCustomPrice): ?> checked="checked"<?php endif; ?> onclick="order.toggleCustomPrice(this, 'item_gw_custom_price_<?= $_item->getId() ?>');"/>
+        <label class="normal" for="item_use_custom_price_<?= $_item->getId() ?>"><?= $this->helper('sales')->__('Custom Price') ?>*</label>
+        </div>
+        <input id="item_gw_custom_price_<?= $_item->getId() ?>" name="item[<?= $_item->getId() ?>][gw_custom_price]" value="<?= sprintf('%.2f', $this->getCustomPrice($_item)) ?>"<?php if (!$_isCustomPrice): ?> style="display:none" disabled="disabled"<?php endif; ?> class="input-text item-price"/>
+    </td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td></td>
+    <td class="last"></td>
+</tr>

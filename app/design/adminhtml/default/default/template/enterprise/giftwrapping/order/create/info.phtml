@@ -1,0 +1,158 @@
+<?php
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package default_default
+ */
+
+/** @var Enterprise_GiftWrapping_Block_Adminhtml_Order_Create_Info $this */
+?>
+<div id="orderCreateGiftWrapping" class="entry-edit box-right">
+    <?= $this->getChildHtml('wrapping.order.create.info.content') ?>
+</div>
+
+<script>
+var giftWrappingOrder = {
+    designsInfo : <?= $this->getDesignsInfo()->toJson() ?: '{}' ?>,
+    cardInfo : <?= $this->getCardInfo()->toJson() ?: '{}' ?>,
+    allowPrintedCard: <?= (int) $this->getAllowPrintedCard() ?>,
+    setCardPrice : function(event, checked) {
+        if (!this.allowPrintedCard) {
+            return;
+        }
+        var value = event ? event.target.checked : checked;
+        if (value) {
+            if (this.cardInfo.price_incl_tax && document.getElementById('card-price-incl-tax')) {
+                document.getElementById('card-price-incl-tax').textContent = this.cardInfo.price_incl_tax;
+            }
+            if (this.cardInfo.price_excl_tax && document.getElementById('card-price-excl-tax')) {
+                document.getElementById('card-price-excl-tax').textContent = this.cardInfo.price_excl_tax;
+            }
+            if (this.cardInfo.price && document.getElementById('card-price')) {
+                document.getElementById('card-price').textContent = this.cardInfo.price;
+            }
+            if (document.getElementById('card-price-box')) {
+                document.getElementById('card-price-box').classList.remove('no-display');
+            }
+        } else if (document.getElementById('card-price-box')) {
+            document.getElementById('card-price-box').classList.add('no-display');
+        }
+        if (event) {
+            this.saveData();
+        }
+    },
+
+    setDesign : function(value) {
+        var imageBox = document.getElementById('wrapping-image-box');
+        if (!imageBox) {
+            return;
+        }
+        var info = this.designsInfo[value];
+        if (info && info.path) {
+            imageBox.src = info.path;
+            imageBox.classList.remove('no-display');
+        } else {
+            imageBox.src = '';
+            imageBox.classList.add('no-display');
+        }
+    },
+
+    setPrice : function(value) {
+        var info = this.designsInfo[value];
+        if (!info) {
+            return;
+        }
+        if (document.getElementById('wrapping-price-incl-tax')) {
+            document.getElementById('wrapping-price-incl-tax').textContent = info.price_incl_tax ?? '';
+        }
+        if (document.getElementById('wrapping-price-excl-tax')) {
+            document.getElementById('wrapping-price-excl-tax').textContent = info.price_excl_tax ?? '';
+        }
+        if (document.getElementById('wrapping-price')) {
+            document.getElementById('wrapping-price').textContent = info.price ?? '';
+        }
+        if (document.getElementById('wrapping-price-box')) {
+            document.getElementById('wrapping-price-box').classList.remove('no-display');
+        }
+    },
+
+    setWrapping : function(event, value) {
+        var design = event ? event.target.value : value;
+        if (design) {
+            this.setDesign(design);
+            this.setPrice(design);
+        } else {
+            var priceBox = document.getElementById('wrapping-price-box');
+            var imageBox = document.getElementById('wrapping-image-box');
+            if (priceBox) {
+                priceBox.classList.add('no-display');
+            }
+            if (imageBox) {
+                imageBox.classList.add('no-display');
+            }
+        }
+        if (event) {
+            this.saveData();
+        }
+    },
+
+    saveData : function() {
+        var data = order.serializeData('wrapping-container');
+        order.loadArea(['totals', 'billing_method'], true, data);
+    },
+
+    init : function() {
+        var select = document.getElementById('giftwrapping_design');
+        if (select) {
+            select.onchange = this.setWrapping.bind(this);
+            select.value = <?= $this->getWrappingDesignValue() ?>;
+        }
+        var card = document.getElementById('add-printed-card');
+        if (card) {
+            card.onchange = this.setCardPrice.bind(this);
+            card.checked = Boolean(<?= (int) $this->getWrappingPrintedCardValue() ?>);
+        }
+        var receipt = document.getElementById('allow-gift-receipt');
+        if (receipt) {
+            receipt.onchange = this.saveData.bind(this);
+            receipt.checked = Boolean(<?= (int) $this->getWrappingGiftReceiptValue() ?>);
+        }
+    },
+
+    refresh : function() {
+        if (typeof order === 'undefined' || !order.loadBaseUrl) {
+            return;
+        }
+        var params = order.prepareParams({block: 'giftwrapping'});
+        mahoFetch(order.loadBaseUrl, {
+            method: 'POST',
+            body: new URLSearchParams(params),
+            loaderArea: false
+        }).then(function(html) {
+            var container = document.getElementById('orderCreateGiftWrapping');
+            if (container) {
+                updateElementHtmlAndExecuteScripts(container, typeof html === 'string' ? html : '');
+            }
+            giftWrappingOrder.init();
+        }).catch(function(error) {
+            console.error(error);
+        });
+    }
+};
+giftWrappingOrder.init();
+giftWrappingOrder.setWrapping(null, <?= $this->getWrappingDesignValue() ?>);
+giftWrappingOrder.setCardPrice(null, Boolean(<?= (int) $this->getWrappingPrintedCardValue() ?>));
+
+if (typeof order !== 'undefined' && !order._giftWrappingOrderPatched) {
+    order._giftWrappingOrderPatched = true;
+    var originalLoadAreaResponseHandler = order.loadAreaResponseHandler.bind(order);
+    order.loadAreaResponseHandler = function(response) {
+        var result = originalLoadAreaResponseHandler(response);
+        if (response && (response.items || response.data || response.sidebar)) {
+            giftWrappingOrder.refresh();
+        }
+        return result;
+    };
+}
+</script>
