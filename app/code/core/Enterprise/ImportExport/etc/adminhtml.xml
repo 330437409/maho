@@ -1,0 +1,43 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<config>
+    <menu>
+        <system>
+            <children>
+                <convert>
+                    <children>
+                        <enterprise_scheduled_operation translate="title" module="enterprise_importexport">
+                            <title>Scheduled Import/Export</title>
+                            <action>adminhtml/scheduled_operation</action>
+                            <sort_order>30</sort_order>
+                        </enterprise_scheduled_operation>
+                    </children>
+                </convert>
+            </children>
+        </system>
+    </menu>
+    <acl>
+        <resources>
+            <admin>
+                <children>
+                    <system>
+                        <children>
+                            <convert>
+                                <children>
+                                    <enterprise_scheduled_operation module="enterprise_importexport">
+                                        <title>Scheduled Import/Export</title>
+                                        <sort_order>30</sort_order>
+                                    </enterprise_scheduled_operation>
+                                </children>
+                            </convert>
+                        </children>
+                    </system>
+                </children>
+            </admin>
+        </resources>
+    </acl>
+</config>

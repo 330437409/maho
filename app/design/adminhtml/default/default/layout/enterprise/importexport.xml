@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<layout>
+    <adminhtml_scheduled_operation_getfilter>
+        <block type="core/text_list" name="root">
+            <block type="enterprise_importexport/adminhtml_export_filter" name="export.filter"/>
+        </block>
+    </adminhtml_scheduled_operation_getfilter>
+    <adminhtml_scheduled_operation_index>
+        <reference name="content">
+            <block type="enterprise_importexport/adminhtml_scheduled_operation" name="operation.grid.container"/>
+        </reference>
+    </adminhtml_scheduled_operation_index>
+    <adminhtml_scheduled_operation_new>
+        <update handle="adminhtml_scheduled_operation_edit"/>
+    </adminhtml_scheduled_operation_new>
+    <adminhtml_scheduled_operation_edit>
+        <reference name="content">
+            <block type="adminhtml/template" template="importexport/export/form/before.phtml" name="export.form.before" alias="form_before"/>
+            <block type="enterprise_importexport/adminhtml_scheduled_operation_edit" name="operation.edit"/>
+            <block type="adminhtml/template" template="enterprise/importexport/scheduled/form/after.phtml" name="operation.form.after"/>
+        </reference>
+    </adminhtml_scheduled_operation_edit>
+</layout>
