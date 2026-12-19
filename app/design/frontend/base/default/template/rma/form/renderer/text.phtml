@@ -1,0 +1,26 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Rma
+ */
+?>
+<?php /** @var Enterprise_Rma_Block_Form_Renderer_Text $this */ ?>
+<?php
+/**
+ * Create account form template
+ *
+ * @see Enterprise_Customer_Block_Form_Renderer_Text
+ */
+
+?>
+<label for="items:<?php echo $this->getHtmlId()?>_index_"<?php if ($this->isRequired()) {
+echo ' class="required"';
+} ?>><?php if ($this->isRequired()) {
+echo '<em>*</em>';
+} ?><?php echo $this->getLabel() ?></label>
+<div class="input-box">
+    <input type="text" id="items:<?php echo $this->getHtmlId()?>_index_" name="items[_index_][<?php echo $this->getFieldName()?>]" value="<?php echo $this->getEscapedValue() ?>" class="input-text<?php echo $this->getHtmlClass(); ?><?php echo  ($this->getFieldName() == 'qty_requested') ? ' check-count' : ''?>" />
+</div>

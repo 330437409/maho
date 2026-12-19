@@ -1,0 +1,15 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Rma
+ */
+?>
+<?php /** @var Enterprise_Rma_Block_Order_Button $this */ ?>
+<?php if ($this->helper('enterprise_rma')->canCreateRma($this->getOrder())): ?>
+
+    <span class="separator">|</span>
+    <a href="<?php echo $this->helper('enterprise_rma')->getReturnCreateUrl($this->getOrder()) ?>"><?php echo $this->__('Return') ?></a>
+<?php endif;?>

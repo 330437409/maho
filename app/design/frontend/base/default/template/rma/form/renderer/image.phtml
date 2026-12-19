@@ -1,0 +1,38 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Rma
+ */
+?>
+<?php /** @var Enterprise_Rma_Block_Form_Renderer_Image $this */ ?>
+<?php
+/**
+ * Create account form template
+ *
+ * @see Enterprise_Customer_Block_Form_Renderer_Image
+ */
+
+?>
+<label for="items:<?php echo $this->getHtmlId()?>_index_"<?php if ($this->isRequired()) {
+echo ' class="required"';
+} ?>><?php if ($this->isRequired()) {
+echo '<em>*</em>';
+} ?><?php echo $this->getLabel() ?></label>
+<div class="input-box">
+    <input type="file" id="items:<?php echo $this->getHtmlId()?>_index_" name="<?php echo $this->getFieldName()?>__index_" value="" class="input-file" />
+    <input type="hidden" id="items:<?php echo $this->getHtmlId()?>_index__value" value="<?php echo $this->getEscapedValue()?>" <?php if ($this->isRequired()): ?>class="required-entry" <?php endif;?>/>
+    <script>
+        (function () {
+            const fileInput = document.getElementById('items:<?= $this->getHtmlId() ?>_index_');
+            const hiddenInput = document.getElementById('items:<?= $this->getHtmlId() ?>_index__value');
+            if (fileInput && hiddenInput) {
+                fileInput.addEventListener('change', () => {
+                    hiddenInput.value = fileInput.value;
+                });
+            }
+        })();
+    </script>
+</div>

@@ -1,0 +1,31 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Rma
+ */
+?>
+<?php /** @var Enterprise_Rma_Block_Adminhtml_Rma_Edit_Tab_General_History $this */ ?>
+<div class="entry-edit">
+    <div class="entry-edit-head">
+        <h4><?php echo Mage::helper('enterprise_rma')->__('RMA Confirmation') ?>
+</h4>
+    </div>
+    <div class="order-totals content">
+        <div class="rma-history-form">
+            <div class="f-right">
+                <?php if ($this->canSendConfirmationEmail()): ?>
+                    <label class="bold" for="rma_confirmation"><?php echo Mage::helper('enterprise_rma')->__('Email RMA Confirmation') ?></label>
+                    <input name="rma_confirmation" type="checkbox" id="rma_confirmation" value="1" checked="checked"/>
+                <?php endif; ?>
+                <div style="padding:10px 0;">
+                    <button style="" onclick="editForm.submit();" class="scalable save" type="button" id="rma_confirmation_submit"><span><span><span><?php echo Mage::helper('enterprise_rma')->__('Submit RMA') ?></span></span></span></button>
+                </div>
+            </div>
+            <div class="clear"></div>
+        </div>
+    </div>
+</div>
+

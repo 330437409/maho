@@ -1,0 +1,42 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Rma
+ */
+?>
+<?php /** @var Enterprise_Rma_Block_Adminhtml_Rma_New_Tab_General $this */ ?>
+<?php
+/**
+ * @see Enterprise_Rma_Block_Adminhtml_Rma_New_Tab_General
+ */
+?>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    window.rma = window.rma ?? new AdminRma();
+});
+</script>
+<div class="box-center">
+    <?= $this->getChildHtml('request_details') ?>
+</div>
+
+<div class="box-right">
+    <?= $this->getChildHtml('shipping_method') ?>
+</div>
+<div class="clear"></div>
+<div class="box-left">
+    <?= $this->getChildHtml('shipping_address') ?>
+</div>
+<div class="box-right">
+    <?= $this->getChildHtml('return_address') ?>
+</div>
+<div class="clear"></div>
+<div class="box-left">
+    <?= $this->getChildHtml('comments_history') ?>
+</div>
+<div class="box-right">
+    <?= $this->getChildHtml('return_confirmation') ?>
+</div>
+<div class="clear"></div>

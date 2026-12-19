@@ -1,0 +1,19 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Rma
+ */
+?>
+<?php /** @var Mage_Adminhtml_Block_Template $this */ ?>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    if (!document.getElementById('details_container')) {
+        const detailsContainer = document.createElement('div');
+        detailsContainer.id = 'details_container';
+        document.getElementById('edit_form')?.after(detailsContainer);
+    }
+});
+</script>

@@ -1,0 +1,81 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Rma
+ */
+?>
+<?php /** @var Enterprise_Rma_Block_Order_Pdf_Package $this */ ?>
+<?php
+$order = $this->getOrder();
+$packages = $this->getPackages();
+?>
+
+<div class="pdf-page">
+    <?php if ($logoUrl = $this->getLogoUrl()): ?>
+    <div class="pdf-logo">
+        <img src="<?= $logoUrl ?>">
+    </div>
+    <?php endif ?>
+
+    <div class="pdf-document-header">
+        <div class="pdf-document-info">
+            <h1><?= $this->__('RMA Packing Slip') ?></h1>
+            <p><?= $this->__('RMA #') . $this->escapeHtml($this->getShipmentNumber()) ?></p>
+            <p><?= $this->__('Order #') . $this->escapeHtml($this->getOrderNumber()) ?></p>
+            <p><?= $this->__('Date: ') . $this->escapeHtml($this->getShipmentDate()) ?></p>
+            <p><?= $this->__('Order Date: ') . $this->escapeHtml($this->getOrderDate()) ?></p>
+        </div>
+    </div>
+
+    <?php if ($this->getStoreAddress()): ?>
+    <div class="pdf-addresses">
+        <div class="pdf-address-shipping">
+            <h3><?= $this->__('Ship From:') ?></h3>
+            <p><?= nl2br($this->escapeHtml($this->getStoreAddress())) ?></p>
+        </div>
+    </div>
+    <?php endif ?>
+
+    <div class="pdf-addresses">
+        <div class="pdf-address-billing">
+            <h3><?= $this->__('Bill To:') ?></h3>
+            <?php if ($this->getBillingAddress()): ?>
+            <address><?= $this->getBillingAddress()->format('html') ?></address>
+            <?php endif ?>
+        </div>
+        <div class="pdf-address-shipping">
+            <h3><?= $this->__('Ship To:') ?></h3>
+            <?php if ($this->getShippingAddress()): ?>
+            <address><?= $this->getShippingAddress()->format('html') ?></address>
+            <?php endif ?>
+        </div>
+    </div>
+
+    <div class="pdf-items">
+        <h2><?= $this->__('Packages') ?></h2>
+        <?php if (!empty($packages)): ?>
+            <?php foreach ($packages as $packageId => $package): ?>
+                <div class="package-item">
+                    <h3><?= $this->__('Package') ?> <?= $this->escapeHtml((string) $packageId) ?></h3>
+                    <?= $this->getPackageHtml($package) ?>
+                    <?php if (is_array($package) && isset($package['items']) && is_array($package['items'])): ?>
+                        <ul>
+                            <?php foreach ($package['items'] as $item): ?>
+                                <li><?= $this->escapeHtml((string) ($item['name'] ?? '')) ?>
+                                    <?php if (isset($item['qty'])): ?>
+                                        (<?= $this->__('Qty: %s', $this->escapeHtml((string) $item['qty'])) ?>)
+                                    <?php endif ?>
+                                </li>
+                            <?php endforeach ?>
+                        </ul>
+                    <?php endif ?>
+                </div>
+            <?php endforeach ?>
+        <?php else: ?>
+            <p><?= $this->__('No package information available.') ?></p>
+        <?php endif ?>
+    </div>
+</div>

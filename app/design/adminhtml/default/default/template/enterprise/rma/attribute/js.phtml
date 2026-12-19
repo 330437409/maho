@@ -1,0 +1,229 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Rma
+ */
+?>
+<?php /** @var Enterprise_Rma_Block_Adminhtml_Rma_Item_Attribute_Edit_Js $this */ ?>
+<script>
+function saveAndContinueEdit() {
+    const form = document.getElementById('edit_form');
+    if (form && typeof editForm !== 'undefined' && editForm) {
+        editForm.submit(form.action + 'back/edit/');
+    }
+}
+
+let show_option_panel = false;
+const attribute_validate_filters = <?= $this->getValidateFiltersJson() ?>;
+const attribute_filter_types = <?= $this->getFilteTypesJson() ?>;
+
+function toggleApplyVisibility(select) {
+    const selectElement = typeof select === 'string' ? document.getElementById(select) : select;
+    if (!selectElement) {
+        return;
+    }
+    let nextSelect = selectElement.nextElementSibling;
+    while (nextSelect && nextSelect.tagName !== 'SELECT') {
+        nextSelect = nextSelect.nextElementSibling;
+    }
+    if (!nextSelect) {
+        return;
+    }
+    if (selectElement.value == 1) {
+        nextSelect.classList.remove('no-display', 'ignore-validate');
+    } else {
+        nextSelect.classList.add('no-display', 'ignore-validate');
+        Array.from(nextSelect.options).forEach((option) => {
+            option.selected = false;
+        });
+    }
+}
+
+function bindAttributeInputType() {
+    switchDefaultValueField();
+}
+
+function switchFilterSelect(id, vals, dict) {
+    const select = document.getElementById(id);
+    if (!select) {
+        return false;
+    }
+    const row = select.closest('tr') ?? select.parentElement;
+    if (!vals) {
+        if (row) {
+            row.style.display = 'none';
+        }
+        return false;
+    }
+    if (row) {
+        row.style.display = '';
+    }
+    const currentValue = select.value;
+    while (select.options.length > 1) {
+        select.remove(1);
+    }
+    vals.forEach((value) => {
+        const option = new Option(dict[value], value);
+        select.add(option);
+        if (value == currentValue) {
+            option.selected = true;
+        }
+    });
+    return true;
+}
+
+function switchDefaultValueField() {
+    const frontendInput = document.getElementById('frontend_input');
+    if (!frontendInput) {
+        return;
+    }
+    const currentValue = frontendInput.value;
+
+    const visibility = {
+        default_value_text: false,
+        default_value_textarea: false,
+        default_value_date: false,
+        default_value_yesno: false,
+        multiline_count: false,
+        min_text_length: false,
+        max_text_length: false,
+        max_file_size: false,
+        file_extensions: false,
+        max_image_width: false,
+        max_image_heght: false,
+    };
+
+    let selectFilterTypes = false;
+    let selectValidateFilters = false;
+    show_option_panel = false;
+    let panelDefaultValueType = null;
+
+    const inputTypes = <?= Mage::helper('core')->jsonEncode($this->getAttributeInputTypes()) ?>;
+    const properties = inputTypes[currentValue];
+    if (properties) {
+        (properties.validate_types ?? []).forEach((validateType) => {
+            visibility[`show_${validateType}`] = true;
+        });
+        if (currentValue === 'multiline') {
+            visibility.multiline_count = true;
+        }
+        if (properties.manage_options) {
+            show_option_panel = true;
+            panelDefaultValueType = properties.option_default;
+        }
+        if (properties.default_value) {
+            visibility[`default_value_${properties.default_value}`] = true;
+        }
+        if (properties.filter_types && properties.filter_types.length) {
+            selectFilterTypes = properties.filter_types;
+        }
+        if (properties.validate_filters && properties.validate_filters.length) {
+            selectValidateFilters = properties.validate_filters;
+        }
+    }
+
+    // validate_types keys map directly to visibility keys
+    switch (currentValue) {
+        case 'text':
+            visibility.min_text_length = true;
+            visibility.max_text_length = true;
+            visibility.default_value_text = true;
+            break;
+        case 'textarea':
+            visibility.min_text_length = true;
+            visibility.max_text_length = true;
+            visibility.default_value_textarea = true;
+            break;
+        case 'select':
+            visibility.default_value_yesno = false;
+            break;
+        case 'image':
+            visibility.max_file_size = true;
+            visibility.max_image_width = true;
+            visibility.max_image_heght = true;
+            break;
+        default:
+            break;
+    }
+
+    switchFilterSelect('input_validation', selectValidateFilters, attribute_validate_filters);
+    switchFilterSelect('input_filter', selectFilterTypes, attribute_filter_types);
+
+    setRowVisibility('default_value_text', visibility.default_value_text);
+    setRowVisibility('default_value_textarea', visibility.default_value_textarea);
+    setRowVisibility('default_value_date', visibility.default_value_date);
+    setRowVisibility('default_value_yesno', visibility.default_value_yesno);
+
+    setRowVisibility('multiline_count', visibility.multiline_count);
+    const multilineCount = document.getElementById('multiline_count');
+    if (multilineCount) {
+        const useDefaultMultilineCount = document.querySelectorAll(
+            '[name="use_default[]"][value="multiline_count"]:checked',
+        ).length > 0;
+        multilineCount.disabled = show_option_panel || !visibility.multiline_count ? true : useDefaultMultilineCount;
+    }
+    setRowVisibility('min_text_length', visibility.min_text_length);
+    setRowVisibility('max_text_length', visibility.max_text_length);
+    setRowVisibility('max_file_size', visibility.max_file_size);
+    setRowVisibility('file_extensions', visibility.file_extensions);
+    setRowVisibility('max_image_width', visibility.max_image_width);
+    setRowVisibility('max_image_heght', visibility.max_image_heght);
+
+    const panel = document.getElementById('matage-options-panel');
+    if (panel) {
+        if (show_option_panel) {
+            panel.style.display = '';
+            document.getElementsByName('default[]').forEach((element) => {
+                element.type = panelDefaultValueType;
+            });
+            window.optionDefaultInputType = panelDefaultValueType;
+        } else {
+            panel.style.display = 'none';
+        }
+    }
+    updateRequriedOptions();
+}
+
+function setRowVisibility(id, isVisible) {
+    const element = document.getElementById(id);
+    if (!element) {
+        return;
+    }
+    const row = element.closest('tr') ?? element.parentElement;
+    if (row) {
+        row.style.display = isVisible ? '' : 'none';
+        if (!isVisible && typeof row.blur === 'function') {
+            row.blur();
+        }
+    }
+}
+
+function updateRequriedOptions() {
+    const optionCountCheck = document.getElementById('option-count-check');
+    const isRequired = document.getElementById('is_required');
+    if (!optionCountCheck || !isRequired) {
+        return;
+    }
+    if (show_option_panel && isRequired.value == 1) {
+        optionCountCheck.classList.add('required-options-count');
+    } else {
+        optionCountCheck.classList.remove('required-options-count');
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const frontendInput = document.getElementById('frontend_input');
+    if (frontendInput) {
+        frontendInput.addEventListener('change', updateRequriedOptions);
+        frontendInput.addEventListener('change', bindAttributeInputType);
+    }
+    const isRequired = document.getElementById('is_required');
+    if (isRequired) {
+        isRequired.addEventListener('change', updateRequriedOptions);
+    }
+    bindAttributeInputType();
+});
+</script>

@@ -1,0 +1,53 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Rma
+ */
+?>
+<?php /** @var Enterprise_Rma_Block_Return_History $this */ ?>
+<?php $_returns = $this->getReturns(); ?>
+
+<div class="page-title">
+    <h1><?php echo $this->__('My Returns') ?></h1>
+</div>
+<?php echo $this->getMessagesBlock()->toHtml() ?>
+<?php echo $this->getChildHtml('info');?>
+<?php echo $this->getPagerHtml(); ?>
+<?php if ($_returns->getSize()): ?>
+<table class="data-table" id="my-returns-table">
+    <col width="1" />
+    <col width="1" />
+    <col />
+    <col width="1" />
+    <col width="1" />
+    <thead>
+        <tr>
+            <th class="number"><?php echo $this->__('Return #') ?></th>
+            <th class="date"><?php echo $this->__('Date') ?></th>
+            <th class="ship-from"><?php echo $this->__('Ship From') ?></th>
+            <th class="status"><span class="nobr"><?php echo $this->__('Return Status') ?></span></th>
+            <th class="view">&nbsp;</th>
+        </tr>
+    </thead>
+    <tbody>
+        <?php $_odd = ''; ?>
+        <?php foreach ($_returns as $_return): ?>
+        <tr>
+            <td class="number"><?php echo $_return->getIncrementId() ?></td>
+            <td class="date"><span class="nobr"><?php echo Mage::helper('enterprise_rma')->getFormatedDate($_return->getDateRequested()) ?></span></td>
+            <td class="ship-from"><?php echo $this->escapeHtml($_return->getCustomerName()) ?></td>
+            <td class="status"><?php echo $this->escapeHtml($_return->getStatusLabel()) ?></td>
+            <td class="view">
+                <span class="nobr"><a href="<?php echo $this->getViewUrl($_return) ?>"><?php echo $this->__('View Return') ?></a></span>
+            </td>
+        </tr>
+        <?php endforeach; ?>
+    </tbody>
+</table>
+<?php echo $this->getPagerHtml(); ?>
+<?php else: ?>
+    <p><?php echo $this->__('You have placed no returns.'); ?></p>
+<?php endif ?>

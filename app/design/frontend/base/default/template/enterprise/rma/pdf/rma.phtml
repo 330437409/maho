@@ -1,0 +1,90 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Rma
+ */
+?>
+<?php /** @var Enterprise_Rma_Block_Order_Pdf_Rma $this */ ?>
+<?php
+$order = $this->getOrder();
+$shippingAddress = $this->getShippingAddress();
+?>
+
+<div class="pdf-page">
+    <?php if ($logoUrl = $this->getLogoUrl()): ?>
+    <div class="pdf-logo">
+        <img src="<?= $logoUrl ?>">
+    </div>
+    <?php endif ?>
+
+    <div class="pdf-document-header">
+        <div class="pdf-document-info">
+            <h1><?= $this->__('Return # ') . $this->escapeHtml($this->getRmaNumber()) . ' - ' . $this->escapeHtml($this->getRmaStatus()) ?></h1>
+            <p><?= $this->__('Return Date: ') . $this->escapeHtml($this->getRmaDate()) ?></p>
+            <p><?= $this->__('Order # ') . $this->escapeHtml($this->getOrderNumber()) ?></p>
+            <p><?= $this->__('Order Date: ') . $this->escapeHtml($this->getOrderDate()) ?></p>
+        </div>
+    </div>
+
+    <div class="pdf-addresses">
+        <div class="pdf-address-shipping">
+            <h3><?= $this->__('Shipping Address:') ?></h3>
+            <?php if ($shippingAddress): ?>
+            <address>
+                <?= $shippingAddress->format('html') ?>
+            </address>
+            <?php endif ?>
+        </div>
+        <div class="pdf-address-billing">
+            <h3><?= $this->__('Return Address:') ?></h3>
+            <address>
+                <?= $this->getReturnAddress() ?>
+            </address>
+        </div>
+    </div>
+
+    <div class="pdf-items">
+        <table class="pdf-items-table">
+            <thead>
+                <tr class="pdf-table-header">
+                    <th class="col-products"><?= $this->__('Product Name') ?></th>
+                    <th class="col-sku"><?= $this->__('SKU') ?></th>
+                    <th class="col-condition"><?= $this->__('Condition') ?></th>
+                    <th class="col-resolution"><?= $this->__('Resolution') ?></th>
+                    <th class="col-qty"><?= $this->__('Requested Qty') ?></th>
+                    <th class="col-qty"><?= $this->__('Qty') ?></th>
+                    <th class="col-status"><?= $this->__('Status') ?></th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($this->getItems() as $item): ?>
+                <tr class="pdf-item-row">
+                    <td class="col-products">
+                        <strong><?= $this->escapeHtml($item->getData('product_name')) ?></strong>
+                        <?php $options = $this->getProductOptions($item); ?>
+                        <?php if ($options): ?>
+                        <dl class="item-options">
+                            <?php foreach ($options as $option): ?>
+                                <?php if (is_array($option)): ?>
+                                <dt><?= $this->escapeHtml((string) ($option['label'] ?? '')) ?>:</dt>
+                                <dd><?= $this->escapeHtml((string) ($option['print_value'] ?? $option['value'] ?? '')) ?></dd>
+                                <?php endif ?>
+                            <?php endforeach ?>
+                        </dl>
+                        <?php endif ?>
+                    </td>
+                    <td class="col-sku"><?= $this->escapeHtml($item->getData('product_sku')) ?></td>
+                    <td class="col-condition"><?= $this->escapeHtml($this->getOptionAttributeStringValue($item->getData('condition'))) ?></td>
+                    <td class="col-resolution"><?= $this->escapeHtml($this->getOptionAttributeStringValue($item->getData('resolution'))) ?></td>
+                    <td class="col-qty"><?= $this->escapeHtml($this->getRequestedQty($item)) ?></td>
+                    <td class="col-qty"><?= $this->escapeHtml($this->getRmaQty($item)) ?></td>
+                    <td class="col-status"><?= $this->escapeHtml($item->getStatusLabel()) ?></td>
+                </tr>
+                <?php endforeach ?>
+            </tbody>
+        </table>
+    </div>
+</div>
