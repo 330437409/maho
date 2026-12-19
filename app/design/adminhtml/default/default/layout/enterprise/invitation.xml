@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<layout version="0.1.0">
+    <adminhtml_invitation_index>
+        <reference name="content">
+            <block name="invitation_grid_container" type="enterprise_invitation/adminhtml_invitation" />
+        </reference>
+    </adminhtml_invitation_index>
+
+    <adminhtml_invitation_view>
+        <reference name="content">
+            <block name="invitation_view_page" type="enterprise_invitation/adminhtml_invitation_view" template="enterprise/invitation/view.phtml"/>
+        </reference>
+        <reference name="left">
+            <block name="invitation_view_tabs" as="tabs" type="enterprise_invitation/adminhtml_invitation_view_tabs">
+                <action method="addTab"><name>general</name><block>enterprise_invitation/adminhtml_invitation_view_tab_general</block></action>
+                <action method="addTab"><name>history</name><block>enterprise_invitation/adminhtml_invitation_view_tab_history</block></action>
+                <action method="setDestElementId"><id>invitation_elements</id></action>
+            </block>
+        </reference>
+    </adminhtml_invitation_view>
+
+    <adminhtml_invitation_new>
+        <reference name="content">
+            <block name="invitation_add_page" type="enterprise_invitation/adminhtml_invitation_add" />
+        </reference>
+    </adminhtml_invitation_new>
+</layout>

@@ -1,0 +1,28 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Invitation
+ */
+
+/** @var Enterprise_Invitation_Block_Adminhtml_Invitation_View_Tab_History $this */
+?>
+<div class="entry-edit">
+    <div class="entry-edit-head">
+        <h4 class="icon-head head-invitation"><?= $this->helper('enterprise_invitation')->__('Status History') ?></h4>
+    </div>
+    <div class="fieldset">
+        <ul class="note-list">
+        <?php foreach ($this->getHistoryCollection() as $_history): ?>
+            <li>
+                <strong><?= $this->formatDate($_history->getDate(), 'medium') ?></strong>
+                <?= $this->formatTime($_history->getDate(), 'medium') ?><span class="separator">|</span>
+                <strong><?= $_history->getStatusText() ?></strong>
+            </li>
+        <?php endforeach; ?>
+        </ul>
+    </div>
+</div>
+<div class="clear"></div>

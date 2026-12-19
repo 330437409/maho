@@ -1,0 +1,53 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Invitation
+ */
+
+/** @var Mage_Core_Block_Template $this */
+$helper = Mage::helper('enterprise_invitation');
+?>
+<div class="page-title">
+    <h1><?= $helper->__('Send Invitations') ?></h1>
+</div>
+<div id="messages"><?= $this->getMessagesBlock()->toHtml() ?></div>
+<?= $this->getChildHtml('form_before') ?>
+<?php if ($maxPerSend = (int) $helper->getMaxInvitationsPerSend()): ?>
+<form id="invitationForm" action="" method="post">
+    <?= $this->getBlockHtml('formkey') ?>
+    <div class="fieldset">
+    <h2 class="legend"><?= $helper->__('Invite your friends by entering their email addresses below') ?></h2>
+        <p class="required"><?= $helper->__('* Required Fields') ?></p>
+        <ul class="form-list">
+            <?php $messageTabIndex = $maxPerSend + 1; for ($_index = 1; $_index <= $maxPerSend; $_index++): ?>
+            <li>
+                <label for="email_<?= $_index ?>"<?php if ($_index == 1): ?> class="required"<?php endif; ?>><?php if ($_index == 1): ?><em>*</em><?php endif; ?><?= $_index ?>:</label>
+                <div class="input-box">
+                    <input tabindex="<?= $_index ?>" name="email[]" id="email_<?= $_index ?>" title="<?= $this->quoteEscape($helper->__('Email')) ?>" value="" class="<?php if ($_index == 1): ?>required-entry <?php endif; ?>input-text validate-email" type="email" autocapitalize="off" autocorrect="off" spellcheck="false" />
+                </div>
+            </li>
+            <?php endfor; ?>
+        <?php if ($helper->isInvitationMessageAllowed()): ?>
+            <li>
+                <label for="message"><?= $helper->__('Message') ?>: </label>
+                <div class="input-box">
+                    <textarea tabindex="<?= $messageTabIndex ?>" name="message" id="message" title="<?= $this->quoteEscape($helper->__('Message')) ?>" class="input-text" rows="5" cols="5"></textarea>
+                </div>
+            </li>
+        <?php endif; ?>
+        </ul>
+    </div>
+    <div class="buttons-set form-buttons">
+        <p class="back-link"><a href="<?= $helper->getCustomerInvitationUrl() ?>"><small>&laquo; </small><?= $helper->__('Back to Invitations') ?></a></p>
+        <button class="button" type="submit"><span><span><?= $helper->__('Send Invitations') ?></span></span></button>
+    </div>
+</form>
+<script>
+    var contactForm = new VarienForm('invitationForm', true);
+</script>
+<?php else: ?>
+<p><?= $helper->__('You cannot send more invitations') ?></p>
+<?php endif; ?>
