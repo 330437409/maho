@@ -1,0 +1,36 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Reward
+ */
+
+/** @var Enterprise_Reward_Block_Adminhtml_Sales_Order_Create_Payment $this */
+?>
+<?php if ($this->canUseRewardPoints()): ?>
+    <div>
+        <input id="p_method_use_reward_points" value="1" name="payment[use_reward_points]" type="checkbox" <?php if ($this->useRewardPoints()): ?>checked="checked"<?php endif; ?> />
+        <label for="p_method_use_reward_points"><?= $this->escapeHtml((string) $this->getData('use_label')) ?></label>
+        <script>
+        (function() {
+            function toggleUseRewardPoints() {
+                const checkbox = document.getElementById('p_method_use_reward_points');
+                if (!checkbox || typeof order === 'undefined') {
+                    return;
+                }
+                const value = checkbox.checked ? 1 : 0;
+                const data = {};
+                data['payment[use_reward_points]'] = value;
+                order.loadArea(['totals', 'billing_method'], true, data);
+            }
+            const checkbox = document.getElementById('p_method_use_reward_points');
+            if (checkbox) {
+                checkbox.addEventListener('change', toggleUseRewardPoints);
+            }
+            document.addEventListener('DOMContentLoaded', toggleUseRewardPoints);
+        })();
+        </script>
+    </div>
+<?php endif; ?>

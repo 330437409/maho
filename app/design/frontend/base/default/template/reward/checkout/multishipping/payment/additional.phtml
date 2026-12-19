@@ -1,0 +1,120 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Reward
+ */
+
+/** @var Enterprise_Reward_Block_Checkout_Payment_Additional $this */
+$quote = $this->getQuote();
+$used = $this->useRewardPoints();
+$baseRewardAmount = $quote instanceof Mage_Sales_Model_Quote
+    ? (float) $quote->getData('base_reward_currency_amount')
+    : 0.0;
+$currencyAmount = (float) $this->getCurrencyAmount();
+?>
+<?php if ($this->getCanUseRewardPoints()): ?>
+    <dl class="sp-methods checkout-reward checkout-multishipping-payment-reward" id="reward_block">
+        <dt>
+            <input type="checkbox" name="payment[use_reward_points]" value="1" id="use_reward_points"<?php if ($used): ?> checked="checked"<?php endif; ?> class="checkbox" />
+            <label for="use_reward_points"><?= $this->__('Use my reward points, %s available', Mage::helper('enterprise_reward')->formatReward($this->getPointsBalance(), $currencyAmount)) ?></label>
+        </dt>
+    </dl>
+    <script>
+    (function() {
+        window.rewardPointsSubstracted = <?= $used ? 'true' : 'false' ?>;
+        window.rewardPointsAmount = <?= Mage::helper('core')->jsonEncode($currencyAmount) ?>;
+        if (window.rewardPointsSubstracted) {
+            window.quoteBaseGrandTotal = Number(window.quoteBaseGrandTotal || 0) + <?= $baseRewardAmount ?>;
+            window.rewardPointsSubstracted = false;
+        }
+
+        function switchRewardPointsCheckbox() {
+            const checkbox = document.getElementById('use_reward_points');
+            if (!checkbox) {
+                return;
+            }
+            const form = document.getElementById('multishipping-billing-form');
+            const paymentMethods = document.getElementById('payment-methods');
+            const block = document.getElementById('reward_block');
+            const rewardAmount = Number(window.rewardPointsAmount || 0);
+            let quoteBaseGrandTotal = Number(window.quoteBaseGrandTotal || 0);
+
+            if (!window.rewardPointsSubstracted && checkbox.checked) {
+                quoteBaseGrandTotal -= rewardAmount;
+                window.rewardPointsSubstracted = true;
+            }
+            if (window.rewardPointsSubstracted && !checkbox.checked) {
+                quoteBaseGrandTotal += rewardAmount;
+                window.rewardPointsSubstracted = false;
+            }
+            window.quoteBaseGrandTotal = quoteBaseGrandTotal;
+
+            if (quoteBaseGrandTotal < 0.0001) {
+                const elements = form ? Array.from(form.elements || []) : [];
+                elements.forEach(function(element) {
+                    if (element.name === 'payment[method]') {
+                        if (checkbox.checked) {
+                            element.disabled = true;
+                            if (element.value === 'free' && element.type === 'radio') {
+                                element.disabled = true;
+                                if (element.parentElement) {
+                                    element.parentElement.style.display = 'none';
+                                }
+                            }
+                        } else if (element.value !== 'free') {
+                            element.disabled = false;
+                        }
+                    }
+                });
+
+                if (checkbox.checked) {
+                    if (paymentMethods) {
+                        paymentMethods.style.display = 'none';
+                    }
+                    if (block && !document.getElementById('reward_hidden_payment')) {
+                        const hidden = document.createElement('input');
+                        hidden.type = 'hidden';
+                        hidden.name = 'payment[method]';
+                        hidden.value = 'free';
+                        hidden.id = 'reward_hidden_payment';
+                        block.appendChild(hidden);
+                    }
+                } else {
+                    const hidden = document.getElementById('reward_hidden_payment');
+                    if (hidden && hidden.parentNode) {
+                        hidden.parentNode.removeChild(hidden);
+                    }
+                    if (paymentMethods) {
+                        paymentMethods.style.display = '';
+                    }
+                }
+            } else {
+                const elements = form ? Array.from(form.elements || []) : [];
+                elements.forEach(function(element) {
+                    if (element.name === 'payment[method]' && element.value !== 'free') {
+                        element.disabled = false;
+                    }
+                });
+                if (paymentMethods) {
+                    paymentMethods.style.display = '';
+                }
+            }
+        }
+
+        const rewardCheckbox = document.getElementById('use_reward_points');
+        if (rewardCheckbox) {
+            rewardCheckbox.addEventListener('click', switchRewardPointsCheckbox);
+        }
+        window.addEventListener('load', switchRewardPointsCheckbox);
+        window.addEventListener('load', function() {
+            const checkbox = document.getElementById('use_reward_points');
+            if (checkbox) {
+                checkbox.disabled = false;
+            }
+        });
+    })();
+    </script>
+<?php endif; ?>

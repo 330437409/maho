@@ -1,0 +1,27 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Reward
+ */
+
+/** @var Mage_Adminhtml_Block_Sales_Order_Totals_Item $this */
+$source = $this->getSource();
+if (!$source) {
+    return;
+}
+$this->setPriceDataObject($source);
+$rewardCurrencyAmount = (float) $source->getData('reward_currency_amount');
+$baseRewardCurrencyAmount = (float) $source->getData('base_reward_currency_amount');
+$rewardPointsBalance = (int) $source->getData('reward_points_balance');
+?>
+<?php if ($rewardCurrencyAmount): ?>
+    <tr>
+        <td class="label"><?= Mage::helper('enterprise_reward')->formatReward($rewardPointsBalance) ?></td>
+        <td>
+            <?= $this->displayPrices(-$baseRewardCurrencyAmount, -$rewardCurrencyAmount) ?>
+        </td>
+    </tr>
+<?php endif; ?>

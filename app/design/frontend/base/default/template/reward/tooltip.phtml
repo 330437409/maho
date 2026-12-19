@@ -1,0 +1,38 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Reward
+ */
+
+/** @var Enterprise_Reward_Block_Tooltip $this */
+$helper = Mage::helper('enterprise_reward');
+$rewardMessage = $this->getData('reward_message');
+$rewardPoints = (int) $this->getData('reward_points');
+$rewardAmount = $this->getData('reward_amount');
+$pointsBalance = $this->getData('points_balance');
+$qtyLimit = $this->getData('qty_limit');
+?>
+<div class="reward-message <?= $this->escapeHtml((string) $this->getData('wrapper_class')) ?>">
+    <div class="reward">
+        <?php if ($rewardMessage): ?>
+            <p><?= $this->__((string) $rewardMessage, $helper->formatReward($rewardPoints, $rewardAmount, null, '<strong>%s</strong>')) ?></p>
+        <?php endif; ?>
+        <?php if ($pointsBalance !== null && !$this->getData('hide_balance')): ?>
+            <p class="balance">
+                <?= $this->__('Your current balance is %s.', $helper->formatReward((int) $pointsBalance, null, null, '<strong>%s</strong>')) ?>
+            </p>
+        <?php endif; ?>
+        <?php if (!$this->getData('hide_link')): ?>
+            <p class="a-more"><?= $this->renderLearnMoreLink() ?></p>
+        <?php endif; ?>
+        <?php if ($this->hasData('qty_limit') && $this->getData('reward_qty_limitation_message')): ?>
+            <p class="limit"><?= $this->__((string) $this->getData('reward_qty_limitation_message'), '<strong>' . (int) $qtyLimit . '</strong>') ?></p>
+        <?php endif; ?>
+        <?php if ($this->getData('guest_note')): ?>
+            <p class="limit"><?= $this->__((string) $this->getData('guest_note')) ?></p>
+        <?php endif; ?>
+    </div>
+</div>
