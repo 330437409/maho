@@ -1,0 +1,75 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<config>
+    <modules>
+        <Enterprise_SalesArchive>
+            <version>1.11.0.0</version>
+        </Enterprise_SalesArchive>
+    </modules>
+    <global>
+        <blocks>
+            <enterprise_salesarchive>
+                <class>Enterprise_SalesArchive_Block</class>
+            </enterprise_salesarchive>
+        </blocks>
+        <models>
+            <enterprise_salesarchive>
+                <class>Enterprise_SalesArchive_Model</class>
+                <resourceModel>enterprise_salesarchive_resource</resourceModel>
+            </enterprise_salesarchive>
+            <enterprise_salesarchive_resource>
+                <class>Enterprise_SalesArchive_Model_Resource</class>
+                <entities>
+                    <order_grid>
+                        <table>enterprise_sales_order_grid_archive</table>
+                    </order_grid>
+                    <invoice_grid>
+                        <table>enterprise_sales_invoice_grid_archive</table>
+                    </invoice_grid>
+                    <creditmemo_grid>
+                        <table>enterprise_sales_creditmemo_grid_archive</table>
+                    </creditmemo_grid>
+                    <shipment_grid>
+                        <table>enterprise_sales_shipment_grid_archive</table>
+                    </shipment_grid>
+                </entities>
+            </enterprise_salesarchive_resource>
+        </models>
+        <helpers>
+            <enterprise_salesarchive>
+                <class>Enterprise_SalesArchive_Helper</class>
+            </enterprise_salesarchive>
+        </helpers>
+    </global>
+    <adminhtml>
+        <layout>
+            <updates>
+                <enterprise_salesarchive>
+                    <file>enterprise/salesarchive.xml</file>
+                </enterprise_salesarchive>
+            </updates>
+        </layout>
+        <translate>
+            <modules>
+                <Enterprise_SalesArchive>
+                    <files>
+                        <default>Enterprise_SalesArchive.csv</default>
+                    </files>
+                </Enterprise_SalesArchive>
+            </modules>
+        </translate>
+    </adminhtml>
+    <default>
+        <sales>
+            <enterprise_salesarchive>
+                <active>0</active>
+                <age>30</age>
+                <order_statuses>closed,complete</order_statuses>
+            </enterprise_salesarchive>
+        </sales>
+    </default>
+</config>
