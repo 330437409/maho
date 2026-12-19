@@ -1,0 +1,54 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<layout>
+    <adminhtml_support_backup_index>
+        <reference name="content">
+            <block type="enterprise_support/adminhtml_backup" name="enterprise.support.backup"/>
+        </reference>
+    </adminhtml_support_backup_index>
+    <adminhtml_support_backup_log>
+        <reference name="content">
+            <block type="enterprise_support/adminhtml_backup_log" name="enterprise.support.log" template="enterprise/support/log.phtml"/>
+        </reference>
+    </adminhtml_support_backup_log>
+    <adminhtml_support_backup_grid>
+        <remove name="root"/>
+        <block type="enterprise_support/adminhtml_backup_grid" name="enterprise.support.backup.grid" output="toHtml"/>
+    </adminhtml_support_backup_grid>
+
+    <adminhtml_support_sysreport_index>
+        <reference name="head">
+            <action method="addJs"><name>enterprise/adminhtml/support.js</name></action>
+            <action method="addCss"><name>support/base.css</name></action>
+            <action method="addCss"><name>support/window.css</name></action>
+        </reference>
+        <reference name="content">
+            <block type="enterprise_support/adminhtml_sysreport" name="enterprise.support.sysreport"/>
+        </reference>
+    </adminhtml_support_sysreport_index>
+    <adminhtml_support_sysreport_grid>
+        <remove name="root"/>
+        <block type="enterprise_support/adminhtml_sysreport_grid" name="enterprise.support.sysreport.grid" output="toHtml"/>
+    </adminhtml_support_sysreport_grid>
+    <adminhtml_support_sysreport_new>
+        <reference name="content">
+            <block type="enterprise_support/adminhtml_sysreport_create" name="sysreport.new.form.container"/>
+        </reference>
+    </adminhtml_support_sysreport_new>
+    <adminhtml_support_sysreport_view>
+        <reference name="head">
+            <action method="addCss"><name>support/base.css</name></action>
+            <action method="addJs"><name>enterprise/adminhtml/support.js</name></action>
+        </reference>
+        <reference name="left">
+            <block type="enterprise_support/adminhtml_sysreport_view_tabs" name="sysreport_tabs"/>
+        </reference>
+        <reference name="content">
+            <block type="enterprise_support/adminhtml_sysreport_view" name="sysreport_view"/>
+        </reference>
+    </adminhtml_support_sysreport_view>
+</layout>

@@ -1,0 +1,60 @@
+/*
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+*/
+
+.flag-yes, .flag-processing, .flag-no {
+    font-weight: bold !important;
+    text-align: center !important;
+    vertical-align: middle !important;
+    color: #FFFFFF !important;
+}
+.flag-yes {
+    background-color: #00BD39;
+}
+.flag-processing {
+    background-color: #FF9640;
+}
+.flag-no {
+    background-color: #FF4040;
+}
+.file-path {
+    color: #6A6A6A;
+    font-size: 80%;
+}
+.diff-negative {
+    color: #FF4040;
+    font-weight: bold;
+}
+.diff-positive {
+    color: #00BD39;
+    font-weight: bold;
+}
+.selected-row td, tr:hover td {
+    background-color: #FFE7A1 !important;
+    color: #000000 !important;
+}
+table.data {
+    width: auto !important;
+}
+.sysreport-fieldset {
+    margin-bottom: 1px;
+}
+.sysreport-fieldset .entry-edit-head {
+    margin-top: 1px;
+}
+.sysreport-fieldset .entry-edit-head a {
+    background: url(../images/entry_edit_head_arrow_down.gif) 100% 50% no-repeat;
+    color: #FFFFFF;
+    display: block;
+    font-weight: bold;
+    text-decoration: none;
+}
+.sysreport-fieldset .entry-edit-head a:hover {
+    color: #FFFFFF;
+    text-decoration: none;
+}
+.sysreport-fieldset .entry-edit-head a.expanded {
+    background: url(../images/entry_edit_head_arrow_up.gif) 100% 50% no-repeat;
+}

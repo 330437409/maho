@@ -1,0 +1,33 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Support
+ */
+
+/** @var Enterprise_Support_Block_Adminhtml_Backup_Log $this */
+$logContent = $this->escapeHtml($this->getBackup()->getLog());
+if (!$logContent) {
+    $logContent = Mage::helper('enterprise_support')->__('Empty log');
+}
+?>
+<div class="content-header">
+    <table cellspacing="0">
+        <tr>
+            <td style="<?= $this->getHeaderWidth() ?>"><?= $this->getHeaderHtml() ?></td>
+            <td class="form-buttons"><?= $this->getButtonsHtml() ?></td>
+        </tr>
+    </table>
+</div>
+<div class="entry-edit">
+    <div class="entry-edit">
+        <div class="entry-edit-head">
+            <h4 class="icon-head head-edit-form fieldset-legend"><?= $this->__('Backup ID: ') . $this->getBackup()->getId() ?></h4>
+        </div>
+        <div id="log_details_fieldset" class="log-details">
+            <div><?= nl2br($logContent) ?></div>
+        </div>
+    </div>
+</div>

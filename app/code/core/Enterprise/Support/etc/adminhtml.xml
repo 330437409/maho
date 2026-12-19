@@ -1,0 +1,70 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<config>
+    <menu>
+        <system>
+            <children>
+                <tools>
+                    <children>
+                        <enterprise_support translate="title" module="enterprise_support">
+                            <title>Support</title>
+                            <sort_order>20</sort_order>
+                            <children>
+                                <support_backup>
+                                    <title>System Backups</title>
+                                    <sort_order>10</sort_order>
+                                    <action>adminhtml/support_backup/index</action>
+                                    <depends>
+                                        <config>enterprise_support/backups/enabled</config>
+                                    </depends>
+                                </support_backup>
+                                <support_sysreport>
+                                    <title>System Reports</title>
+                                    <sort_order>20</sort_order>
+                                    <action>adminhtml/support_sysreport/index</action>
+                                </support_sysreport>
+                            </children>
+                        </enterprise_support>
+                    </children>
+                </tools>
+            </children>
+        </system>
+    </menu>
+    <acl>
+        <resources>
+            <admin>
+                <children>
+                    <system>
+                        <children>
+                            <tools>
+                                <children>
+                                    <enterprise_support translate="title" module="enterprise_support">
+                                        <title>Support</title>
+                                        <sort_order>30</sort_order>
+                                        <children>
+                                            <support_backup>
+                                                <title>System Backups</title>
+                                                <sort_order>10</sort_order>
+                                                <action>adminhtml/support_backup/index</action>
+                                                <disabled>1</disabled>
+                                            </support_backup>
+                                            <support_sysreport>
+                                                <title>System Reports</title>
+                                                <sort_order>20</sort_order>
+                                                <action>adminhtml/support_sysreport/index</action>
+                                            </support_sysreport>
+                                        </children>
+                                    </enterprise_support>
+                                </children>
+                            </tools>
+                        </children>
+                    </system>
+                </children>
+            </admin>
+        </resources>
+    </acl>
+</config>
