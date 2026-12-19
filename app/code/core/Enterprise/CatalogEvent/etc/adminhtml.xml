@@ -1,0 +1,56 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<config>
+    <menu>
+        <catalog>
+            <children>
+                <categories>
+                    <disabled>1</disabled>
+                </categories>
+                <enterprise_catalogevent translate="title" module="enterprise_catalogevent">
+                    <title>Categories</title>
+                    <sort_order>10</sort_order>
+                    <resource>catalog/categories</resource>
+                    <children>
+                        <categories translate="title" module="catalog">
+                            <title>Manage Categories</title>
+                            <sort_order>0</sort_order>
+                            <action>adminhtml/catalog_category/</action>
+                            <resource>catalog/categories</resource>
+                        </categories>
+                        <events translate="title" module="enterprise_catalogevent">
+                            <title>Catalog Events</title>
+                            <sort_order>10</sort_order>
+                            <action>adminhtml/catalog_event</action>
+                            <depends>
+                                <module>Enterprise_CatalogEvent</module>
+                                <config>catalog/enterprise_catalogevent/enabled</config>
+                            </depends>
+                            <resource>catalog/events</resource>
+                        </events>
+                    </children>
+                </enterprise_catalogevent>
+            </children>
+        </catalog>
+    </menu>
+    <acl>
+        <resources>
+            <admin>
+                <children>
+                    <catalog>
+                        <children>
+                            <events translate="title" module="enterprise_catalogevent">
+                                <title>Manage Catalog Events</title>
+                                <sort_order>60</sort_order>
+                            </events>
+                        </children>
+                    </catalog>
+                </children>
+            </admin>
+        </resources>
+    </acl>
+</config>

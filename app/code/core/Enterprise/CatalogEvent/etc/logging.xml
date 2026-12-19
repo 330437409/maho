@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<logging>
+    <enterprise_catalogevent translate="label">
+        <label>Catalog Events</label>
+        <expected_models>
+            <enterprise_catalogevent__event/>
+        </expected_models>
+        <actions>
+            <adminhtml_catalog_event_edit>
+                <action>view</action>
+            </adminhtml_catalog_event_edit>
+            <adminhtml_catalog_event_save>
+                <action>save</action>
+                <skip_on_back>
+                    <adminhtml_catalog_event_edit />
+                </skip_on_back>
+            </adminhtml_catalog_event_save>
+            <adminhtml_catalog_event_delete>
+                <action>delete</action>
+            </adminhtml_catalog_event_delete>
+        </actions>
+    </enterprise_catalogevent>
+</logging>

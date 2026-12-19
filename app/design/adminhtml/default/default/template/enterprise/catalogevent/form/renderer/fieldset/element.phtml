@@ -1,0 +1,37 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_CatalogEvent
+ */
+
+/** @var Enterprise_CatalogEvent_Block_Adminhtml_Form_Renderer_Fieldset_Element $this */
+$_element = $this->getElement();
+if (!$_element) {
+    return;
+}
+$this->checkFieldDisable();
+$_note = $_element->getData('note');
+$_htmlId = (string) $_element->getHtmlId();
+$_name = $_element->getDefaultName() ?? $_element->getName() ?? '';
+?>
+<?php if ($_element->getType() === 'hidden'): ?>
+<tr>
+    <td class="hidden" colspan="100"><?= trim($this->getElementHtml()) ?></td>
+</tr>
+<?php else: ?>
+<tr>
+    <td class="label"><?= trim($this->getElementLabelHtml()) ?></td>
+    <td class="value"><?= trim($this->getElementHtml()) ?></td>
+    <td class="scope-label"><span class="nobr"><?= $this->getScopeLabel() ?></span></td>
+    <?php if ($this->canDisplayUseDefault()): ?>
+    <td class="value use-default">
+        <input type="checkbox" name="<?= $this->escapeHtml($_name) ?>[is_default]" id="<?= $this->escapeHtml($_htmlId) ?>_default"<?php if ($this->usedDefault()): ?> checked="checked"<?php endif; ?> onclick="toggleValueElements(this, this.parentNode.parentNode)" value="1"/>
+        <label for="<?= $this->escapeHtml($_htmlId) ?>_default" class="normal"><?= $this->__('Use Default Value') ?></label>
+    </td>
+    <?php endif; ?>
+    <td<?php if ($_note): ?> class="note"<?php endif ?>><small><?= $_note ? $this->escapeHtml((string) $_note) : '&nbsp;' ?></small></td>
+</tr>
+<?php endif; ?>
