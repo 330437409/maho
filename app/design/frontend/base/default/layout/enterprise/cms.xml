@@ -1,0 +1,34 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<layout version="0.1.0">
+    <cms_page translate="label">
+        <reference name="content">
+            <block type="enterprise_cms/hierarchy_pagination" name="hierarchy_pagination" template="cms/hierarchy/pagination.phtml"/>
+        </reference>
+        <reference name="head">
+            <block type="enterprise_cms/hierarchy_head" name="enterprise_cms_hierarchy_head"/>
+        </reference>
+    </cms_page>
+
+    <enterprise_cms_hierarchy_menu_content>
+        <reference name="content">
+            <block type="enterprise_cms/hierarchy_menu" name="hierarchy_menu" template="cms/hierarchy/menu.phtml" before="-"/>
+        </reference>
+    </enterprise_cms_hierarchy_menu_content>
+
+    <enterprise_cms_hierarchy_menu_left_column>
+        <reference name="left">
+            <block type="enterprise_cms/hierarchy_menu" name="hierarchy_menu" template="cms/hierarchy/menu.phtml" before="-"/>
+        </reference>
+    </enterprise_cms_hierarchy_menu_left_column>
+
+    <enterprise_cms_hierarchy_menu_right_column>
+        <reference name="right">
+            <block type="enterprise_cms/hierarchy_menu" name="hierarchy_menu" template="cms/hierarchy/menu.phtml" before="-"/>
+        </reference>
+    </enterprise_cms_hierarchy_menu_right_column>
+</layout>

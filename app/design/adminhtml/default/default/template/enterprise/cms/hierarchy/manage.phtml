@@ -1,0 +1,185 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Cms
+ */
+
+/** @var Enterprise_Cms_Block_Adminhtml_Cms_Hierarchy_Manage $this */
+$helper = Mage::helper('enterprise_cms');
+?>
+<div id="cms-hierarchy-manage-container" class="cms-popup" style="display:none;">
+    <div class="entry-edit">
+        <div class="entry-edit-head">
+            <h4 class="icon-head head-edit-form fieldset-legend"></h4>
+        </div>
+        <div class="content">
+            <div class="cms-popup-description"></div>
+            <div class="fieldset">
+                <div class="cms-hierarchy manage-form">
+                    <?= $this->getFormHtml() ?>
+                </div>
+            </div>
+        </div>
+        <div class="buttons-set">
+            <div class="f-right">
+                <button class="scalable cancel_button" type="button" id="cms_popup_cancel" onclick="hideHierarchyDialog()"><span><?= $helper->__('Cancel') ?></span></button>
+                <button type="button" id="cms_popup_ok"><span></span></button>
+            </div>
+        </div>
+    </div>
+</div>
+<div id="popup-window-mask" style="display:none;"></div>
+
+<script>
+(function () {
+    'use strict';
+
+    function scopesSelect() {
+        return document.getElementById('scopes');
+    }
+
+    function countSelectedScopes() {
+        var select = scopesSelect();
+        if (!select) {
+            return 0;
+        }
+        return Array.from(select.options).filter(function (option) {
+            return option.selected;
+        }).length;
+    }
+
+    function showContainer(container) {
+        container.style.display = 'block';
+        var mask = document.getElementById('popup-window-mask');
+        if (mask) {
+            mask.style.display = 'block';
+        }
+    }
+
+    function hideContainer(container) {
+        if (container && container.style) {
+            container.style.display = 'none';
+        }
+        var mask = document.getElementById('popup-window-mask');
+        if (mask) {
+            mask.style.display = 'none';
+        }
+    }
+
+    function submitCopy(containerObj) {
+        if (!countSelectedScopes()) {
+            alert(<?= json_encode($helper->__('Please select website or store view.')) ?>);
+            return;
+        }
+        if (confirm(<?= json_encode($helper->__('Are you sure you want to copy the current hierarchy to the selected destinations?')) ?>)) {
+            var form = document.querySelector('#cms-hierarchy-manage-container form');
+            if (form) {
+                form.action = <?= json_encode($this->getCopyHierarchyUrl()) ?>;
+                form.submit();
+                hideContainer(containerObj);
+            }
+        }
+    }
+
+    function submitDelete(containerObj) {
+        if (!countSelectedScopes()) {
+            alert(<?= json_encode($helper->__('Please select website or store view.')) ?>);
+            return;
+        }
+        if (confirm(<?= json_encode($helper->__('Are you sure you want to delete the selected hierarchies?')) ?>)) {
+            var form = document.querySelector('#cms-hierarchy-manage-container form');
+            if (form) {
+                form.action = <?= json_encode($this->getDeleteHierarchiesUrl()) ?>;
+                form.submit();
+                hideContainer(containerObj);
+            }
+        }
+    }
+
+    window.openHierarchyDialog = function (action) {
+        var title = '';
+        var buttonText = '';
+        var buttonClass = '';
+        var buttonAction = null;
+        var descriptionText = '';
+        if (action === 'delete') {
+            title = <?= json_encode($helper->getDeleteMultipleHierarchiesText()) ?>;
+            buttonText = <?= json_encode($helper->__('Delete')) ?>;
+            buttonClass = 'scalable ok_button delete';
+            buttonAction = submitDelete;
+            descriptionText = <?= json_encode($helper->__('Please select one or more hierarchies to delete')) ?>;
+        } else if (action === 'copy') {
+            title = <?= json_encode($helper->__('Copy')) ?>;
+            buttonText = <?= json_encode($helper->__('Copy')) ?>;
+            buttonClass = 'scalable ok_button add';
+            buttonAction = submitCopy;
+            descriptionText = <?= json_encode($helper->__('Please select one or more destinations to copy the current hierarchy to')) ?>;
+        } else {
+            return;
+        }
+
+        var popupContainer = document.getElementById('cms-hierarchy-manage-container');
+        if (!popupContainer) {
+            return;
+        }
+        popupContainer.style.position = 'fixed';
+        popupContainer.style.left = '50%';
+        popupContainer.style.top = '50%';
+        popupContainer.style.transform = 'translate(-50%, -50%)';
+        popupContainer.style.zIndex = '400';
+        popupContainer.style.background = '#fff';
+        popupContainer.style.padding = '8px';
+        popupContainer.style.boxShadow = '0 0 30px rgba(0,0,0,0.35)';
+        popupContainer.style.width = '360px';
+
+        var mask = document.getElementById('popup-window-mask');
+        if (mask) {
+            mask.style.position = 'fixed';
+            mask.style.inset = '0';
+            mask.style.background = 'rgba(0,0,0,0.4)';
+            mask.style.zIndex = '399';
+        }
+
+        var heading = popupContainer.querySelector('.entry-edit-head h4');
+        if (heading) {
+            heading.textContent = title;
+        }
+        var description = popupContainer.querySelector('.content .cms-popup-description');
+        if (description) {
+            description.textContent = descriptionText;
+        }
+        var popupOkButton = document.getElementById('cms_popup_ok');
+        if (popupOkButton) {
+            var span = popupOkButton.querySelector('span');
+            if (span) {
+                span.textContent = buttonText;
+            }
+            popupOkButton.className = buttonClass;
+            popupOkButton.onclick = function () {
+                buttonAction(popupContainer);
+            };
+        }
+
+        showContainer(popupContainer);
+    };
+
+    window.hideHierarchyDialog = function () {
+        var select = scopesSelect();
+        if (select) {
+            Array.from(select.options).forEach(function (option) {
+                option.selected = false;
+            });
+        }
+        document.querySelectorAll('.cms-popup').forEach(function (el) {
+            el.style.display = 'none';
+        });
+        var mask = document.getElementById('popup-window-mask');
+        if (mask) {
+            mask.style.display = 'none';
+        }
+    };
+})();
+</script>

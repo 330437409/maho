@@ -1,0 +1,119 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<config>
+    <modules>
+        <Enterprise_Cms>
+            <version>1.11.0.3</version>
+        </Enterprise_Cms>
+    </modules>
+    <global>
+        <models>
+            <enterprise_cms>
+                <class>Enterprise_Cms_Model</class>
+                <resourceModel>enterprise_cms_resource</resourceModel>
+            </enterprise_cms>
+            <enterprise_cms_resource>
+                <class>Enterprise_Cms_Model_Resource</class>
+                <entities>
+                    <hierarchy_metadata>
+                        <table>enterprise_cms_hierarchy_metadata</table>
+                    </hierarchy_metadata>
+                    <hierarchy_node>
+                        <table>enterprise_cms_hierarchy_node</table>
+                    </hierarchy_node>
+                    <hierarchy_lock>
+                        <table>enterprise_cms_hierarchy_lock</table>
+                    </hierarchy_lock>
+                </entities>
+            </enterprise_cms_resource>
+        </models>
+        <blocks>
+            <enterprise_cms>
+                <class>Enterprise_Cms_Block</class>
+            </enterprise_cms>
+        </blocks>
+        <helpers>
+            <enterprise_cms>
+                <class>Enterprise_Cms_Helper</class>
+            </enterprise_cms>
+        </helpers>
+        <enterprise_cms>
+            <hierarchy>
+                <menu>
+                    <layouts>
+                        <content module="enterprise_cms" translate="label">
+                            <label>Content</label>
+                            <layout_handle>enterprise_cms_hierarchy_menu_content</layout_handle>
+                            <is_default>1</is_default>
+                        </content>
+                        <left_column module="enterprise_cms" translate="label">
+                            <label>Left Column</label>
+                            <layout_handle>enterprise_cms_hierarchy_menu_left_column</layout_handle>
+                            <page_layout_handles>
+                                <page_two_columns_left/>
+                                <page_three_columns/>
+                            </page_layout_handles>
+                        </left_column>
+                        <right_column module="enterprise_cms" translate="label">
+                            <label>Right Column</label>
+                            <layout_handle>enterprise_cms_hierarchy_menu_right_column</layout_handle>
+                            <page_layout_handles>
+                                <page_two_columns_right/>
+                                <page_three_columns/>
+                            </page_layout_handles>
+                        </right_column>
+                    </layouts>
+                </menu>
+            </hierarchy>
+        </enterprise_cms>
+    </global>
+    <frontend>
+        <layout>
+            <updates>
+                <enterprise_cms>
+                    <file>enterprise/cms.xml</file>
+                </enterprise_cms>
+            </updates>
+        </layout>
+        <translate>
+            <modules>
+                <Enterprise_Cms>
+                    <files>
+                        <default>Enterprise_Cms.csv</default>
+                    </files>
+                </Enterprise_Cms>
+            </modules>
+        </translate>
+    </frontend>
+    <adminhtml>
+        <layout>
+            <updates>
+                <enterprise_cms>
+                    <file>enterprise/cms.xml</file>
+                </enterprise_cms>
+            </updates>
+        </layout>
+        <translate>
+            <modules>
+                <Enterprise_Cms>
+                    <files>
+                        <default>Enterprise_Cms.csv</default>
+                    </files>
+                </Enterprise_Cms>
+            </modules>
+        </translate>
+    </adminhtml>
+    <default>
+        <cms>
+            <hierarchy>
+                <enabled>1</enabled>
+                <metadata_enabled>1</metadata_enabled>
+                <menu_layout>content</menu_layout>
+            </hierarchy>
+        </cms>
+    </default>
+</config>
