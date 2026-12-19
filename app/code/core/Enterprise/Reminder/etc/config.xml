@@ -1,0 +1,94 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<config>
+    <modules>
+        <Enterprise_Reminder>
+            <version>1.11.0.1</version>
+        </Enterprise_Reminder>
+    </modules>
+    <global>
+        <models>
+            <enterprise_reminder>
+                <class>Enterprise_Reminder_Model</class>
+                <resourceModel>enterprise_reminder_resource</resourceModel>
+            </enterprise_reminder>
+            <enterprise_reminder_resource>
+                <class>Enterprise_Reminder_Model_Resource</class>
+                <entities>
+                    <rule>
+                        <table>enterprise_reminder_rule</table>
+                    </rule>
+                    <website>
+                        <table>enterprise_reminder_rule_website</table>
+                    </website>
+                    <template>
+                        <table>enterprise_reminder_template</table>
+                    </template>
+                    <coupon>
+                        <table>enterprise_reminder_rule_coupon</table>
+                    </coupon>
+                    <log>
+                        <table>enterprise_reminder_rule_log</table>
+                    </log>
+                </entities>
+            </enterprise_reminder_resource>
+        </models>
+        <helpers>
+            <enterprise_reminder>
+                <class>Enterprise_Reminder_Helper</class>
+            </enterprise_reminder>
+        </helpers>
+        <blocks>
+            <enterprise_reminder>
+                <class>Enterprise_Reminder_Block</class>
+            </enterprise_reminder>
+        </blocks>
+        <services>
+            <enterprise_reminder>
+                <class>Enterprise_Reminder_Service</class>
+            </enterprise_reminder>
+        </services>
+        <template>
+            <email>
+                <enterprise_reminder_email_template translate="label" module="enterprise_reminder">
+                    <label>Rule Reminder</label>
+                    <file>enterprise/reminder.html</file>
+                    <type>html</type>
+                </enterprise_reminder_email_template>
+            </email>
+        </template>
+    </global>
+    <adminhtml>
+        <layout>
+            <updates>
+                <enterprise_reminder>
+                    <file>enterprise/reminder.xml</file>
+                </enterprise_reminder>
+            </updates>
+        </layout>
+        <translate>
+            <modules>
+                <Enterprise_Reminder>
+                    <files>
+                        <default>Enterprise_Reminder.csv</default>
+                    </files>
+                </Enterprise_Reminder>
+            </modules>
+        </translate>
+    </adminhtml>
+    <default>
+        <promo>
+            <enterprise_reminder>
+                <enabled>1</enabled>
+                <schedule>*/15 * * * *</schedule>
+                <limit>100</limit>
+                <threshold>1</threshold>
+                <identity>general</identity>
+            </enterprise_reminder>
+        </promo>
+    </default>
+</config>

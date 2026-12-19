@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<layout>
+    <!-- reminder grid page -->
+    <adminhtml_reminder_index>
+        <reference name="content">
+            <block type="enterprise_reminder/adminhtml_reminder" name="enterprise_reminder"/>
+        </reference>
+    </adminhtml_reminder_index>
+    <adminhtml_reminder_edit>
+        <reference name="head">
+            <action method="setCanLoadRulesJs"><flag>1</flag></action>
+        </reference>
+    </adminhtml_reminder_edit>
+    <adminhtml_promo_quote_edit>
+        <reference name="content">
+            <block type="enterprise_reminder/adminhtml_promo_notice" name="promo_edit_notice"/>
+        </reference>
+    </adminhtml_promo_quote_edit>
+</layout>
