@@ -1,0 +1,160 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_AdminGws
+ */
+
+/** @var Enterprise_AdminGws_Block_Adminhtml_Permissions_Tab_Rolesedit_Gws $this */
+$role = $this->getRole();
+$roleWebsites = [];
+$roleStoreGroups = [];
+if ($role) {
+    $rawWebsites = $role->getData('gws_websites');
+    if (is_array($rawWebsites)) {
+        $roleWebsites = array_map(intval(...), $rawWebsites);
+    } elseif (is_string($rawWebsites) && $rawWebsites !== '') {
+        $roleWebsites = array_map(intval(...), explode(',', $rawWebsites));
+    }
+    $rawStoreGroups = $role->getData('gws_store_groups');
+    if (is_array($rawStoreGroups)) {
+        $roleStoreGroups = array_map(intval(...), $rawStoreGroups);
+    } elseif (is_string($rawStoreGroups) && $rawStoreGroups !== '') {
+        $roleStoreGroups = array_map(intval(...), explode(',', $rawStoreGroups));
+    }
+}
+$gwsIsAll = $this->getGwsIsAll();
+?>
+<div class="entry-edit">
+    <div class="entry-edit-head">
+        <h4 class="icon-head head-edit-form fieldset-legend"><?= $this->__('Role Scopes') ?></h4>
+    </div>
+    <fieldset>
+        <span class="field-row">
+            <label for="gws_is_all"><?= $this->__('Role Scopes') ?></label>
+            <select id="gws_is_all" name="gws_is_all" class="select">
+                <option value="0"><?= $this->__('Custom') ?></option>
+                <?php if ($this->canAssignGwsAll()): ?>
+                    <option value="1"<?= $gwsIsAll ? ' selected="selected"' : '' ?>><?= $this->__('All') ?></option>
+                <?php endif; ?>
+            </select>
+        </span>
+
+        <div id="gws_container"<?= $gwsIsAll ? ' class="no-display"' : '' ?>>
+            <ul>
+            <?php foreach (Mage::app()->getWebsites() as $websiteId => $website): ?>
+                <li>
+                    <input class="gws_website" type="checkbox" name="gws_websites[]" value="<?= (int) $websiteId ?>" id="gws_website_<?= (int) $websiteId ?>"<?= in_array((int) $websiteId, $roleWebsites) ? ' checked="checked"' : '' ?>/>
+                    <label for="gws_website_<?= (int) $websiteId ?>">
+                        <?= $this->escapeHtml($website->getName()) ?>
+                    </label>
+                    <?php $groups = $website->getGroups(); ?>
+                    <?php if (is_array($groups) && count($groups)): ?>
+                        <ul id="gws_website_<?= (int) $websiteId ?>_groups" style="margin-left:1.5em">
+                        <?php foreach ($groups as $group): ?>
+                            <?php $groupId = (int) $group->getId(); ?>
+                            <li>
+                                <input class="gws_store_group validate-one-gws-store" type="checkbox" name="gws_store_groups[]" value="<?= $groupId ?>" id="gws_store_group_<?= $groupId ?>"<?= in_array($groupId, $roleStoreGroups) ? ' checked="checked"' : '' ?>/>
+                                <label for="gws_store_group_<?= $groupId ?>">
+                                    <?= $this->escapeHtml($group->getName()) ?>
+                                </label>
+                            </li>
+                        <?php endforeach; ?>
+                        </ul>
+                    <?php endif; ?>
+                </li>
+            <?php endforeach; ?>
+            </ul>
+            <span id="gws_validation_container"></span>
+        </div>
+        <script>
+            //<![CDATA[
+            (function () {
+                const isAllSelect = document.getElementById('gws_is_all');
+                const container = document.getElementById('gws_container');
+                const validationContainer = document.getElementById('gws_validation_container');
+                const websiteInputs = Array.from(container.querySelectorAll('input.gws_website'));
+                const storeInputs = Array.from(container.querySelectorAll('input.gws_store_group'));
+                const storeWebsites = new WeakMap();
+                const disallowedStores = <?= $this->getDisallowedStoreGroupsJson() ?>;
+                let validationResult = null;
+                let isClick = true;
+
+                storeInputs.forEach(function (input) {
+                    input.adviceContainer = validationContainer;
+                });
+
+                websiteInputs.forEach(function (websiteInput) {
+                    websiteInput.adviceContainer = validationContainer;
+                    const groups = document.getElementById(websiteInput.id + '_groups');
+                    if (groups) {
+                        groups.querySelectorAll('input.gws_store_group').forEach(function (storeInput) {
+                            storeWebsites.set(storeInput, websiteInput);
+                        });
+                    }
+                    websiteInput.addEventListener('click', isWebsiteChecked);
+                });
+
+                storeInputs.forEach(function (storeInput) {
+                    storeInput.addEventListener('click', forceRevalidate);
+                });
+
+                isAllSelect.addEventListener('change', function () {
+                    container.classList.toggle('no-display', isAllSelect.value === '1');
+                });
+
+                function disableStores(isDisabled) {
+                    storeInputs.forEach(function (storeCheckbox) {
+                        if (disallowedStores[storeCheckbox.value]) {
+                            storeCheckbox.disabled = true;
+                            storeCheckbox.checked = false;
+                        } else {
+                            storeCheckbox.disabled = isDisabled;
+                            if (isDisabled) {
+                                const websiteInput = storeWebsites.get(storeCheckbox);
+                                storeCheckbox.checked = websiteInput ? websiteInput.checked : false;
+                            } else if (isClick) {
+                                storeCheckbox.checked = false;
+                            }
+                        }
+                    });
+                }
+
+                function isWebsiteChecked() {
+                    forceRevalidate();
+                    // disable checkboxes of all stores if any of a website is checked
+                    const anyChecked = websiteInputs.some(function (websiteInput) {
+                        return websiteInput.checked;
+                    });
+                    disableStores(anyChecked);
+                    return anyChecked;
+                }
+
+                function forceRevalidate() {
+                    validationResult = null;
+                }
+
+                Validation.add('validate-one-gws-store', '<?= $this->jsQuoteEscape($this->__('Please select one of the options.')) ?>', function (v, elm) {
+                    if (isAllSelect.value === '1') {
+                        return true; // not touching validationResult intentionally
+                    }
+                    // prevent cycling validation for all checkboxes
+                    if (validationResult !== null) {
+                        return validationResult;
+                    }
+                    validationResult = storeInputs.some(function (storeInput) {
+                        return storeInput.checked;
+                    });
+                    return validationResult;
+                });
+
+                isClick = false;
+                isWebsiteChecked();
+                isClick = true;
+            })();
+            //]]>
+        </script>
+    </fieldset>
+</div>
