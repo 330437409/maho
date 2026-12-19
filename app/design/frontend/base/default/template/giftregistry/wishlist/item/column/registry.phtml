@@ -1,0 +1,22 @@
+<?php
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_GiftRegistry
+ */
+/** @var Enterprise_GiftRegistry_Block_Wishlist_Item_Column_Registry $this */
+?>
+<?php if ($this->checkProductType($this->getItem()->getProduct())): ?>
+    <div class="split-button giftregistry-add light">
+        <strong class="split-button-title"><?php echo $this->__('Add to Gift Registry'); ?></strong>
+        <a href="#" class="change"><?php echo $this->__('Add To:') ?></a>
+        <div class="list-container">
+            <ul>
+                <?php foreach ($this->getGiftRegistryList() as $_entity): ?>
+                    <li><a href="#" onclick="return addProductToGiftregistry(<?php echo (int) $this->getItem()->getId() ?>, <?php echo (int) $_entity->getValue() ?>);"><span title="<?php echo $this->escapeHtml((string) $_entity->getTitle()) ?>"><?php echo $this->escapeHtml($this->helper('core/string')->truncate((string) $_entity->getTitle(), 40)); ?></span></a></li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+    </div>
+<?php endif; ?>

@@ -1,0 +1,158 @@
+<?php
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_GiftRegistry
+ */
+/** @var Enterprise_GiftRegistry_Block_Customer_Checkout $this */
+?>
+<?php if ($this->getEnabled() && $this->getItem()): ?>
+<script>
+(function () {
+    const giftRegistry = {
+        shippingAddressSelect: document.getElementById('shipping-address-select'),
+        shippingAddressForm: document.getElementById('shipping-new-address-form'),
+        billingAddressForm: document.getElementById('billing-new-address-form'),
+        itemId: <?php echo Mage::helper('core')->jsonEncode((string) $this->getItem()) ?>,
+        addressIdPrefix: <?php echo Mage::helper('core')->jsonEncode($this->getAddressIdPrefix()) ?>,
+
+        addElements() {
+            if (this.billingAddressForm && this.billingAddressForm.parentNode) {
+                const radioItem = document.createElement('li');
+                radioItem.className = 'control';
+                const radioBox = document.createElement('div');
+                radioBox.className = 'input-box';
+                const radio = document.createElement('input');
+                radio.type = 'radio';
+                radio.name = 'billing[use_for_shipping]';
+                radio.id = 'billing:use_gift_registry_address';
+                radio.value = '2';
+                radio.className = 'radio';
+                radio.addEventListener('click', () => {
+                    const sameAsBilling = document.getElementById('shipping:same_as_billing');
+                    if (sameAsBilling) {
+                        sameAsBilling.checked = false;
+                    }
+                    this.setGiftRegistryAddress(true);
+                });
+                radioBox.appendChild(radio);
+                const label = document.createElement('label');
+                label.htmlFor = 'billing:use_gift_registry_address';
+                label.textContent = <?php echo Mage::helper('core')->jsonEncode($this->__("Ship to recipient's address")) ?>;
+                radioItem.appendChild(radioBox);
+                radioItem.appendChild(label);
+                this.billingAddressForm.parentNode.appendChild(radioItem);
+            }
+
+            if (this.shippingAddressForm && this.shippingAddressForm.parentNode) {
+                const checkboxItem = document.createElement('li');
+                checkboxItem.className = 'form-alt';
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.id = 'use_gr_address';
+                checkbox.name = 'shipping_address_id';
+                checkbox.value = this.addressIdPrefix + this.itemId;
+                checkbox.className = 'checkbox';
+                checkbox.addEventListener('change', () => this.checkAddress());
+                const label = document.createElement('label');
+                label.htmlFor = 'use_gr_address';
+                label.textContent = <?php echo Mage::helper('core')->jsonEncode($this->__('Use gift registry shipping address')) ?>;
+                checkboxItem.appendChild(checkbox);
+                checkboxItem.appendChild(label);
+                this.shippingAddressForm.parentNode.insertBefore(checkboxItem, this.shippingAddressForm);
+            }
+
+            document.querySelectorAll('input[name="billing[use_for_shipping]"]').forEach((radio) => {
+                if (radio.id === 'billing:use_gift_registry_address') {
+                    return;
+                }
+                radio.addEventListener('change', () => {
+                    if (radio.checked) {
+                        this.setGiftRegistryAddress(false);
+                    }
+                });
+            });
+        },
+
+        setGiftRegistryAddress(checked) {
+            const checkbox = document.getElementById('use_gr_address');
+            if (!checkbox) {
+                return;
+            }
+            checkbox.checked = checked;
+            this.checkAddress();
+        },
+
+        getRadioButton() {
+            const selected = document.querySelector('input[name="billing[use_for_shipping]"]:checked');
+            return selected ? selected.value : '';
+        },
+
+        checkAddress() {
+            const checkbox = document.getElementById('use_gr_address');
+            if (!checkbox) {
+                return;
+            }
+            const checked = checkbox.checked;
+            if (this.shippingAddressSelect) {
+                this.shippingAddressSelect.disabled = checked;
+            }
+            if (this.shippingAddressForm) {
+                if (checked) {
+                    this.shippingAddressForm.style.display = 'none';
+                } else if (!this.shippingAddressSelect) {
+                    this.shippingAddressForm.style.display = '';
+                }
+            }
+            if (checked) {
+                const sameAsBilling = document.getElementById('shipping:same_as_billing');
+                if (sameAsBilling) {
+                    sameAsBilling.checked = false;
+                }
+            }
+        }
+    };
+
+    giftRegistry.addElements();
+
+    if (typeof billing !== 'undefined' && billing) {
+        const originalBillingOnSave = billing.onSave;
+        billing.onSave = function (transport) {
+            if (giftRegistry.getRadioButton() === '2'
+                && transport && transport.responseJson && !transport.responseJson.error
+            ) {
+                transport.responseJson.goto_section = 'shipping_method';
+                transport.responseText = JSON.stringify(transport.responseJson);
+            }
+            return originalBillingOnSave.call(billing, transport);
+        };
+        billing.onComplete = function (transport) {
+            billing.resetLoadWaiting(transport);
+            if (giftRegistry.getRadioButton() !== '2'
+                || (transport && transport.responseJson && transport.responseJson.error)
+            ) {
+                return;
+            }
+            const checkbox = document.getElementById('use_gr_address');
+            if (checkbox) {
+                checkbox.checked = true;
+            }
+            giftRegistry.checkAddress();
+            const opcShipping = document.getElementById('opc-shipping');
+            if (opcShipping) {
+                opcShipping.classList.add('allow');
+            }
+            if (typeof shipping !== 'undefined' && shipping) {
+                shipping.save();
+            }
+        };
+    }
+
+    const selectedRadio = document.querySelector('input[name="billing[use_for_shipping]"]:checked');
+    if (selectedRadio && selectedRadio.value === '2') {
+        giftRegistry.setGiftRegistryAddress(true);
+    }
+})();
+</script>
+<?php endif; ?>

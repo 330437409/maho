@@ -1,0 +1,50 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<config>
+    <acl>
+        <resources>
+            <admin>
+                <children>
+                    <system>
+                        <children>
+                            <config>
+                                <children>
+                                    <enterprise_giftregistry translate="title" module="enterprise_giftregistry">
+                                        <title>Gift Registry Section</title>
+                                    </enterprise_giftregistry>
+                                </children>
+                            </config>
+                        </children>
+                    </system>
+                    <customer>
+                        <children>
+                            <enterprise_giftregistry translate="title" module="enterprise_giftregistry">
+                                <title>Gift Registry</title>
+                                <sort_order>30</sort_order>
+                            </enterprise_giftregistry>
+                        </children>
+                    </customer>
+                </children>
+            </admin>
+        </resources>
+    </acl>
+    <menu>
+        <customer>
+            <children>
+                <enterprise_giftregistry translate="title" module="enterprise_giftregistry">
+                    <title>Gift Registry</title>
+                    <action>adminhtml/giftregistry</action>
+                    <depends>
+                        <module>Enterprise_GiftRegistry</module>
+                        <config>enterprise_giftregistry/general/enabled</config>
+                    </depends>
+                    <sort_order>30</sort_order>
+                </enterprise_giftregistry>
+            </children>
+         </customer>
+    </menu>
+</config>

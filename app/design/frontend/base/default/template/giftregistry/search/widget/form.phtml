@@ -1,0 +1,127 @@
+<?php
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_GiftRegistry
+ */
+/** @var Enterprise_GiftRegistry_Block_Search_Widget_Form $this */
+?>
+<?php if ($this->getEnabled() && $this->getTypesCollection()->getSize()): ?>
+<div class="widget">
+<div class="block block-gr-search" id="gr-quick-search-widget">
+    <div class="block-title">
+        <strong><span><?php echo Mage::helper('enterprise_giftregistry')->__('Gift Registry Search') ?></span></strong>
+    </div>
+    <div class="block-content">
+        <?php if ($this->useSearchFormSelect()): ?>
+        <ul class="form-alt">
+            <li>
+                <label for="search_by" class="required"><strong><?php echo Mage::helper('enterprise_giftregistry')->__('Search By'); ?></strong> <em>*</em></label>
+                <div class="input-box">
+                    <?php echo $this->getSearchFormSelect() ?>
+                </div>
+            </li>
+        </ul>
+        <?php endif; ?>
+
+<?php if ($this->useNameForm()): ?>
+    <form id="gr-quick-search-widget-name-form" action="<?php echo $this->escapeUrl($this->getActionUrl()) ?>" method="post" class="search-form" <?php if ($this->useSearchFormSelect()): ?>style="display:none;"<?php endif; ?>>
+        <ul class="form-alt">
+            <li>
+                <?php echo $this->getBlockHtml('formkey') ?>
+                <label for="quick_search_firstname" class="required"><?php echo Mage::helper('enterprise_giftregistry')->__('First Name') ?> <em>*</em></label>
+                <div class="input-box">
+                    <input type="text" class="input-text required-entry validate-name-length" id="quick_search_firstname" name="params[firstname]" />
+                </div>
+            </li>
+            <li>
+                <label for="quick_search_lastname" class="required"><?php echo Mage::helper('enterprise_giftregistry')->__('Last Name') ?> <em>*</em></label>
+                <div class="input-box">
+                    <input type="text" class="input-text required-entry validate-name-length" id="quick_search_lastname" name="params[lastname]" />
+                </div>
+            </li>
+            <li>
+                <label class="required"><?php echo Mage::helper('enterprise_giftregistry')->__('Type') ?></label>
+                <div class="input-box"><?php echo $this->getTypeSelectHtml() ?></div>
+            </li>
+        </ul>
+        <div class="actions">
+            <input type="hidden" name="params[search]" value="type" />
+            <p class="note"><em>*</em> <?php echo Mage::helper('enterprise_giftregistry')->__('Enter at least two letters') ?></p>
+            <button type="submit" title="<?php echo Mage::helper('core')->quoteEscape(Mage::helper('enterprise_giftregistry')->__('Go')) ?>" class="button"><span><span><?php echo Mage::helper('enterprise_giftregistry')->__('Search') ?></span></span></button>
+        </div>
+    </form>
+<?php endif; ?>
+
+<?php if ($this->useEmailForm()): ?>
+    <form id="gr-quick-search-widget-email-form" action="<?php echo $this->escapeUrl($this->getActionUrl()) ?>" method="post" class="search-form" <?php if ($this->useSearchFormSelect()): ?>style="display:none;"<?php endif; ?>>
+        <ul class="form-alt">
+            <li>
+                <?php echo $this->getBlockHtml('formkey') ?>
+                <label for="quick_search_email" class="required"><?php echo Mage::helper('enterprise_giftregistry')->__('Recipient Email') ?> <em>*</em></label>
+                <div class="input-box">
+                    <input type="email" autocapitalize="off" autocorrect="off" spellcheck="false" class="input-text required-entry validate-email" id="quick_search_email" name="params[email]" />
+                </div>
+            </li>
+        </ul>
+        <div class="actions">
+            <input type="hidden" name="params[search]" value="email" />
+            <button type="submit" title="<?php echo Mage::helper('core')->quoteEscape(Mage::helper('enterprise_giftregistry')->__('Go')) ?>" class="button"><span><span><?php echo Mage::helper('enterprise_giftregistry')->__('Search') ?></span></span></button>
+        </div>
+    </form>
+<?php endif; ?>
+
+<?php if ($this->useIdForm()): ?>
+    <form id="gr-quick-search-widget-id-form" action="<?php echo $this->escapeUrl($this->getActionUrl()) ?>" method="post" class="search-form" <?php if ($this->useSearchFormSelect()): ?>style="display:none;"<?php endif; ?>>
+        <ul class="form-alt">
+            <li>
+                <?php echo $this->getBlockHtml('formkey') ?>
+                <label for="quick_search_id" class="required"><?php echo Mage::helper('enterprise_giftregistry')->__('Gift Registry ID') ?> <em>*</em></label>
+                <div class="input-box">
+                    <input type="text" class="input-text required-entry" id="quick_search_id" name="params[id]" />
+                </div>
+            </li>
+        </ul>
+        <div class="actions">
+            <input type="hidden" name="params[search]" value="id" />
+            <button type="submit" title="<?php echo Mage::helper('core')->quoteEscape(Mage::helper('enterprise_giftregistry')->__('Go')) ?>" class="button"><span><span><?php echo Mage::helper('enterprise_giftregistry')->__('Search') ?></span></span></button>
+        </div>
+    </form>
+<?php endif; ?>
+    </div>
+</div>
+</div>
+<script>
+(function () {
+    const searchSelect = document.getElementById('search_by');
+    if (searchSelect) {
+        const showForm = function () {
+            document.querySelectorAll('#gr-quick-search-widget .search-form').forEach(function (form) {
+                form.style.display = 'none';
+            });
+            const target = document.getElementById('gr-quick-search-widget-' + searchSelect.value + '-form');
+            if (target) {
+                target.style.display = '';
+            }
+        };
+        searchSelect.addEventListener('change', showForm);
+    }
+
+    ['gr-quick-search-widget-name-form', 'gr-quick-search-widget-email-form', 'gr-quick-search-widget-id-form'].forEach(function (formId) {
+        const form = document.getElementById(formId);
+        if (form) {
+            new Validation(form);
+        }
+    });
+
+    Validation.add(
+        'validate-name-length',
+        <?php echo Mage::helper('core')->jsonEncode($this->__('Please enter at least 2 letters.')) ?>,
+        function (value) {
+            return value.length >= 2;
+        }
+    );
+})();
+</script>
+<?php endif; ?>

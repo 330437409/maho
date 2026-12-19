@@ -1,0 +1,143 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<config>
+    <modules>
+        <Enterprise_GiftRegistry>
+            <version>1.11.0.0.2</version>
+        </Enterprise_GiftRegistry>
+    </modules>
+    <global>
+        <models>
+            <enterprise_giftregistry>
+                <class>Enterprise_GiftRegistry_Model</class>
+                <resourceModel>enterprise_giftregistry_resource</resourceModel>
+            </enterprise_giftregistry>
+            <enterprise_giftregistry_resource>
+                <class>Enterprise_GiftRegistry_Model_Resource</class>
+                <entities>
+                    <type><table>enterprise_giftregistry_type</table></type>
+                    <info><table>enterprise_giftregistry_info</table></info>
+                    <label><table>enterprise_giftregistry_label</table></label>
+                    <entity><table>enterprise_giftregistry_entity</table></entity>
+                    <item><table>enterprise_giftregistry_item</table></item>
+                    <item_option><table>enterprise_giftregistry_item_option</table></item_option>
+                    <person><table>enterprise_giftregistry_person</table></person>
+                    <data><table>enterprise_giftregistry_data</table></data>
+                </entities>
+            </enterprise_giftregistry_resource>
+        </models>
+        <helpers>
+            <enterprise_giftregistry>
+                <class>Enterprise_GiftRegistry_Helper</class>
+            </enterprise_giftregistry>
+        </helpers>
+        <blocks>
+            <enterprise_giftregistry>
+                <class>Enterprise_GiftRegistry_Block</class>
+            </enterprise_giftregistry>
+        </blocks>
+        <resources>
+            <enterprise_giftregistry_setup>
+                <setup>
+                    <module>Enterprise_GiftRegistry</module>
+                    <class>Enterprise_GiftRegistry_Model_Resource_Setup</class>
+                </setup>
+            </enterprise_giftregistry_setup>
+        </resources>
+        <template>
+            <email>
+                <enterprise_giftregistry_owner_email_template translate="label" module="enterprise_giftregistry">
+                    <label>Gift Registry Owner Notification</label>
+                    <file>enterprise/giftregistry_owner.html</file>
+                    <type>html</type>
+                </enterprise_giftregistry_owner_email_template>
+                <enterprise_giftregistry_sharing_email_template translate="label" module="enterprise_giftregistry">
+                    <label>Gift Registry Sharing</label>
+                    <file>enterprise/giftregistry_sharing.html</file>
+                    <type>html</type>
+                </enterprise_giftregistry_sharing_email_template>
+                <enterprise_giftregistry_update_email_template translate="label" module="enterprise_giftregistry">
+                    <label>Gift Registry Update</label>
+                    <file>enterprise/giftregistry_update.html</file>
+                    <type>html</type>
+                </enterprise_giftregistry_update_email_template>
+            </email>
+            <email_layout_handles>
+                <enterprise_giftregistry_email_entity_items/>
+            </email_layout_handles>
+        </template>
+        <fieldsets>
+            <customer_address>
+                <giftregistry_item_id>
+                    <to_quote_address>*</to_quote_address>
+                </giftregistry_item_id>
+            </customer_address>
+            <sales_convert_quote_address>
+                <giftregistry_item_id>
+                    <to_order_address>*</to_order_address>
+                </giftregistry_item_id>
+            </sales_convert_quote_address>
+        </fieldsets>
+    </global>
+    <adminhtml>
+        <layout>
+            <updates>
+                <enterprise_giftregistry module="Enterprise_GiftRegistry">
+                    <file>enterprise/giftregistry.xml</file>
+                </enterprise_giftregistry>
+            </updates>
+        </layout>
+        <translate>
+            <modules>
+                <Enterprise_GiftRegistry>
+                    <files>
+                        <default>Enterprise_GiftRegistry.csv</default>
+                    </files>
+                </Enterprise_GiftRegistry>
+            </modules>
+        </translate>
+    </adminhtml>
+    <frontend>
+        <layout>
+            <updates>
+                <enterprise_giftregistry module="Enterprise_GiftRegistry">
+                    <file>giftregistry.xml</file>
+                </enterprise_giftregistry>
+            </updates>
+        </layout>
+        <translate>
+            <modules>
+                <Enterprise_GiftRegistry>
+                    <files>
+                        <default>Enterprise_GiftRegistry.csv</default>
+                    </files>
+                </Enterprise_GiftRegistry>
+            </modules>
+        </translate>
+    </frontend>
+    <default>
+        <enterprise_giftregistry>
+            <general>
+                <enabled>1</enabled>
+                <max_registrant>5</max_registrant>
+            </general>
+            <owner_email>
+                <identity>general</identity>
+                <template>enterprise_giftregistry_owner_email_template</template>
+            </owner_email>
+            <sharing_email>
+                <identity>general</identity>
+                <template>enterprise_giftregistry_sharing_email_template</template>
+                <send_limit>3</send_limit>
+            </sharing_email>
+            <update_email>
+                <identity>general</identity>
+                <template>enterprise_giftregistry_update_email_template</template>
+            </update_email>
+        </enterprise_giftregistry>
+    </default>
+</config>

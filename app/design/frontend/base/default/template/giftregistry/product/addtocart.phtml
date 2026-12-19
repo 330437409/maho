@@ -1,0 +1,39 @@
+<?php
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_GiftRegistry
+ */
+/** @var Mage_Catalog_Block_Product_View $this */
+?>
+<?php $_product = $this->getProduct() ?>
+<?php if ($_product->isSaleable()): ?>
+    <div class="add-to-cart">
+        <?php if (!$_product->isGrouped()): ?>
+        <label for="qty"><?php echo $this->__('Qty:') ?></label>
+        <input type="number" pattern="\d*" name="qty" id="qty" maxlength="12" value="<?php echo $this->getMinimalQty($_product) ?>" title="<?php echo Mage::helper('core')->quoteEscape($this->__('Qty')) ?>" class="input-text qty" />
+        <?php endif ?>
+        <button type="button" title="<?php echo Mage::helper('core')->quoteEscape($this->__('Add to Gift Registry')) ?>" class="button btn-cart btn-gr" onclick="submitGiftRegistryProductForm(this)"><span><span><?php echo $this->__('Add to Gift Registry') ?></span></span></button>
+    </div>
+<?php endif ?>
+<script>
+(function () {
+    const form = document.getElementById('product_addtocart_form');
+    if (!form) {
+        return;
+    }
+    form.action = <?php echo Mage::helper('core')->jsonEncode($this->getAddToGiftregistryUrl()) ?>;
+
+    window.submitGiftRegistryProductForm = function (button) {
+        if (typeof productAddToCartForm !== 'undefined' && productAddToCartForm.validator && !productAddToCartForm.validator.validate()) {
+            return false;
+        }
+        if (button) {
+            button.disabled = true;
+        }
+        form.submit();
+        return false;
+    };
+})();
+</script>

@@ -1,0 +1,34 @@
+<?php
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_GiftRegistry
+ */
+/** @var Enterprise_GiftRegistry_Block_Search_Advanced $this */
+?>
+<?php foreach ($this->getAttributes() as $code => $attribute): ?>
+    <div class="field">
+        <label for="<?php echo $this->escapeHtml($this->getFieldIdPrefix() . $code) ?>"><?php echo $this->escapeHtml((string) $attribute['label']) ?></label>
+        <div class="input-box">
+            <?php echo $this->renderField((string) $code) ?>
+        </div>
+    </div>
+<?php endforeach; ?>
+
+<script>
+(function () {
+    const fieldset = document.getElementById('gr-type-specific-fieldset');
+    if (fieldset) {
+        fieldset.style.display = <?php echo $this->getAttributes() ? "''" : "'none'" ?>;
+    }
+    <?php if ($this->getRegionJsVisible()): ?>
+    new RegionUpdater(
+        <?php echo Mage::helper('core')->jsonEncode($this->getFieldIdPrefix() . $this->getElementCountry()) ?>,
+        <?php echo Mage::helper('core')->jsonEncode($this->getFieldIdPrefix() . $this->getElementRegionText()) ?>,
+        <?php echo Mage::helper('core')->jsonEncode($this->getFieldIdPrefix() . $this->getElementRegion()) ?>,
+        <?php echo Mage::helper('directory')->getRegionJsonByStore() ?>
+    );
+    <?php endif; ?>
+})();
+</script>

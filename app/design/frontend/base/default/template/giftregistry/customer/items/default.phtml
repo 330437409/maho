@@ -1,0 +1,60 @@
+<?php
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_GiftRegistry
+ */
+/** @var Mage_Checkout_Block_Cart_Item_Renderer $this */
+?>
+<?php $_item = $this->getItem() ?>
+<tr>
+    <td class="gift-image"><?php if ($this->hasProductUrl()): ?><a href="<?php echo $this->getProductUrl() ?>" class="product-image" title="<?php echo $this->escapeHtml($this->getProductName()) ?>"><?php endif; ?><img src="<?php echo $this->getProductThumbnail()->resize(75); ?>" alt="<?php echo $this->escapeHtml($this->getProductName()) ?>" /><?php if ($this->hasProductUrl()): ?></a><?php endif; ?></td>
+    <td class="gift-info">
+        <h2 class="product-name">
+        <?php if ($this->hasProductUrl()): ?>
+            <a href="<?php echo $this->getProductUrl() ?>"><?php echo $this->escapeHtml($this->getProductName()) ?></a>
+        <?php else: ?>
+            <?php echo $this->escapeHtml($this->getProductName()) ?>
+        <?php endif; ?>
+        </h2>
+        <?php if ($_options = $this->getOptionList()): ?>
+        <dl class="item-options">
+            <?php foreach ($_options as $_option): ?>
+            <?php $_formatedOptionValue = $this->getFormatedOptionValue($_option) ?>
+            <dt><?php echo $this->escapeHtml($_option['label']) ?></dt>
+            <dd<?php if (isset($_formatedOptionValue['full_view'])): ?> class="truncated"<?php endif; ?>><?php echo $_formatedOptionValue['value'] ?>
+                <?php if (isset($_formatedOptionValue['full_view'])): ?>
+                <div class="truncated_full_value">
+                    <dl class="item-options">
+                        <dt><?php echo $this->escapeHtml($_option['label']) ?></dt>
+                        <dd><?php echo $this->escapeHtml($_formatedOptionValue['full_view']) ?></dd>
+                    </dl>
+                </div>
+                <?php endif; ?>
+            </dd>
+            <?php endforeach; ?>
+        </dl>
+        <?php endif; ?>
+        <?php if ($messages = $this->getMessages()): ?>
+        <?php foreach ($messages as $message): ?>
+            <p class="item-msg <?php echo $this->escapeHtml((string) ($message['type'] ?? '')) ?>">* <?php echo $this->escapeHtml((string) ($message['text'] ?? '')) ?></p>
+        <?php endforeach; ?>
+        <?php endif; ?>
+    </td>
+    <td class="a-left left-note">
+        <textarea class="gift-note" name="items[<?php echo (int) $_item->getId() ?>][note]" rows="3" cols="5" style="height:10em;"><?php echo $this->escapeHtml((string) $_item->getNote()) ?></textarea>
+    </td>
+    <td class="a-left add-date">
+        <span class="nobr"><?php echo $this->formatDate($_item->getAddedAt(), Mage_Core_Model_Locale::FORMAT_TYPE_MEDIUM) ?></span>
+    </td>
+    <td class="a-center">
+        <input type="number" class="input-text qty gift-qty" pattern="\d*" name="items[<?php echo (int) $_item->getId() ?>][qty]" value="<?php echo $_item->getQty() * 1 ?>" />
+    </td>
+    <td class="a-center gift-secondary">
+        <?php echo $_item->getQtyFulfilled() * 1 ?>
+    </td>
+    <td class="a-center">
+        <input type="checkbox" name="items[<?php echo (int) $_item->getItemId() ?>][delete]" value="1" />
+    </td>
+</tr>

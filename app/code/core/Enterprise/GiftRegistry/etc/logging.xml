@@ -1,0 +1,62 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<logging>
+    <actions>
+        <share translate="label" module="enterprise_giftregistry">
+            <label>Share</label>
+        </share>
+    </actions>
+
+    <enterprise_giftregistry_type translate="label">
+        <label>Gift Registry Type</label>
+        <expected_models>
+            <enterprise_giftregistry__type/>
+        </expected_models>
+        <actions>
+
+            <adminhtml_giftregistry_edit>
+                <action>edit</action>
+            </adminhtml_giftregistry_edit>
+
+            <adminhtml_giftregistry_save>
+                <action>save</action>
+                <post_dispatch>enterprise_giftregistry/type::postDispatchTypeSave</post_dispatch>
+            </adminhtml_giftregistry_save>
+
+            <adminhtml_giftregistry_delete>
+                <action>delete</action>
+            </adminhtml_giftregistry_delete>
+        </actions>
+    </enterprise_giftregistry_type>
+
+    <enterprise_giftregistry_entity>
+        <label>Gift Registry Entity</label>
+        <expected_models>
+            <enterprise_giftregistry__entity/>
+            <enterprise_giftregistry__item/>
+        </expected_models>
+        <actions>
+
+            <adminhtml_giftregistry_customer_add>
+                <action>new</action>
+            </adminhtml_giftregistry_customer_add>
+
+            <adminhtml_giftregistry_customer_edit>
+                <action>edit</action>
+            </adminhtml_giftregistry_customer_edit>
+
+            <adminhtml_giftregistry_customer_share>
+                <action>share</action>
+                <post_dispatch>enterprise_giftregistry/entity::postDispatchShare</post_dispatch>
+            </adminhtml_giftregistry_customer_share>
+
+            <adminhtml_giftregistry_customer_delete>
+                <action>delete</action>
+            </adminhtml_giftregistry_customer_delete>
+        </actions>
+    </enterprise_giftregistry_entity>
+</logging>

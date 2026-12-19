@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<layout>
+    <adminhtml_giftregistry_index>
+        <reference name="content">
+            <block type="enterprise_giftregistry/adminhtml_giftregistry" name="enterprise_giftregistry"/>
+        </reference>
+    </adminhtml_giftregistry_index>
+
+    <adminhtml_giftregistry_edit>
+        <reference name="left">
+            <block type="adminhtml/store_switcher" name="store_switcher" before="-"></block>
+        </reference>
+    </adminhtml_giftregistry_edit>
+
+   <adminhtml_customer_edit>
+        <reference name="customer_edit_tabs">
+            <action method="addTab">
+                <name>giftregistry</name>
+                <block>enterprise_giftregistry/adminhtml_customer_edit_tab_giftregistry</block>
+            </action>
+        </reference>
+    </adminhtml_customer_edit>
+
+   <adminhtml_giftregistry_customer_edit>
+        <reference name="content">
+            <block type="enterprise_giftregistry/adminhtml_customer_edit" name="giftregistry_customer_edit"></block>
+        </reference>
+   </adminhtml_giftregistry_customer_edit>
+
+   <adminhtml_giftregistry_customer_grid>
+        <block type="core/text_list" name="root" output="toHtml">
+            <block type="enterprise_giftregistry/adminhtml_customer_grid" name="adminhtml.giftregistry.customer.grid"/>
+        </block>
+    </adminhtml_giftregistry_customer_grid>
+
+</layout>

@@ -1,0 +1,14 @@
+<?php
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_GiftRegistry
+ */
+/** @var Enterprise_GiftRegistry_Block_Cart_Product_Mark $this */
+?>
+<?php if ($this->getEnabled()): ?>
+<p class="gift-registry-name">
+    <a href="<?php echo $this->escapeUrl($this->getGiftregistryUrl()) ?>" title="<?php echo $this->escapeHtml($this->getGiftregistryTitle()) ?>"><?php echo $this->escapeHtml($this->helper('core/string')->truncate((string) $this->getGiftregistryTitle(), 50)) ?></a>
+</p>
+<?php endif ?>

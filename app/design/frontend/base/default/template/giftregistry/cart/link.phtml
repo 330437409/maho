@@ -1,0 +1,27 @@
+<?php
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_GiftRegistry
+ */
+/** @var Enterprise_GiftRegistry_Block_Cart_Link $this */
+?>
+<?php $entityValues = $this->getEntityValues() ?>
+<?php if ($this->getEnabled() && count($entityValues)): ?>
+<form action="<?php echo $this->escapeUrl($this->getAddUrl()) ?>" method="post" id="form-validate">
+    <div class="btn-gift-registry">
+        <div class="input-box">
+            <select id="giftregistry_entity" name="entity" title="<?php echo Mage::helper('core')->quoteEscape($this->__('Gift Registry')) ?>" class="required-entry">
+                <?php foreach ($entityValues as $_entity): ?>
+                    <option value="<?php echo $this->escapeHtml((string) $_entity->getValue()) ?>" title="<?php echo $this->escapeHtml((string) $_entity->getTitle()) ?>"><?php echo $this->escapeHtml($this->helper('core/string')->truncate((string) $_entity->getTitle(), 40)) ?></option>
+                <?php endforeach ?>
+            </select>
+        </div>
+        <button type="submit" class="button"><span><span><?php echo Mage::helper('enterprise_giftregistry')->__('Add All To Gift Registry') ?></span></span></button>
+    </div>
+</form>
+<script>
+new Validation(document.getElementById('form-validate'));
+</script>
+<?php endif ?>

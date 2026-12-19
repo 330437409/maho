@@ -1,0 +1,99 @@
+<?php
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_GiftRegistry
+ */
+/** @var Enterprise_GiftRegistry_Block_Customer_Edit $this */
+?>
+<div class="page-title">
+    <h1><?php echo $this->getFormHeader() ?></h1>
+</div>
+<?php echo $this->getMessagesBlock()->toHtml() ?>
+<form action="<?php echo $this->escapeUrl($this->getEditPostActionUrl()) ?>" method="post" id="form-validate">
+    <div class="fieldset gift-registry-edit">
+        <p class="required"><?php echo $this->__('* Required Fields') ?></p>
+        <?php echo $this->getBlockHtml('formkey') ?>
+        <?php echo $this->getChildHtml() ?>
+        <div class="buttons-set form-buttons">
+            <p class="back-link"><a href="<?php echo $this->escapeUrl($this->getBackUrl()) ?>"><small>&laquo; </small><?php echo $this->__('Back') ?></a></p>
+            <button type="submit" class="button" id="submit.save" title="<?php echo Mage::helper('core')->quoteEscape($this->__('Save')) ?>"><span><span><?php echo $this->__('Save') ?></span></span></button>
+        </div>
+    </div>
+</form>
+<script>
+(function () {
+    window.setFieldByName = function (name, value) {
+        let elements = Array.from(document.getElementsByName(name));
+        if (!elements.length) {
+            const match = name.match(/^(.*)\[(\d+)\]$/);
+            if (match) {
+                const candidates = document.getElementsByName(match[1] + '[]');
+                const index = parseInt(match[2], 10);
+                if (candidates[index]) {
+                    elements = [candidates[index]];
+                }
+            }
+        }
+        elements.forEach(function (element) {
+            if (element.type === 'checkbox' || element.type === 'radio') {
+                element.checked = value === true || value === 1 || value === '1' || value === 'on';
+                element.dispatchEvent(new Event('change', {bubbles: true}));
+            } else {
+                element.value = value;
+                if (element.tagName === 'SELECT') {
+                    element.dispatchEvent(new Event('change', {bubbles: true}));
+                }
+            }
+        });
+    };
+
+    window.setFieldById = function (id, value) {
+        const element = document.getElementById(id);
+        if (!element) {
+            return;
+        }
+        if (element.type === 'checkbox' || element.type === 'radio') {
+            element.checked = value === true || value === 1 || value === '1' || value === 'on';
+            element.dispatchEvent(new Event('change', {bubbles: true}));
+        } else {
+            element.value = value;
+            if (element.tagName === 'SELECT') {
+                element.dispatchEvent(new Event('change', {bubbles: true}));
+            }
+        }
+    };
+
+    document.addEventListener('DOMContentLoaded', function () {
+        new Validation(document.getElementById('form-validate'));
+
+        <?php $formDataPost = $this->getFormDataPost(); ?>
+        <?php if (is_array($formDataPost)): ?>
+            <?php foreach ($formDataPost as $name => $value): ?>
+                <?php if (!is_array($value)): ?>
+        setFieldByName(<?php echo Mage::helper('core')->jsonEncode((string) $name) ?>, <?php echo Mage::helper('core')->jsonEncode($value) ?>);
+                <?php else: ?>
+                    <?php foreach ($value as $name2 => $value2): ?>
+                        <?php if (!is_array($value2)): ?>
+        setFieldByName(<?php echo Mage::helper('core')->jsonEncode($name . '[' . $name2 . ']') ?>, <?php echo Mage::helper('core')->jsonEncode($value2) ?>);
+                        <?php else: ?>
+                            <?php foreach ($value2 as $name3 => $value3): ?>
+                                <?php if (!is_array($value3)): ?>
+        setFieldByName(<?php echo Mage::helper('core')->jsonEncode($name . '[' . $name2 . '][' . $name3 . ']') ?>, <?php echo Mage::helper('core')->jsonEncode($value3) ?>);
+                                <?php else: ?>
+                                    <?php foreach ($value3 as $name4 => $value4): ?>
+                                        <?php if (!is_array($value4)): ?>
+        setFieldByName(<?php echo Mage::helper('core')->jsonEncode($name . '[' . $name2 . '][' . $name3 . '][' . $name4 . ']') ?>, <?php echo Mage::helper('core')->jsonEncode($value4) ?>);
+                                        <?php endif; ?>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            <?php endforeach; ?>
+        <?php endif; ?>
+    });
+})();
+</script>
