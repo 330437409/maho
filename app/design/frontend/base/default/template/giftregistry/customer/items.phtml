@@ -1,0 +1,56 @@
+<?php
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_GiftRegistry
+ */
+/** @var Enterprise_GiftRegistry_Block_Items $this */
+?>
+<div class="page-title">
+    <h1><?php echo $this->__('Gift Registry Items') ?></h1>
+</div>
+<?php echo $this->getMessagesBlock()->toHtml() ?>
+
+<?php if (count($this->getItems()) > 0): ?>
+<form action="<?php echo $this->escapeUrl($this->getActionUpdateUrl()) ?>" method="post">
+    <div class="fieldset">
+        <?php echo $this->getBlockHtml('formkey') ?>
+        <table id="shopping-cart-table" class="data-table gr-manage-items">
+            <colgroup>
+                <col width="1" />
+                <col />
+                <col width="210" class="note-col" />
+                <col width="1" class="date-col" />
+                <col width="1" />
+                <col width="1" />
+                <col width="1" />
+            </colgroup>
+            <thead>
+                <tr>
+                    <th class="gift-image"><span class="nobr"><?php echo $this->__('Product') ?></span></th>
+                    <th><span class="nobr"><?php echo $this->__('Product Name') ?></span></th>
+                    <th class="head-note"><span class="nobr"><?php echo $this->__('Note') ?></span></th>
+                    <th class="head-add-date"><span class="nobr"><?php echo $this->__('Added On') ?></span></th>
+                    <th class="a-center"><span class="nobr"><?php echo $this->__('Qty') ?></span></th>
+                    <th class="a-center gift-secondary"><span class="nobr"><?php echo $this->__('Qty Fulfilled') ?></span></th>
+                    <th class="a-center"><?php echo $this->__('Delete') ?></th>
+                </tr>
+            </thead>
+            <tbody>
+            <?php foreach ($this->getItems() as $_item): ?>
+                <?php echo $this->getItemHtml($_item) ?>
+            <?php endforeach ?>
+            </tbody>
+        </table>
+        <div class="buttons-set2">
+            <button type="submit" class="button btn-update"><span><span><?php echo $this->__('Update Gift Registry') ?></span></span></button>
+        </div>
+    </div>
+</form>
+<?php else: ?>
+    <p><?php echo $this->__('Gift Registry has no items.') ?></p>
+<?php endif ?>
+<div class="buttons-set">
+    <p class="back-link"><a href="<?php echo $this->escapeUrl($this->getBackUrl()) ?>"><small>&laquo; </small><?php echo $this->__('Back') ?></a></p>
+</div>

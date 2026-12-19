@@ -1,0 +1,461 @@
+<?php
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_GiftRegistry
+ */
+/** @var Enterprise_GiftRegistry_Block_Adminhtml_Giftregistry_Edit_Attribute_Attribute $this */
+/* @var $coreHelper Mage_Core_Helper_Data */
+$coreHelper = Mage::helper('core');
+?>
+
+<div class="entry-edit custom-options attribute-custom-options">
+<div class="entry-edit-head">
+    <h4><?php echo $this->getFormTitle() ?></h4>
+    <div class="right"><?php echo $this->getAddButtonHtml() ?></div>
+</div>
+
+<div class="box">
+<div id="<?php echo $this->getFieldPrefix() ?>_attribute_container"></div>
+
+<?php echo $this->getTemplatesHtml() ?>
+
+<script type="text/javascript">
+//<![CDATA[
+var attributeTemplate =
+    '<div class="option-box" id="{{prefix}}_option_{{id}}">'+
+    '<table id="{{prefix}}_attribute_{{id}}" class="option-header" cellpadding="0" cellspacing="0">'+
+    '<thead>'+
+        '<tr>'+
+            '<th class="opt-title"><?php echo Mage::helper('core')->jsQuoteEscape(Mage::helper('enterprise_giftregistry')->__('Code')) ?> <span class="required">*</span></th>'+
+            '<th class="opt-type"><?php echo Mage::helper('core')->jsQuoteEscape(Mage::helper('enterprise_giftregistry')->__('Input Type')) ?> <span class="required">*</span></th>'+
+            '<th class="opt-type"><?php echo Mage::helper('core')->jsQuoteEscape(Mage::helper('enterprise_giftregistry')->__('Attribute Group')) ?> <span class="required">*</span></th>'+
+            '<th class="opt-title"><?php echo Mage::helper('core')->jsQuoteEscape(Mage::helper('enterprise_giftregistry')->__('Label')) ?> <span class="required">*</span></th>'+
+            '<th class="opt-req"><?php echo Mage::helper('core')->jsQuoteEscape(Mage::helper('enterprise_giftregistry')->__('Is Required')) ?></th>'+
+            '<th class="opt-order"><?php echo Mage::helper('core')->jsQuoteEscape(Mage::helper('enterprise_giftregistry')->__('Sort Order')) ?></th>'+
+            '<th class="a-right"><?php echo $this->jsQuoteEscape($this->getDeleteButtonHtml()) ?></th>'+
+        '</tr>'+
+    '</thead>'+
+    '<tr>'+
+        '<td><input type="text" class="required-entry validate-code input-text global-scope attribute-code" id="{{prefix}}_attribute_{{id}}_code" name="attributes[{{prefix}}][{{id}}][code]" value="{{code}}"></td>'+
+        '<td>' + <?php echo $coreHelper->jsonEncode($this->getTypeSelectHtml()); ?> + '</td>'+
+        '<td>' + <?php echo $coreHelper->jsonEncode($this->getGroupSelectHtml()); ?> + '</td>'+
+        '<td><input type="text" class="required-entry input-text" id="{{prefix}}_attribute_{{id}}_label" name="attributes[{{prefix}}][{{id}}][label]" value="{{label}}">{{checkbox_scope}}</td>'+
+        '<td><?php echo Mage::helper('core')->jsQuoteEscape($this->getRequiredSelectHtml()) ?></td>'+
+        '<td><input type="text" class="input-text global-scope" id="{{prefix}}_attribute_{{id}}_sort_order" name="attributes[{{prefix}}][{{id}}][sort_order]" value="{{sort_order}}"></td>'+
+        '<td>'+
+            '<input type="hidden" id="{{prefix}}_attribute_{{id}}_is_deleted" name="attributes[{{prefix}}][{{id}}][is_deleted]">'+
+            '<input type="hidden" id="{{prefix}}_attribute_{{id}}_hidden_type" name="attributes[{{prefix}}][{{id}}][type]" value="{{type}}">'+
+            '<input class="hidden-code" type="hidden" id="{{prefix}}_attribute_{{id}}_hidden_code" name="attributes[{{prefix}}][{{id}}][code]" value="{{code}}" disabled="disabled">'+
+            '<input type="hidden" id="{{prefix}}_attribute_{{id}}_hidden_group" name="attributes[{{prefix}}][{{id}}][group]" value="{{group}}" disabled="disabled">'+
+        '</td>'+
+    '</tr>'+
+    '</table>'+
+
+    '<div class="giftregistry-custom-attributes">'+
+        '<div id="{{prefix}}_option_ext_{{id}}">'+
+            '<table cellpadding="0" cellspacing="0" class="option-header">'+
+             '<thead>'+
+             '<tr>'+
+                '<th class="opt-title"><?php echo Mage::helper('core')->jsQuoteEscape(Mage::helper('enterprise_giftregistry')->__('Is Searcheable')) ?> </th>'+
+                '<th class="opt-title"><?php echo Mage::helper('core')->jsQuoteEscape(Mage::helper('enterprise_giftregistry')->__('Is Listed')) ?></th>'+
+            '</tr>'+
+            '</thead>'+
+            '<tr>'+
+                '<td><?php echo Mage::helper('core')->jsQuoteEscape($this->getSearcheableSelectHtml()) ?> </td>'+
+                '<td><?php echo Mage::helper('core')->jsQuoteEscape($this->getListedSelectHtml()) ?></td>'+
+            '</tr>'+
+            '</table>'+
+        '</div>'+
+        '<div id="{{prefix}}_attribute_{{id}}_options"></div>'+
+    '</div>'+
+    '</div>';
+
+var customAttribute = {
+    templateSyntax : /(^|.|\r|\n)({{(\w+)}})/,
+    types : <?php echo $this->getStaticTypes()->toJson() ?>,
+    templateText : attributeTemplate,
+    attributeId : 0,
+    prefix : <?php echo $coreHelper->jsonEncode($this->getFieldPrefix()) ?>,
+    usedMessage : <?php echo $coreHelper->jsonEncode($this->__('Adding more than one attribute with the same static input type is not allowed for the same gift registry type. Please select another input type for your attribute.')) ?>,
+    add : function (data) {
+        if (data && data.id === undefined) {
+            data = {};
+            this.attributeId++;
+            data.id = this.attributeId;
+        } else if (data) {
+            this.attributeId = data.id;
+        } else {
+            data = {};
+            this.attributeId++;
+            data.id = this.attributeId;
+        }
+        data.prefix = this.prefix;
+
+        this.template = new Template(this.templateText, this.templateSyntax);
+        var container = document.getElementById(this.prefix + '_attribute_container');
+        if (container) {
+            container.insertAdjacentHTML('afterend', this.template.evaluate(data));
+        }
+
+        if (data.type) {
+            var isStatic = false;
+            var type = data.type;
+            if (this.types[data.code]) {
+                type += ':' + data.code;
+                isStatic = true;
+            }
+            var typeSelect = document.getElementById(this.prefix + '_attribute_' + data.id + '_type');
+            if (typeSelect) {
+                Array.from(typeSelect.options).forEach(function (option) {
+                    if (option.value == type || (isStatic && option.value.includes(type))) {
+                        option.selected = true;
+                    }
+                });
+            }
+        }
+        if (data.group) {
+            var groupSelect = document.getElementById(this.prefix + '_attribute_' + data.id + '_group');
+            if (groupSelect) {
+                Array.from(groupSelect.options).forEach(function (option) {
+                    if (option.value == data.group) {
+                        option.selected = true;
+                    }
+                });
+            }
+        }
+        if (data.is_required) {
+            var requiredSelect = document.getElementById(this.prefix + '_attribute_' + data.id + '_is_required');
+            if (requiredSelect) {
+                Array.from(requiredSelect.options).forEach(function (option) {
+                    if (option.value == data.is_required) {
+                        option.selected = true;
+                    }
+                });
+            }
+        }
+        if (data.is_searcheable) {
+            var searcheableSelect = document.getElementById(this.prefix + '_attribute_' + data.id + '_is_searcheable');
+            if (searcheableSelect) {
+                Array.from(searcheableSelect.options).forEach(function (option) {
+                    if (option.value == data.is_searcheable) {
+                        option.selected = true;
+                    }
+                });
+            }
+        }
+        if (data.is_listed) {
+            var listedSelect = document.getElementById(this.prefix + '_attribute_' + data.id + '_is_listed');
+            if (listedSelect) {
+                Array.from(listedSelect.options).forEach(function (option) {
+                    if (option.value == data.is_listed) {
+                        option.selected = true;
+                    }
+                });
+            }
+        }
+        if (data.checkbox_scope) {
+            var labelInput = document.getElementById(this.prefix + '_attribute_' + data.id + '_label');
+            if (labelInput && data.label_disabled) {
+                labelInput.disabled = true;
+            }
+        }
+
+        var template = this.getOptionTemplate(data.type);
+        var staticTypeSelect = document.getElementById(this.prefix + '_attribute_' + data.id + '_type');
+        if (staticTypeSelect) {
+            this.checkStaticType(null, staticTypeSelect);
+        }
+        if (template) {
+            this.insertOptionTemplate(template, data);
+            if (data.type == 'select') {
+                if (data.items && Array.isArray(data.items)) {
+                    data.items.forEach(function (value) {
+                        selectOptionType.add(value);
+                    });
+                }
+                selectOptionType.bindAddButton();
+            }
+            if (data.type == 'date') {
+                selectDateType.add(data);
+            }
+            if (data.type == 'country') {
+                selectCountryType.add(data);
+            }
+        }
+        this.bindRemoveButtons();
+        this.bindSelectInputType();
+    },
+    addParams : function (element, type) {
+        var template = this.getOptionTemplate(type);
+        if (!template) {
+            return;
+        }
+        var data = {};
+        data.id = element.id.replace(this.prefix + '_attribute_', '').replace('_type', '');
+        data.type = type;
+        data.prefix = this.prefix;
+
+        this.clearParams(element);
+        this.insertOptionTemplate(template, data);
+        if (type == 'select') {
+            selectOptionType.bindAddButton();
+        }
+    },
+    clearParams : function (element) {
+        var container = element.id.replace('attribute', 'option').replace('_type', '');
+        var containerElement = document.getElementById(container);
+        if (!containerElement) {
+            return;
+        }
+        containerElement.querySelectorAll('.type-options').forEach(function (el) {
+            el.remove();
+        });
+    },
+    remove : function (event) {
+        var element = event.currentTarget.closest('.option-box');
+        if (!element) {
+            return;
+        }
+        var fieldId = element.id.replace(this.prefix + '_option_', '');
+        var deletedInput = document.getElementById(this.prefix + '_attribute_' + fieldId + '_is_deleted');
+        if (deletedInput) {
+            deletedInput.value = '1';
+        }
+        element.classList.add('no-display', 'ignore-validate');
+        element.style.display = 'none';
+    },
+    bindRemoveButtons : function () {
+        document.querySelectorAll('div.attribute-custom-options .delete-attribute-option').forEach(function (button) {
+            if (!button.dataset.giftregistryBound) {
+                button.dataset.giftregistryBound = '1';
+                button.addEventListener('click', customAttribute.remove.bind(customAttribute));
+            }
+        });
+        document.querySelectorAll('div.attribute-custom-options input, div.attribute-custom-options select, div.attribute-custom-options textarea, div.attribute-custom-options button').forEach(function (el) {
+            if (!el.dataset.giftregistryChangeBound) {
+                el.dataset.giftregistryChangeBound = '1';
+                el.addEventListener('change', function () {
+                    if (el.setHasChanges) {
+                        el.setHasChanges(el);
+                    }
+                });
+            }
+        });
+    },
+    bindScopeCheckbox : function () {
+        document.querySelectorAll('.attribute-option-scope-checkbox').forEach(function (checkbox) {
+            if (!checkbox.dataset.giftregistryBound) {
+                checkbox.dataset.giftregistryBound = '1';
+                checkbox.addEventListener('click', customAttribute.addScope.bind(customAttribute));
+            }
+        });
+    },
+    bindSelectInputType : function () {
+        document.querySelectorAll('.attribute-type').forEach(function (select) {
+            if (!select.dataset.giftregistryBound) {
+                select.dataset.giftregistryBound = '1';
+                select.addEventListener('change', customAttribute.checkStaticType.bind(customAttribute));
+            }
+        });
+    },
+    addScope : function (event) {
+        var checkbox = event.currentTarget;
+        var target = document.getElementById(checkbox.id.replace('_use_default', ''));
+        if (target) {
+            target.disabled = !target.disabled;
+        }
+    },
+    changeScopeInputs : function (scope) {
+        if (!scope) {
+            return;
+        }
+        document.querySelectorAll('.global-scope').forEach(function (el) {
+            el.disabled = true;
+        });
+        document.querySelectorAll('.hidden-code').forEach(function (el) {
+            el.disabled = false;
+        });
+        document.querySelectorAll('.scope-item').forEach(function (el) {
+            el.classList.add('no-display');
+            el.style.display = 'none';
+        });
+    },
+    checkStaticType : function (event, element) {
+        if (!element) {
+            element = event.target.closest('select');
+        }
+        if (!element) {
+            return;
+        }
+
+        var parts = element.value.split(':');
+        var type = parts[0];
+        var code = (parts[1] !== undefined) ? parts[1] : 0;
+        var group = (parts[2] !== undefined) ? parts[2] : 0;
+        var alreadyUsed = false;
+
+        var codeInput = document.getElementById(element.id.replace('_type', '_code'));
+        var hiddenCodeInput = document.getElementById(element.id.replace('_type', '_hidden_code'));
+        var groupInput = document.getElementById(element.id.replace('_type', '_group'));
+        var hiddenGroupInput = document.getElementById(element.id.replace('_type', '_hidden_group'));
+
+        document.querySelectorAll('.attribute-type').forEach(function (el) {
+            var optionBox = el.closest('.option-box');
+            if (el.id != element.id && el.value == element.value && code && optionBox && !optionBox.classList.contains('no-display')) {
+                alreadyUsed = true;
+            }
+        });
+
+        if (alreadyUsed) {
+            alert(this.usedMessage);
+            element.selectedIndex = 0;
+            this.clearParams(element);
+            this.hideExtBox(element);
+            if (codeInput) {
+                codeInput.disabled = false;
+            }
+            if (groupInput) {
+                groupInput.disabled = false;
+            }
+            return;
+        }
+
+        var hiddenTypeInput = document.getElementById(element.id.replace('_type', '_hidden_type'));
+        if (hiddenTypeInput) {
+            hiddenTypeInput.value = type;
+        }
+
+        if (code) {
+            if (codeInput) {
+                codeInput.value = code;
+                codeInput.disabled = true;
+            }
+            if (hiddenCodeInput) {
+                hiddenCodeInput.value = code;
+                hiddenCodeInput.disabled = false;
+            }
+            this.showExtBox(element);
+        } else {
+            if (codeInput) {
+                codeInput.disabled = false;
+            }
+            if (hiddenCodeInput) {
+                hiddenCodeInput.disabled = true;
+            }
+            this.hideExtBox(element);
+        }
+
+        if (group && groupInput) {
+            Array.from(groupInput.options).forEach(function (option) {
+                if (option.value == group && !option.selected) {
+                    option.selected = true;
+                }
+            });
+            groupInput.disabled = true;
+            if (hiddenGroupInput) {
+                hiddenGroupInput.value = group;
+                hiddenGroupInput.disabled = false;
+            }
+        } else {
+            if (groupInput) {
+                groupInput.disabled = false;
+            }
+            if (hiddenGroupInput) {
+                hiddenGroupInput.disabled = true;
+            }
+        }
+        this.addParams(element, type);
+    },
+    showExtBox : function (element) {
+        var extBox = document.getElementById(element.id.replace('_type', '').replace('attribute', 'option_ext'));
+        if (!extBox) {
+            return;
+        }
+        extBox.classList.remove('no-display');
+        extBox.style.display = '';
+        extBox.querySelectorAll('.select').forEach(function (el) {
+            el.disabled = false;
+        });
+    },
+    hideExtBox : function (element) {
+        var extBox = document.getElementById(element.id.replace('_type', '').replace('attribute', 'option_ext'));
+        if (!extBox) {
+            return;
+        }
+        extBox.classList.add('no-display');
+        extBox.style.display = 'none';
+        extBox.querySelectorAll('.select').forEach(function (el) {
+            el.disabled = true;
+        });
+    },
+    getOptionTemplate : function (type) {
+        switch (type) {
+            case 'select':
+                return typeof OptionTemplateSelect !== 'undefined' ? OptionTemplateSelect : '';
+            case 'date':
+                return typeof OptionTemplateDate !== 'undefined' ? OptionTemplateDate : '';
+            case 'country':
+                return typeof OptionTemplateCountry !== 'undefined' ? OptionTemplateCountry : '';
+            default:
+                return '';
+        }
+    },
+    insertOptionTemplate : function (template, data) {
+        if (!template) {
+            return;
+        }
+        var id = data.prefix + '_' + data.id + '_type_' + data.type;
+        if (document.getElementById(id)) {
+            return;
+        }
+        var output = '<div id="' + id + '" class="type-options">' + template + '</div>';
+        this.secondTemplate = new Template(output, this.templateSyntax);
+        var element = document.getElementById(data.prefix + '_attribute_' + data.id + '_options');
+        if (element) {
+            element.insertAdjacentHTML('afterend', this.secondTemplate.evaluate(data));
+        }
+    }
+};
+
+if (document.getElementById(<?php echo $coreHelper->jsonEncode($this->getAddButtonId()) ?>)) {
+    document.getElementById(<?php echo $coreHelper->jsonEncode($this->getAddButtonId()) ?>).addEventListener('click', customAttribute.add.bind(customAttribute));
+}
+
+<?php foreach ($this->getAttributeValues() as $_value): ?>
+customAttribute.add(<?php echo $_value->toJson() ?>);
+<?php endforeach; ?>
+
+customAttribute.bindScopeCheckbox();
+customAttribute.changeScopeInputs(<?php echo (int) $this->getTypeStoreId() ?>);
+
+Validation.addAllThese([
+    ['attribute-code', <?php echo $coreHelper->jsonEncode($this->__('Please use different input type for this code.')) ?>, function (v, element) {
+        var resultFlag = true;
+        var typeSelect = document.getElementById(element.id.replace('_code', '_type'));
+        if (typeSelect) {
+            Array.from(typeSelect.options).forEach(function (option) {
+                var parts = option.value.split(':');
+                if (parts[1] !== undefined && parts[1] == v) {
+                    resultFlag = false;
+                }
+            });
+        }
+        return resultFlag;
+    }]
+]);
+
+function bindActiveRegistryTab(event) {
+    var switcher = document.getElementById('store_switcher');
+    if (switcher && event.tab && event.tab.name) {
+        switcher.switchParams = { active_tab: event.tab.name };
+    }
+}
+if (typeof varienGlobalEvents !== 'undefined') {
+    varienGlobalEvents.attachEventHandler('showTab', bindActiveRegistryTab);
+}
+//]]>
+</script>
+</div>
+</div>

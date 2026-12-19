@@ -1,0 +1,20 @@
+<?php
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_GiftRegistry
+ */
+/** @var Enterprise_GiftRegistry_Block_Customer_Edit_Abstract $this */
+?>
+<select id="<?php echo $this->escapeHtml((string) $this->getSelectRegionId()) ?>" name="<?php echo $this->escapeHtml((string) $this->getSelectRegionName()) ?>" title="<?php echo $this->quoteEscape($this->__('State/Province')) ?>" class="<?php echo $this->escapeHtml((string) $this->getSelectRegionClass()) ?>" <?php echo $this->getSelectRegionParams() ?>>
+    <option value=""><?php echo $this->getSelectRegionDefault() ?></option>
+</select>
+<script>
+(function () {
+    const regionSelect = document.getElementById(<?php echo Mage::helper('core')->jsonEncode((string) $this->getSelectRegionId()) ?>);
+    if (regionSelect) {
+        regionSelect.value = <?php echo Mage::helper('core')->jsonEncode((string) $this->getSelectRegionValue()) ?>;
+    }
+})();
+</script>

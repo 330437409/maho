@@ -1,0 +1,15 @@
+<?php
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_GiftRegistry
+ */
+/** @var Mage_Catalog_Block_Product_View $this */
+?>
+<?php $_product = $this->getProduct() ?>
+<?php if ($_product->isSaleable() && $this->hasOptions()): ?>
+    <div>
+        <button class="button btn-gr btn-cart" onclick="submitGiftRegistryProductForm(this)" type="button"><span><span><?php echo $this->__('Customize and Add to Gift Registry'); ?></span></span></button>
+    </div>
+<?php endif ?>

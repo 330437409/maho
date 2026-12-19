@@ -1,0 +1,182 @@
+<?php
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_GiftRegistry
+ */
+/** @var Enterprise_GiftRegistry_Block_Wishlist_View $this */
+/**
+ * Wishlist view template
+ *
+ * @deprecated since 1.12.0.0
+ */
+$entityValues = $this->getEntityValues();
+?>
+<div class="my-wishlist">
+    <div class="page-title title-buttons">
+        <?php if ($this->helper('wishlist')->isRssAllow() && $this->hasWishlistItems()): ?>
+            <a href="<?php echo $this->escapeUrl($this->helper('wishlist')->getRssUrl()) ?>" class="link-rss"><?php echo $this->__('RSS Feed') ?></a>
+        <?php endif; ?>
+        <h1><?php echo $this->__('My Wishlist') ?></h1>
+    </div>
+    <?php echo $this->getMessagesBlock()->toHtml() ?>
+
+    <?php if ($this->hasWishlistItems()): ?>
+    <form id="wishlist-view-form" action="<?php echo $this->escapeUrl($this->getUrl('*/*/update')) ?>" method="post">
+        <div class="fieldset">
+            <?php echo $this->getBlockHtml('formkey') ?>
+            <table class="data-table linearize-table" id="wishlist-table">
+            <col width="1" />
+            <col />
+            <?php if ($this->getEnabled() && $entityValues): ?>
+            <col width="1" />
+            <?php endif; ?>
+            <col width="1" />
+            <col width="1" />
+            <col width="1" />
+                <thead>
+                    <tr>
+                        <th><?php echo $this->__('Product') ?></th>
+                        <th><?php echo $this->__('Comment') ?></th>
+                        <th class="a-center"><span class="nobr"><?php echo $this->__('Added On') ?></span></th>
+                        <?php if ($this->getEnabled() && $entityValues): ?>
+                            <th class="a-center"><span class="nobr"><?php echo $this->__('Add to Gift Registry') ?></span></th>
+                        <?php endif; ?>
+                        <th class="a-center"><span class="nobr"><?php echo $this->__('Add to Cart') ?></span></th>
+                        <th>&nbsp;</th>
+                    </tr>
+                </thead>
+                <tbody>
+                <?php foreach ($this->getWishlistItems() as $item): ?>
+                    <?php
+                        $product = $item->getProduct();
+                        $isVisibleProduct = $product->isVisibleInSiteVisibility();
+                    ?>
+                    <tr>
+                        <td>
+                            <a class="product-image" href="<?php echo $this->escapeUrl($this->getProductUrl($item)) ?>" title="<?php echo $this->escapeHtml($product->getName()) ?>"><img src="<?php echo $this->helper('catalog/image')->init($product, 'small_image')->resize(113, 113); ?>" width="113" height="113" alt="<?php echo $this->escapeHtml($product->getName()) ?>" /></a>
+                            <h2 class="product-name"><a href="<?php echo $this->escapeUrl($this->getProductUrl($item)) ?>"><?php echo $this->escapeHtml($product->getName()) ?></a></h2>
+                            <?php echo $this->getPriceHtml($product, true) ?>
+                        </td>
+                        <td>
+                            <textarea name="description[<?php echo (int) $item->getWishlistItemId() ?>]" rows="3" cols="5" title="<?php echo Mage::helper('core')->quoteEscape($this->__('Comment')) ?>"><?php echo $this->escapeHtml((string) $item->getDescription()); ?></textarea>
+                        </td>
+                        <td>
+                            <span class="nobr"><?php echo $this->getFormatedDate((string) $item->getAddedAt()) ?></span>
+                        </td>
+                        <?php if ($this->getEnabled() && $entityValues): ?>
+                        <td>
+                            <?php if ($this->checkProductType($product)): ?>
+                            <div class="btn-gift-registry">
+                                <div class="input-box">
+                                    <select id="giftregistry_entity_<?php echo (int) $item->getId() ?>" name="entity" title="<?php echo Mage::helper('core')->quoteEscape($this->__('Gift Registry')) ?>">
+                                        <?php foreach ($entityValues as $_entity): ?>
+                                            <option value="<?php echo $this->escapeHtml((string) $_entity->getValue()) ?>" title="<?php echo $this->escapeHtml((string) $_entity->getTitle()) ?>"><?php echo $this->escapeHtml($this->helper('core/string')->truncate((string) $_entity->getTitle(), 40)) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <button type="button" onclick="addProductToGiftregistry(<?php echo (int) $item->getId() ?>)" class="button btn-cart"><span><span><?php echo $this->__('Add to Gift Registry') ?></span></span></button>
+                            </div>
+                            <?php endif; ?>
+                        </td>
+                        <?php endif; ?>
+                        <td class="a-center">
+                            <?php if ($item->canHaveQty() && $isVisibleProduct): ?>
+                                <p><input type="number" pattern="\d*" class="input-text qty" name="qty[<?php echo (int) $item->getId() ?>]" value="<?php echo (float) $item->getQty() ?>" /></p>
+                            <?php endif; ?>
+                            <?php if ($product->isSaleable()): ?>
+                                <?php if ($isVisibleProduct): ?>
+                                <button type="button" title="<?php echo Mage::helper('core')->quoteEscape($this->__('Add to Cart')) ?>" onclick="addWItemToCartCustom(<?php echo (int) $item->getId() ?>, false)" class="button btn-cart">
+                                    <span><span><?php echo $this->__('Add to Cart') ?></span></span>
+                                </button>
+                                <?php endif ?>
+                            <?php else: ?>
+                                <p class="availability out-of-stock"><span><?php echo $this->__('Out of stock') ?></span></p>
+                            <?php endif; ?>
+                            <?php if ($isVisibleProduct): ?>
+                                <p><a href="<?php echo $this->escapeUrl($this->getItemConfigureUrl($item)) ?>"><?php echo $this->__('Edit') ?></a></p>
+                            <?php endif ?>
+                        </td>
+                        <td>
+                            <a href="<?php echo $this->escapeUrl($this->getItemRemoveUrl($item)) ?>" title="<?php echo Mage::helper('core')->quoteEscape($this->__('Remove Item')) ?>" onclick="return confirmRemoveWishlistItem();" class="btn-remove btn-remove2"><?php echo $this->__('Remove item') ?></a>
+                        </td>
+                    </tr>
+                <?php endforeach ?>
+                </tbody>
+            </table>
+            <div class="buttons-set buttons-set2">
+                <button type="submit" onclick="this.name='save_and_share'" title="<?php echo Mage::helper('core')->quoteEscape($this->__('Share Wishlist')) ?>" class="button btn-share"><span><span><?php echo $this->__('Share Wishlist') ?></span></span></button>
+                <?php if ($this->isSaleable()): ?>
+                    <button type="button" title="<?php echo Mage::helper('core')->quoteEscape($this->__('Add All to Cart')) ?>" onclick="addAllWItemsToCart()" class="button btn-add"><span><span><?php echo $this->__('Add All to Cart') ?></span></span></button>
+                <?php endif; ?>
+                <button type="submit" title="<?php echo Mage::helper('core')->quoteEscape($this->__('Update Wishlist')) ?>" onclick="this.name='do'" class="button btn-update"><span><span><?php echo $this->__('Update Wishlist') ?></span></span></button>
+            </div>
+        </div>
+    </form>
+    <?php else: ?>
+        <p><?php echo $this->__('You have no items in your wishlist.') ?></p>
+    <?php endif ?>
+    <?php if ($this->getEnabled() && $entityValues): ?>
+    <form action="<?php echo $this->escapeUrl($this->getAddUrl()) ?>" method="post" id="giftregistry-form">
+        <div class="no-display">
+            <?php echo $this->getBlockHtml('formkey') ?>
+            <input type="hidden" name="item" value="" />
+            <input type="hidden" name="entity" value="" />
+        </div>
+    </form>
+    <?php endif; ?>
+</div>
+<div class="buttons-set">
+    <p class="back-link"><a href="<?php echo $this->escapeUrl($this->getBackUrl()) ?>"><small>&laquo; </small><?php echo $this->__('Back') ?></a></p>
+</div>
+
+<script>
+(function () {
+    window.confirmRemoveWishlistItem = function () {
+        return confirm(<?php echo Mage::helper('core')->jsonEncode($this->__('Are you sure you want to remove this product from your wishlist?')) ?>);
+    };
+
+    window.addProductToGiftregistry = function (itemId) {
+        const form = document.getElementById('giftregistry-form');
+        const entity = document.getElementById('giftregistry_entity_' + itemId);
+        if (!form || !entity || !entity.value) {
+            alert(<?php echo Mage::helper('core')->jsonEncode($this->__('Please select a gift registry.')) ?>);
+            return;
+        }
+        form.elements['entity'].value = entity.value;
+        form.elements['item'].value = itemId;
+        form.submit();
+    };
+
+    window.addWItemToCartCustom = function (itemId, sendGet) {
+        let url = <?php echo Mage::helper('core')->jsonEncode($this->getItemAddToCartUrlCustom('%item%', false)) ?>;
+        url = url.replace('%item%', itemId);
+        const form = document.getElementById('wishlist-view-form');
+        if (form) {
+            const input = form.elements['qty[' + itemId + ']'];
+            if (input) {
+                url += (url.indexOf('?') >= 0 ? '&' : '?') + input.name + '=' + encodeURIComponent(input.value);
+            }
+        }
+        if (sendGet) {
+            window.location.href = encodeURI(url);
+        } else {
+            customFormSubmit(url, <?php echo Mage::helper('core')->jsonEncode(json_encode(['form_key' => $this->getFormKey()])) ?>, 'post');
+        }
+    };
+
+    window.addAllWItemsToCart = function () {
+        let url = <?php echo Mage::helper('core')->jsonEncode($this->getUrl('*/*/allcart')) ?>;
+        const separator = url.indexOf('?') >= 0 ? '&' : '?';
+        const params = [];
+        document.querySelectorAll('#wishlist-view-form .qty').forEach(function (input) {
+            params.push(encodeURIComponent(input.name) + '=' + encodeURIComponent(input.value));
+        });
+        if (params.length) {
+            url += separator + params.join('&');
+        }
+        window.location.href = encodeURI(url);
+    };
+})();
+</script>

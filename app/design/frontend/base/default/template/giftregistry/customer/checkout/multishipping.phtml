@@ -1,0 +1,56 @@
+<?php
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_GiftRegistry
+ */
+/** @var Enterprise_GiftRegistry_Block_Customer_Checkout $this */
+?>
+<?php if ($this->getEnabled() && $this->getItems()): ?>
+<script>
+(function () {
+    function addGiftregistryAddressOption(item, address, selectedIndexes) {
+        const form = document.getElementById('checkout_multishipping_form');
+        if (!form) {
+            return;
+        }
+        Array.from(form.elements).forEach(function (element) {
+            if (element.tagName.toLowerCase() !== 'select') {
+                return;
+            }
+            const parts = element.id.split('_');
+            if (!parts[2] || parts[2] !== String(item)) {
+                return;
+            }
+            const option = document.createElement('option');
+            option.value = <?php echo Mage::helper('core')->jsonEncode($this->getAddressIdPrefix()) ?> + address;
+            option.textContent = <?php echo Mage::helper('core')->jsonEncode($this->__('Use gift registry shipping address')) ?>;
+            if (selectedIndexes.includes(parts[1])) {
+                option.selected = true;
+            }
+            element.appendChild(option);
+
+            const row = element.closest('tr');
+            const qtyElement = row ? row.querySelector('input[type="text"]') : null;
+            if (qtyElement && !qtyElement.dataset.giftregistryBound) {
+                qtyElement.dataset.giftregistryBound = '1';
+                qtyElement.addEventListener('change', function () {
+                    qtyElement.value = qtyElement.defaultValue;
+                    alert(<?php echo Mage::helper('core')->jsonEncode($this->__('Changing quantity for gift registry items is not allowed during checkout. You can change item quantity on the Gift Registry Info page or directly in your shopping cart.')) ?>);
+                });
+            }
+        });
+    }
+
+    const selectedIndexes = <?php echo Mage::helper('core')->jsonEncode(array_values($this->getGiftregistrySelectedAddressesIndexes())) ?>;
+    <?php foreach ($this->getItems() as $itemId => $registryItem): ?>
+    addGiftregistryAddressOption(
+        <?php echo (int) $itemId ?>,
+        <?php echo Mage::helper('core')->jsonEncode((string) $registryItem['item_id']) ?>,
+        selectedIndexes
+    );
+    <?php endforeach; ?>
+})();
+</script>
+<?php endif; ?>

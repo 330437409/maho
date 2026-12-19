@@ -1,0 +1,55 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<widgets>
+    <enterprise_giftregistry_search type="enterprise_giftregistry/search_widget_form" translate="name description" module="enterprise_giftregistry">
+        <name>Gift Registry Search</name>
+        <description>Gift Registry Quick Search Form</description>
+        <is_email_compatible>0</is_email_compatible>
+        <parameters>
+            <types translate="label">
+                <visible>1</visible>
+                <required>1</required>
+                <label>Quick Search Form Types</label>
+                <type>multiselect</type>
+                <source_model>enterprise_giftregistry/source_search</source_model>
+            </types>
+            <template>
+                <required>1</required>
+                <visible>1</visible>
+                <label>Template</label>
+                <type>select</type>
+                <value>giftregistry/search/widget/form.phtml</value>
+                <values>
+                    <default_template translate="label">
+                        <label>Default Template</label>
+                        <value>giftregistry/search/widget/form.phtml</value>
+                    </default_template>
+                </values>
+            </template>
+        </parameters>
+        <supported_blocks>
+            <left_column>
+                <block_name>left</block_name>
+                <template>
+                    <default>default_template</default>
+                </template>
+            </left_column>
+            <!--main_content>
+                <block_name>content</block_name>
+                <template>
+                    <default>default_template</default>
+                </template>
+            </main_content-->
+            <right_column>
+                <block_name>right</block_name>
+                <template>
+                    <default>default_template</default>
+                </template>
+            </right_column>
+        </supported_blocks>
+    </enterprise_giftregistry_search>
+</widgets>

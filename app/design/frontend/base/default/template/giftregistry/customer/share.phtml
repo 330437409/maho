@@ -1,0 +1,180 @@
+<?php
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_GiftRegistry
+ */
+/** @var Enterprise_GiftRegistry_Block_Customer_Share $this */
+?>
+<div class="page-title">
+    <h1><?php echo $this->getFormHeader() ?></h1>
+</div>
+<?php echo $this->getMessagesBlock()->toHtml(); ?>
+<form action="<?php echo $this->escapeUrl($this->getSendUrl()) ?>" method="post" id="giftregistry_sharing_form">
+    <div class="fieldset">
+        <?php echo $this->getBlockHtml('formkey') ?>
+        <h2 class="legend"><?php echo $this->__('Sender:') ?></h2>
+        <ul class="form-list" id="sender_options">
+            <li class="fields">
+                <div class="field">
+                    <label for="sender_name" class="required"><em>*</em><?php echo $this->__('Name:') ?></label>
+                    <div class="input-box">
+                        <input name="sender_name" value="<?php if ($this->getFormData('sender_name')): ?><?php echo $this->getFormData('sender_name') ?><?php else: ?><?php echo $this->getCustomerName() ?><?php endif; ?>" title="<?php echo Mage::helper('core')->quoteEscape($this->__('Name')) ?>" id="sender_name" type="text" class="input-text required-entry" />
+                    </div>
+                </div>
+                <div class="field">
+                   <label for="sender_email" class="required"><em>*</em><?php echo $this->__('Email:') ?></label>
+                    <div class="input-box">
+                       <input name="sender_email" value="<?php if ($this->getFormData('sender_email')): ?><?php echo $this->getFormData('sender_email'); ?><?php else: ?><?php echo $this->getCustomerEmail() ?><?php endif; ?>" id="sender_email" type="email" autocapitalize="off" autocorrect="off" spellcheck="false" class="input-text required-entry validate-email" />
+                    </div>
+                </div>
+            </li>
+            <li>
+                <label for="sender_message" class="required"><em>*</em><?php echo $this->__('Message:') ?></label>
+                <div class="input-box">
+                    <textarea name="sender_message" class="input-text required-entry" id="sender_message" cols="3" rows="3" style="height:100px;"><?php echo $this->getFormData('sender_message'); ?></textarea>
+                </div>
+            </li>
+        </ul>
+    </div>
+    <div class="fieldset">
+        <h2 class="legend"><?php echo $this->__('Recipient:') ?></h2>
+        <p class="required"><?php echo $this->__('* Required Fields') ?></p>
+        <ul class="form-list" id="recipients_options">
+            <li class="no-display">&nbsp;</li>
+        </ul>
+    </div>
+    <div class="buttons-set form-buttons">
+        <p class="back-link">
+            <span id="max_recipient_message" style="display:none;">
+                <?php if ($this->getRecipientsLimit()): ?>
+                    <?php echo $this->__('Maximum %d email addresses allowed.', $this->getRecipientsLimit()) ?>
+                <?php endif; ?>
+            </span>&nbsp;
+        </p>
+        <button type="submit" class="button"><span><span><?php echo $this->__('Share Gift Registry') ?></span></span></button>
+        <?php if ($this->getRecipientsLimit()): ?>
+            <button type="button" id="add_recipient_button" onclick="add_recipient();" class="button"><span><span><?php echo $this->__('Add Recipient') ?></span></span></button>
+        <?php endif; ?>
+    </div>
+</form>
+<div class="buttons-set">
+    <p class="back-link"><a href="<?php echo $this->escapeUrl($this->getBackUrl()) ?>"><small>&laquo; </small><?php echo $this->__('Back') ?></a></p>
+</div>
+
+<script>
+(function () {
+    const recipientsOptions = document.getElementById('recipients_options');
+    const maxRecipients = <?php echo (int) $this->getRecipientsLimit() ?>;
+    let index = 0;
+    let recipientCount = 0;
+
+    function updateRecipientControls() {
+        const addButton = document.getElementById('add_recipient_button');
+        const maxMessage = document.getElementById('max_recipient_message');
+        const limitReached = maxRecipients > 0 && recipientCount >= maxRecipients;
+        if (addButton) {
+            addButton.style.display = limitReached ? 'none' : '';
+        }
+        if (maxMessage) {
+            maxMessage.style.display = limitReached ? '' : 'none';
+        }
+    }
+
+    function createField(labelText, labelFor, inputName, inputValue, inputId, inputType, inputClass) {
+        const field = document.createElement('div');
+        field.className = 'field';
+
+        const label = document.createElement('label');
+        label.className = 'required';
+        label.htmlFor = labelFor;
+        label.innerHTML = '<em>*</em> ';
+        label.append(labelText);
+
+        const inputBox = document.createElement('div');
+        inputBox.className = 'input-box';
+
+        const input = document.createElement('input');
+        input.name = inputName;
+        input.id = inputId;
+        input.type = inputType;
+        input.value = inputValue;
+        input.className = inputClass;
+        inputBox.appendChild(input);
+
+        field.appendChild(label);
+        field.appendChild(inputBox);
+        return field;
+    }
+
+    window.remove_recipient = function (recipientIndex) {
+        const input = document.getElementById('recipients_name' + recipientIndex);
+        const item = input ? input.closest('li') : null;
+        if (item) {
+            item.remove();
+            recipientCount--;
+            updateRecipientControls();
+        }
+        return false;
+    };
+
+    window.add_recipient = function (email = '', name = '') {
+        if (!recipientsOptions) {
+            return;
+        }
+        const item = document.createElement('li');
+        item.className = 'fields';
+        const currentIndex = index;
+        if (currentIndex !== 0) {
+            item.classList.add('add-row');
+            const removeLink = document.createElement('a');
+            removeLink.href = '#';
+            removeLink.className = 'btn-remove';
+            removeLink.textContent = <?php echo Mage::helper('core')->jsonEncode($this->__('Remove Email')) ?>;
+            removeLink.addEventListener('click', function (event) {
+                event.preventDefault();
+                remove_recipient(currentIndex);
+            });
+            item.appendChild(removeLink);
+        }
+        item.appendChild(createField(
+            <?php echo Mage::helper('core')->jsonEncode($this->__('Name:')) ?>,
+            'recipients_name' + currentIndex,
+            'recipients[' + currentIndex + '][name]',
+            name,
+            'recipients_name' + currentIndex,
+            'text',
+            'input-text required-entry'
+        ));
+        item.appendChild(createField(
+            <?php echo Mage::helper('core')->jsonEncode($this->__('Email Address:')) ?>,
+            'recipients_email' + currentIndex,
+            'recipients[' + currentIndex + '][email]',
+            email,
+            'recipients_email' + currentIndex,
+            'email',
+            'input-text required-entry validate-email'
+        ));
+        recipientsOptions.appendChild(item);
+        index++;
+        recipientCount++;
+        updateRecipientControls();
+    };
+
+    new Validation(document.getElementById('giftregistry_sharing_form'));
+
+    <?php $recipients = $this->getFormData('recipients'); ?>
+    <?php if (is_array($recipients) && count($recipients)): ?>
+        <?php foreach ($recipients as $recipient): ?>
+            <?php if (is_array($recipient)): ?>
+                <?php $recipientEmail = $recipient['email'] ?? $recipient[1] ?? ''; ?>
+                <?php $recipientName = $recipient['name'] ?? $recipient[0] ?? ''; ?>
+                add_recipient(<?php echo Mage::helper('core')->jsonEncode((string) $recipientEmail) ?>, <?php echo Mage::helper('core')->jsonEncode((string) $recipientName) ?>);
+            <?php endif; ?>
+        <?php endforeach; ?>
+    <?php else: ?>
+        add_recipient();
+    <?php endif; ?>
+})();
+</script>

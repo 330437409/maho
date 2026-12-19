@@ -1,0 +1,34 @@
+<?php
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_GiftRegistry
+ */
+/** @var Enterprise_GiftRegistry_Block_Email_Items $this */
+?>
+<table cellspacing="0" cellpadding="0" border="0" width="650" style="border:1px solid #EAEAEA;" summary="<?php echo $this->quoteEscape($this->__('Gift Registry Items Updated')) ?>">
+    <thead>
+        <tr>
+            <th align="left" bgcolor="#EAEAEA" style="font-size:13px; padding:3px 9px"><?php echo $this->__('Product Name') ?></th>
+            <th align="center" bgcolor="#EAEAEA" style="font-size:13px; padding:3px 9px"><?php echo $this->__('Requested Quantity') ?></th>
+            <th align="center" bgcolor="#EAEAEA" style="font-size:13px; padding:3px 9px"><?php echo $this->__('Fulfilled Quantity') ?></th>
+            <th align="center" bgcolor="#EAEAEA" style="font-size:13px; padding:3px 9px"><?php echo $this->__('Total Fulfilled Quantity') ?></th>
+            <th align="center" bgcolor="#EAEAEA" style="font-size:13px; padding:3px 9px"><?php echo $this->__('Remaining Quantity') ?></th>
+        </tr>
+    </thead>
+    <tbody>
+    <?php if ($this->getEntity()): ?>
+        <?php $i = 0;
+        foreach ($this->getItems() as $item): ?>
+            <tr<?php echo $i % 2 ? ' bgcolor="#F6F6F6"' : '' ?>>
+                <td align="left" style="font-size:11px; padding:3px 9px"><strong><?php echo $this->escapeHtml((string) $item->getProductName()) ?></strong></td>
+                <td align="center" style="font-size:11px; padding:3px 9px"><?php echo $this->getQty($item) ?></td>
+                <td align="center" style="font-size:11px; padding:3px 9px"><?php echo $this->getQtyOrdered($item) ?></td>
+                <td align="center" style="font-size:11px; padding:3px 9px"><?php echo $this->getQtyFulfilled($item) ?></td>
+                <td align="center" style="font-size:11px; padding:3px 9px"><?php echo $this->getRemainedQty($item) ?></td>
+            </tr>
+        <?php $i++; endforeach; ?>
+    <?php endif; ?>
+    </tbody>
+</table>
