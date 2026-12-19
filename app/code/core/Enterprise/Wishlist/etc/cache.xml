@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<config>
+    <placeholders>
+        <wishlist>
+            <block>enterprise_wishlist/customer_sidebar</block>
+            <placeholder>WISHLIST</placeholder>
+            <container>Enterprise_PageCache_Model_Container_Wishlist</container>
+            <cache_lifetime>86400</cache_lifetime>
+        </wishlist>
+        <wishlist_links>
+            <block>enterprise_wishlist/links</block>
+            <placeholder>WISHLISTLINKS</placeholder>
+            <container>Enterprise_PageCache_Model_Container_Wishlistlinks</container>
+            <cache_lifetime>86400</cache_lifetime>
+        </wishlist_links>
+        <wishlist_list>
+            <block>enterprise_wishlist/behaviour</block>
+            <placeholder>WISHLISTS</placeholder>
+            <container>Enterprise_PageCache_Model_Container_Wishlists</container>
+            <cache_lifetime>86400</cache_lifetime>
+        </wishlist_list>
+    </placeholders>
+</config>

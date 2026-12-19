@@ -1,0 +1,107 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package base_default
+ */
+
+/** @var Enterprise_Wishlist_Block_Widget_Search $this */
+$helper = Mage::helper('enterprise_wishlist');
+$blockId = $this->getBlockId();
+?>
+<div class="widget">
+<div class="block block-gr-search">
+    <div class="block-title">
+        <strong><span><?= $helper->__('Wishlist Search') ?></span></strong>
+    </div>
+    <div class="block-content">
+        <?php if ($this->useSearchFormSelect()): ?>
+        <ul class="form-alt">
+            <li>
+                <label for="<?= $this->escapeHtml($blockId); ?>-search_by" class="required"><strong><?= $helper->__('Search By'); ?></strong> <em>*</em></label>
+                <div class="input-box">
+                    <?= $this->getSearchFormSelect() ?>
+                </div>
+            </li>
+        </ul>
+        <?php endif; ?>
+
+        <script>
+        (function () {
+            const select = document.getElementById(<?= Mage::helper('core')->jsonEncode($blockId . '-search_by') ?>);
+            const nameForm = document.getElementById(<?= Mage::helper('core')->jsonEncode($blockId . '-wishlist-quick-search-widget-name-form') ?>);
+            const emailForm = document.getElementById(<?= Mage::helper('core')->jsonEncode($blockId . '-wishlist-quick-search-widget-email-form') ?>);
+            if (!select) {
+                return;
+            }
+            const toggle = function () {
+                const value = select.value;
+                if (nameForm) {
+                    nameForm.style.display = value === 'name' ? '' : 'none';
+                }
+                if (emailForm) {
+                    emailForm.style.display = value === 'email' ? '' : 'none';
+                }
+            };
+            select.addEventListener('change', toggle);
+            toggle();
+        })();
+        </script>
+
+<?php if ($this->useNameForm()): ?>
+    <form id="<?= $this->escapeHtml($blockId); ?>-wishlist-quick-search-widget-name-form" action="<?= $this->escapeUrl($this->getActionUrl()) ?>" method="get" class="search-form" <?php if ($this->useSearchFormSelect()): ?>style="display:none;"<?php endif; ?>>
+        <ul class="form-alt">
+            <li>
+                <label for="<?= $this->escapeHtml($blockId); ?>-quick_search_firstname" class="required"><?= $helper->__('First Name') ?> <em>*</em></label>
+                <div class="input-box">
+                    <input type="text" class="input-text required-entry validate-name-length" id="<?= $this->escapeHtml($blockId); ?>-quick_search_firstname" name="params[firstname]" />
+                </div>
+            </li>
+            <li>
+                <label for="<?= $this->escapeHtml($blockId); ?>-quick_search_lastname" class="required"><?= $helper->__('Last Name') ?> <em>*</em></label>
+                <div class="input-box">
+                    <input type="text" class="input-text required-entry validate-name-length" id="<?= $this->escapeHtml($blockId); ?>-quick_search_lastname" name="params[lastname]" />
+                </div>
+            </li>
+        </ul>
+        <div class="actions">
+            <input type="hidden" name="params[search]" value="type" />
+            <p class="note"><em>*</em> <?= $helper->__('Enter at least two letters') ?></p>
+            <button type="submit" title="<?= $this->quoteEscape($helper->__('Go')) ?>" class="button"><span><span><?= $helper->__('Search') ?></span></span></button>
+        </div>
+    </form>
+    <script>
+    (function () {
+        new VarienForm(<?= Mage::helper('core')->jsonEncode($blockId . '-wishlist-quick-search-widget-name-form') ?>);
+        Validation.add('validate-name-length', <?= Mage::helper('core')->jsonEncode($this->__('Please enter at least 2 letters.')) ?>, function (v) {
+            return v.length >= 2;
+        });
+    })();
+    </script>
+<?php endif; ?>
+
+<?php if ($this->useEmailForm()): ?>
+    <form id="<?= $this->escapeHtml($blockId); ?>-wishlist-quick-search-widget-email-form" action="<?= $this->escapeUrl($this->getActionUrl()) ?>" method="get" class="search-form" <?php if ($this->useSearchFormSelect()): ?>style="display:none;"<?php endif; ?>>
+        <ul class="form-alt">
+            <li>
+                <label for="<?= $this->escapeHtml($blockId); ?>-quick_search_email" class="required"><?= $helper->__('Owner Email') ?> <em>*</em></label>
+                <div class="input-box">
+                    <input type="email" autocapitalize="off" autocorrect="off" spellcheck="false" class="input-text required-entry validate-email" id="<?= $this->escapeHtml($blockId); ?>-quick_search_email" name="params[email]" />
+                </div>
+            </li>
+        </ul>
+        <div class="actions">
+            <input type="hidden" name="params[search]" value="email" />
+            <button type="submit" title="<?= $this->quoteEscape($helper->__('Go')) ?>" class="button"><span><span><?= $helper->__('Search') ?></span></span></button>
+        </div>
+    </form>
+    <script>
+    new VarienForm(<?= Mage::helper('core')->jsonEncode($blockId . '-wishlist-quick-search-widget-email-form') ?>);
+    </script>
+<?php endif; ?>
+
+    </div>
+</div>
+</div>

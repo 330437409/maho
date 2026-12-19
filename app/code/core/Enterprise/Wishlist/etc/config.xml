@@ -1,0 +1,86 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<config>
+    <modules>
+        <Enterprise_Wishlist>
+            <version>1.12.0.0</version>
+        </Enterprise_Wishlist>
+    </modules>
+    <global>
+        <models>
+            <enterprise_wishlist>
+                <class>Enterprise_Wishlist_Model</class>
+                <resourceModel>enterprise_wishlist_resource</resourceModel>
+            </enterprise_wishlist>
+            <enterprise_wishlist_resource>
+                <class>Enterprise_Wishlist_Model_Resource</class>
+            </enterprise_wishlist_resource>
+        </models>
+        <blocks>
+            <enterprise_wishlist>
+                <class>Enterprise_Wishlist_Block</class>
+            </enterprise_wishlist>
+        </blocks>
+        <helpers>
+            <enterprise_wishlist>
+                <class>Enterprise_Wishlist_Helper</class>
+            </enterprise_wishlist>
+        </helpers>
+    </global>
+    <frontend>
+        <routers>
+            <wishlist>
+                <args>
+                    <modules>
+                        <enterprise_wishlist before="Mage_Wishlist">Enterprise_Wishlist</enterprise_wishlist>
+                    </modules>
+                </args>
+            </wishlist>
+        </routers>
+        <layout>
+            <updates>
+                <enterprise_wishlist>
+                    <file>enterprise_wishlist.xml</file>
+                </enterprise_wishlist>
+            </updates>
+        </layout>
+        <translate>
+            <modules>
+                <Enterprise_Wishlist>
+                    <files>
+                        <default>Enterprise_Wishlist.csv</default>
+                    </files>
+                </Enterprise_Wishlist>
+            </modules>
+        </translate>
+    </frontend>
+    <adminhtml>
+        <layout>
+            <updates>
+                <enterprise_wishlist>
+                    <file>enterprise/wishlist.xml</file>
+                </enterprise_wishlist>
+            </updates>
+        </layout>
+        <translate>
+            <modules>
+                <Enterprise_Wishlist>
+                    <files>
+                        <default>Enterprise_Wishlist.csv</default>
+                    </files>
+                </Enterprise_Wishlist>
+            </modules>
+        </translate>
+    </adminhtml>
+    <default>
+        <wishlist>
+            <general>
+                <multiple_wishlist_number>5</multiple_wishlist_number>
+            </general>
+        </wishlist>
+    </default>
+</config>

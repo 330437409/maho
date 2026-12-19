@@ -1,0 +1,43 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<jstranslator>
+    <!-- enterprise/wishlist.js -->
+    <enterprise-wishlist-name translate="message" module="enterprise_wishlist">
+        <message>Wishlist Name</message>
+    </enterprise-wishlist-name>
+    <enterprise-wishlist-save translate="message" module="enterprise_wishlist">
+        <message>Save</message>
+    </enterprise-wishlist-save>
+    <enterprise-wishlist-cancel translate="message" module="enterprise_wishlist">
+        <message>Cancel</message>
+    </enterprise-wishlist-cancel>
+    <enterprise-wishlist-make-wishlist-public translate="message" module="enterprise_wishlist">
+        <message>Make This Wishlist Public</message>
+    </enterprise-wishlist-make-wishlist-public>
+    <enterprise-wishlist-error-while-creating translate="message" module="enterprise_wishlist">
+        <message>Error happened during wishlist creation. Try again later</message>
+    </enterprise-wishlist-error-while-creating>
+    <enterprise-wishlist-create-new translate="message" module="enterprise_wishlist">
+        <message>Create New Wishlist</message>
+    </enterprise-wishlist-create-new>
+    <enterprise-wishlist-edit translate="message" module="enterprise_wishlist">
+        <message>Edit Wishlist</message>
+    </enterprise-wishlist-edit>
+    <enterprise-wishlist-select-items-to-move translate="message" module="enterprise_wishlist">
+        <message>Select items to move</message>
+    </enterprise-wishlist-select-items-to-move>
+    <enterprise-wishlist-select-items-to-copy translate="message" module="enterprise_wishlist">
+        <message>Select items to copy</message>
+    </enterprise-wishlist-select-items-to-copy>
+    <enterprise-wishlist-add-to translate="message" module="enterprise_wishlist">
+        <message>Add to:</message>
+    </enterprise-wishlist-add-to>
+    <enterprise-wishlist-add-to-wishlist translate="message" module="enterprise_wishlist">
+        <message>Add to Wishlist</message>
+    </enterprise-wishlist-add-to-wishlist>
+    <!-- / enterprise/wishlist.js -->
+</jstranslator>

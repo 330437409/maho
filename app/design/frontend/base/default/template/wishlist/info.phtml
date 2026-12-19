@@ -1,0 +1,74 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package base_default
+ */
+
+/** @var Enterprise_Wishlist_Block_Info $this */
+$wishlist = $this->getWishlistInstance();
+$wishlistItems = $this->getWishlistItems();
+$wishlistItemsCount = $wishlistItems ? count($wishlistItems) : 0;
+?>
+<div class="page-title title-buttons">
+    <?php if ($this->helper('wishlist')->isRssAllow() && $wishlistItemsCount): ?>
+        <a href="<?= $this->escapeUrl($this->helper('wishlist')->getRssUrl((int) $wishlist->getId())) ?>" class="link-rss"><?= $this->__('RSS Feed') ?></a>
+    <?php endif; ?>
+    <h1><?= $this->__('Wishlist Info') ?></h1>
+</div>
+<?php if ($messagesBlock = $this->getMessagesBlock()): ?>
+    <?= $messagesBlock->toHtml() ?>
+<?php endif; ?>
+<div class="info-box">
+    <div class="box-content">
+        <table class="info-table">
+            <col width="1" />
+            <col />
+            <tbody>
+                <tr>
+                    <th><span class="nobr"><?= $this->__('Owner'); ?></span></th>
+                    <td><?= $this->escapeHtml($this->getWishlistOwner()->getName()) ?></td>
+                </tr>
+                <tr>
+                    <th><span class="nobr"><?= $this->__('Name'); ?></span></th>
+                    <td><?= $this->escapeHtml($wishlist->getName()) ?></td>
+                </tr>
+                <tr>
+                    <th><span class="nobr"><?= $this->__('Updated at'); ?></span></th>
+                    <td><?= $this->formatDate($wishlist->getUpdatedAt(), Mage_Core_Model_Locale::FORMAT_TYPE_MEDIUM) ?></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<h2 class="subtitle"><?= $this->__('Wishlist Items') ?></h2>
+<form method="post" action="<?= $this->escapeUrl($this->getToCartUrl()) ?>" id="wishlist-info-form">
+    <?= $this->getBlockHtml('formkey') ?>
+    <?php $this->getChild('items')?->setItems($wishlistItems); ?>
+    <?= $this->getChildHtml('items'); ?>
+    <?php if ($wishlistItemsCount && $this->isSaleable()): ?>
+        <div class="buttons-set buttons-set2">
+            <button type="submit" title="<?= $this->quoteEscape($this->__('Add to Cart')) ?>" class="button btn-add"><span><span><?= $this->__('Add to Cart') ?></span></span></button>
+        </div>
+    <?php endif; ?>
+</form>
+<script>
+(function () {
+    const form = document.getElementById('wishlist-info-form');
+    if (!form) {
+        return;
+    }
+    form.addEventListener('submit', function (event) {
+        if (!form.querySelector('input.select:checked')) {
+            event.preventDefault();
+            window.alert(<?= Mage::helper('core')->jsonEncode($this->__('You must select items to add to cart')) ?>);
+        }
+    });
+})();
+</script>
+<div class="buttons-set">
+    <p class="back-link"><a href="<?= $this->escapeUrl($this->getBackUrl()) ?>"><small>&laquo; </small><?= $this->__('Back') ?></a></p>
+</div>

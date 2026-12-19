@@ -1,0 +1,72 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package base_default
+ */
+
+/** @var Enterprise_Wishlist_Block_Search_Form $this */
+?>
+<div class="page-title">
+    <h1><?= $this->getFormHeader() ?></h1>
+</div>
+
+<?php if ($messagesBlock = $this->getMessagesBlock()): ?>
+    <?= $messagesBlock->toHtml() ?>
+<?php endif; ?>
+<form action="<?= $this->escapeUrl($this->getActionUrl()) ?>" method="get" id="wishlist_search_form">
+    <div class="fieldset">
+        <h2 class="legend"><?= $this->__('Search Options') ?></h2>
+        <ul class="form-list">
+            <li class="fields">
+                <div class="field">
+                    <label for="params_firstname" class="required"><em>*</em><?= $this->__('First Name') ?></label>
+                    <div class="input-box">
+                        <input name="params[firstname]" id="params_firstname" type="text" value="<?= $this->getFormData('firstname') ?>" class="input-text required-entry" />
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="params_lastname" class="required"><em>*</em><?= $this->__('Last Name') ?></label>
+                    <div class="input-box">
+                        <input name="params[lastname]" id="params_lastname" type="text" value="<?= $this->getFormData('lastname') ?>" class="input-text required-entry" />
+                    </div>
+                </div>
+            </li>
+        </ul>
+    </div>
+
+    <div class="buttons-set form-buttons">
+        <input type="hidden" name="params[search]" value="type" />
+        <button type="submit" class="button"><span><span><?= $this->__('Search') ?></span></span></button>
+    </div>
+    <p class="required"><?= $this->__('* Required Fields') ?></p>
+</form>
+
+<div class="divider"></div>
+
+<form action="<?= $this->escapeUrl($this->getActionUrl()) ?>" method="get" id="wishlist_search_email_form">
+    <div class="fieldset">
+        <ul class="form-list">
+            <li>
+                <label for="params_email" class="required"><em>*</em><?= $this->__('Owner Email') ?></label>
+                <div class="input-box">
+                    <input name="params[email]" id="params_email" type="email" autocapitalize="off" autocorrect="off" spellcheck="false" value="<?= $this->getFormData('email') ?>" class="input-text required-entry validate-email" />
+                </div>
+            </li>
+        </ul>
+    </div>
+    <div class="buttons-set form-buttons">
+        <input type="hidden" name="params[search]" value="email" />
+        <button type="submit" class="button"><span><span><?= $this->__('Search') ?></span></span></button>
+    </div>
+    <p class="required"><?= $this->__('* Required Fields') ?></p>
+</form>
+
+<div class="divider"></div>
+
+<script>
+new VarienForm('wishlist_search_form');
+new VarienForm('wishlist_search_email_form');
+</script>
