@@ -1,0 +1,32 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Reward
+ */
+
+/** @var Enterprise_Reward_Block_Adminhtml_Sales_Order_Creditmemo_Reward $this */
+?>
+<?php if ($this->canRefundRewardPoints()): ?>
+    <p>
+        <label for="creditmemo_refund_reward_points_enable"><?= Mage::helper('enterprise_reward')->__('Refund Reward Points') ?></label>
+        <input type="checkbox" name="creditmemo[refund_reward_points_enable]" value="1" id="creditmemo_refund_reward_points_enable">
+        <input type="text" name="creditmemo[refund_reward_points]" value="<?= $this->getRefundRewardPointsBalance() ?>" id="creditmemo_refund_reward_points" class="input-text not-negative-amount" style="width: 60px; text-align: right;">
+        <script>
+        (function() {
+            const enable = document.getElementById('creditmemo_refund_reward_points_enable');
+            const input = document.getElementById('creditmemo_refund_reward_points');
+            if (!enable || !input) {
+                return;
+            }
+            function toggleRewardPointsRefundAmount() {
+                input.disabled = !enable.checked;
+            }
+            enable.addEventListener('change', toggleRewardPointsRefundAmount);
+            toggleRewardPointsRefundAmount();
+        })();
+        </script>
+    </p>
+<?php endif; ?>

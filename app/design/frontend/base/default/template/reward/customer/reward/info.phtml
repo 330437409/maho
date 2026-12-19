@@ -1,0 +1,59 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Reward
+ */
+
+/** @var Enterprise_Reward_Block_Customer_Reward_Info $this */
+$helper = Mage::helper('enterprise_reward');
+$maxBalance = (int) $this->getData('max_balance');
+$minBalance = (int) $this->getData('min_balance');
+$expireIn = (int) $this->getData('expire_in');
+$pointsBalance = (int) $this->getData('points_balance');
+$currencyBalance = (float) $this->getData('currency_balance');
+$ptsToAmountRateAmount = (float) $this->getData('pts_to_amount_rate_amount');
+$amountToPtsRatePts = (int) $this->getData('amount_to_pts_rate_pts');
+$amountToPtsRateAmount = (float) $this->getData('amount_to_pts_rate_amount');
+$ptsToAmountRatePts = (int) $this->getData('pts_to_amount_rate_pts');
+?>
+<div class="box info-box">
+    <h2 class="box-title"><?= $this->__('Reward points balance Information') ?> <span class="separator">|</span> <a href="<?= $this->escapeUrl($helper->getLandingPageUrl()) ?>"><?= $this->__('Learn more...') ?></a></h2>
+    <dl class="box-content">
+        <dt><?= $this->__('Your current balance is %s.', $helper->formatReward($pointsBalance, $currencyBalance)) ?></dt>
+        <dt><?= $this->__('Current exchange rates:') ?></dt>
+        <?php if ($ptsToAmountRateAmount || $amountToPtsRatePts): ?>
+            <?php if ($ptsToAmountRateAmount): ?>
+                <dd><?= $this->__('Each %s can be redeemed for %s.', $helper->formatReward($ptsToAmountRatePts, null, null, '<strong>%s</strong>'), '<strong>' . $helper->formatAmount($ptsToAmountRateAmount) . '</strong>') ?></dd>
+            <?php endif; ?>
+            <?php if ($amountToPtsRatePts): ?>
+                <dd><?= $this->__('Each %s spent will earn %s.', '<strong>' . $helper->formatAmount($amountToPtsRateAmount) . '</strong>', $helper->formatReward($amountToPtsRatePts, null, null, '<strong>%s</strong>')) ?></dd>
+            <?php endif; ?>
+        <?php else: ?>
+            <dd><?= $this->__('None.') ?></dd>
+        <?php endif; ?>
+        <?php if ($maxBalance || $minBalance): ?>
+            <dt><?= $this->__('Balance limitations:') ?></dt>
+            <?php if ($maxBalance): ?>
+                <dd><?= $this->__('Balance is capped at %s.', $helper->formatReward($maxBalance)) ?></dd>
+                <?php if ($this->getData('is_max_balance_reached')): ?>
+                    <dd class="warning"><?= $this->__('Maximum balance is reached.') ?></dd>
+                <?php endif; ?>
+            <?php endif; ?>
+            <?php if ($minBalance): ?>
+                <dd><?= $this->__('Minimum Balance in order to redeem: %s.', $helper->formatReward($minBalance)) ?></dd>
+                <?php if (!$this->getData('is_min_balance_reached')): ?>
+                    <dd class="warning"><?= $this->__('Minimum balance for redeeming points is not reached.') ?></dd>
+                <?php endif; ?>
+            <?php endif; ?>
+        <?php endif; ?>
+        <?php if ($expireIn): ?>
+            <dt><?= $this->__('Each earned reward points record expires in %s days.', '<span>' . $expireIn . '</span>') ?></dt>
+            <?php if ($this->getData('is_history_published')): ?>
+                <dd><?= $this->__('Refer to reward points history to see if a specific record expires and when.') ?></dd>
+            <?php endif; ?>
+        <?php endif; ?>
+    </dl>
+</div>

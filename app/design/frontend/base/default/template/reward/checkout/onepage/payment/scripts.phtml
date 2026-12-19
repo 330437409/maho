@@ -1,0 +1,15 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Reward
+ */
+
+/** @var Enterprise_Reward_Block_Checkout_Payment_Additional $this */
+$quote = $this->getQuote();
+?>
+<?php if ($this->getCanUseRewardPoints() && $quote instanceof Mage_Sales_Model_Quote): ?>
+window.quoteBaseGrandTotal = <?= (float) $quote->getData('base_grand_total') ?>;
+<?php endif; ?>

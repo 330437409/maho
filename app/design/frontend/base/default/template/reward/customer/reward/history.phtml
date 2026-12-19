@@ -1,0 +1,64 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Reward
+ */
+
+/** @var Enterprise_Reward_Block_Customer_Reward_History $this */
+$history = $this->getHistory();
+?>
+<div class="box">
+    <h2 class="sub-title"><?= $this->__('Balance History') ?></h2>
+
+    <?php if ($history): ?>
+        <?= $this->getChildHtml('pager') ?>
+
+        <table id="reward-history" class="data-table">
+            <col width="1" />
+            <col width="1" />
+            <col width="1" />
+            <col />
+            <col width="1" />
+            <thead>
+                <tr>
+                    <th class="balance"><?= $this->__('Balance') ?></th>
+                    <th class="amount"><?= $this->__('Amount') ?></th>
+                    <th class="points"><?= $this->__('Points') ?></th>
+                    <th class="reason"><?= $this->__('Reason') ?></th>
+                    <th class="date"><?= $this->__('Date') ?></th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($history as $item): ?>
+                    <?php if (!$item instanceof Enterprise_Reward_Model_Reward_History): ?>
+                        <?php continue; ?>
+                    <?php endif; ?>
+                    <tr>
+                        <td class="a-right balance"><?= $this->getPointsBalance($item) ?></td>
+                        <td class="a-right amount"><?= $this->getCurrencyBalance($item) ?></td>
+                        <td class="a-right points"><?= $this->getPointsDelta($item) ?></td>
+                        <td class="reason">
+                            <?= $this->escapeHtml($this->getMessage($item)) ?>
+                            <?php $explanation = $this->getExplanation($item); ?>
+                            <?php if ($explanation): ?><br /><small><?= $this->escapeHtml($explanation) ?></small><?php endif; ?>
+                        </td>
+                        <td class="date">
+                            <span class="nobr"><?= $this->getDate($item) ?></span>
+                            <?php $expirationDate = $this->getExpirationDate($item); ?>
+                            <?php if ($expirationDate): ?>
+                                <small class="nobr"><?= $this->__('Expires on %s', $expirationDate) ?></small>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+
+        <?= $this->getChildHtml('pager') ?>
+    <?php else: ?>
+        <p><?= $this->__('There is no balance history yet.') ?></p>
+    <?php endif; ?>
+</div>

@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<config>
+    <api2>
+        <resources>
+            <order>
+                <attributes>
+                    <reward_points_balance>Reward Points Balance</reward_points_balance>
+                    <reward_currency_amount>Reward Currency Amount</reward_currency_amount>
+                    <base_reward_currency_amount>Base Rewards Currency Amount</base_reward_currency_amount>
+                </attributes>
+                <include_attributes>
+                    <customer>
+                        <read>
+                            <reward_points_balance>1</reward_points_balance>
+                            <reward_currency_amount>1</reward_currency_amount>
+                        </read>
+                    </customer>
+                </include_attributes>
+            </order>
+            <customer>
+                <exclude_attributes>
+                    <admin>
+                        <read>
+                            <reward_warning_notification>1</reward_warning_notification>
+                            <reward_update_notification>1</reward_update_notification>
+                        </read>
+                        <write>
+                            <reward_warning_notification>1</reward_warning_notification>
+                            <reward_update_notification>1</reward_update_notification>
+                        </write>
+                    </admin>
+                </exclude_attributes>
+            </customer>
+        </resources>
+    </api2>
+</config>

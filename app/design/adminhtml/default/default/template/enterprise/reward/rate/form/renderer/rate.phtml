@@ -1,0 +1,23 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Reward
+ */
+
+/** @var Enterprise_Reward_Block_Adminhtml_Reward_Rate_Edit_Form_Renderer_Rate $this */
+$element = $this->getElement();
+if (!$element) {
+    return;
+}
+?>
+<tr>
+    <td class="label"><?= $this->escapeHtml((string) $element->getLabel()) ?></td>
+    <td class="value">
+        <input type="text" class="input-text" style="width:125px" name="rate[value]" value="<?= $this->escapeHtml((string) $this->getValue()) ?>"/>
+        &nbsp;&raquo;&nbsp;
+        <input type="text" class="input-text" style="width:125px" name="rate[equal_value]" value="<?= $this->escapeHtml((string) $this->getEqualValue()) ?>"/>
+    </td>
+</tr>
