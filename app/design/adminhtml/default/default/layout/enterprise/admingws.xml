@@ -1,0 +1,65 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<layout>
+    <!-- add gws multiselect to admin roles edit page -->
+    <adminhtml_permissions_role_editrole>
+        <reference name="adminhtml.permissions.tab.rolesedit">
+            <block type="enterprise_admingws/adminhtml_permissions_tab_rolesedit_gws" as="gws" template="enterprise/admingws/permissions/rolesedit/gws.phtml"/>
+        </reference>
+    </adminhtml_permissions_role_editrole>
+
+    <!-- override roles grid to add website/store columns -->
+    <adminhtml_permissions_role_index>
+        <reference name="adminhtml.permission.role.index">
+            <action method="unsetChild"><alias>grid</alias></action>
+            <block type="enterprise_admingws/adminhtml_permissions_grid_role" name="adminhtml.permission.role.grid" as="grid"/>
+        </reference>
+    </adminhtml_permissions_role_index>
+    <adminhtml_permissions_role_rolegrid>
+        <block type="enterprise_admingws/adminhtml_permissions_grid_role" name="adminhtml.permission.role.grid"/>
+    </adminhtml_permissions_role_rolegrid>
+<!--
+    <adminhtml_system_config_edit>
+        <reference name="left">
+            <remove name="adminhtml.system.config.switcher"/>
+            <block type="enterprise_permissions/system_config_switcher" name="enterprise.system.config.switcher" template="enterprise/permissions/system/config/switcher.phtml" before="-"/>
+        </reference>
+    </adminhtml_system_config_edit>
+
+    <adminhtml_catalog_product_edit>
+        <reference name="left">
+            <remove name="store_switcher"/>
+            <block type="enterprise_permissions/store_switcher" name="permissions_store_switcher" template="enterprise/permissions/store/switcher.phtml" before="-"></block>
+        </reference>
+    </adminhtml_catalog_product_edit>
+
+    <adminhtml_catalog_product_index>
+        <reference name="products_list">
+            <remove name="store_switcher"/>
+            <block type="enterprise_permissions/store_switcher" name="permissions_store_switcher" as="store_switcher" template="enterprise/permissions/store/switcher.phtml">
+                <action method="setUseConfirm"><params>0</params></action>
+            </block>
+        </reference>
+    </adminhtml_catalog_product_index>
+
+    <adminhtml_dashboard_index>
+        <reference name="dashboard">
+            <remove name="store_switcher"/>
+            <block type="enterprise_permissions/store_switcher" name="permissions_store_switcher" as="store_switcher" template="enterprise/permissions/store/switcher.phtml">
+                <action method="setUseConfirm"><params>0</params></action>
+            </block>
+        </reference>
+    </adminhtml_dashboard_index>
+
+    <adminhtml_catalog_product_action_attribute_edit>
+        <reference name="left">
+            <remove name="store_switcher"/>
+            <block type="enterprise_permissions/store_switcher" name="permissions_store_switcher" template="enterprise/permissions/store/switcher.phtml" before="-"></block>
+        </reference>
+    </adminhtml_catalog_product_action_attribute_edit>
+-->
+</layout>
