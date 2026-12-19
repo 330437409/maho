@@ -1,0 +1,236 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Invitation
+ */
+
+/** @var Enterprise_Invitation_Block_Adminhtml_Invitation_View_Tab_General $this */
+$helper = $this->helper('enterprise_invitation');
+$invitation = $this->getInvitation();
+?>
+    <div class="entry-edit">
+         <div class="entry-edit-head">
+            <h4 class="icon-head head-invitation"><?= $helper->__('Invitation Information') ?></h4>
+        </div>
+        <div class="fieldset">
+            <table cellspacing="0" class="form-list">
+            <col/>
+            <col width="50%"/>
+            <col width="50%"/>
+            <col />
+            <col />
+            <tr>
+                <td class="label"><label><?= $helper->__('Send At') ?></label></td>
+                <td><strong><?= $this->formatDate($invitation->getDate(), 'medium', true) ?></strong></td>
+                <td rowspan="5"></td>
+                <td class="label" rowspan="5"><label><?= $helper->__('Invitation Message') ?></label></td>
+                <td class="value" rowspan="5">
+                    <?php if ($this->canEditMessage()): ?>
+                    <textarea name="message" rows="5"><?= $this->escapeHtml((string) $invitation->getMessage()) ?></textarea>
+                    <div class="clearer"></div>
+                    <?= $this->getSaveMessageButtonHtml() ?>
+                    <?php else: ?>
+                        <strong><?php if ($invitation->getMessage()): ?>
+                        <?= $this->escapeHtml((string) $invitation->getMessage()) ?>
+                        <?php else: ?>
+                        <?= $helper->__('N/A') ?>
+                        <?php endif; ?></strong>
+                        <textarea style="height:1px; visibility: hidden"><?= $this->escapeHtml((string) $invitation->getMessage()) ?></textarea>
+                    <?php endif; ?>
+                </td>
+            </tr>
+            <tr>
+                <td class="label"><label><?= $helper->__('Email') ?><?php if ($this->canEditMessage()): ?><span class="required">*</span><?php endif; ?></label></td>
+                <td>
+                <?php if ($this->canEditMessage()): ?>
+                    <input type="text" class="required-entry input-text validate-email" name="email" value="<?= $this->escapeHtml((string) $invitation->getEmail()) ?>" />
+                <?php else: ?>
+                    <strong><?= $this->escapeHtml((string) $invitation->getEmail()) ?></strong>
+                <?php endif; ?>
+                </td>
+            </tr>
+            <tr>
+                <td class="label"><label><?= $helper->__('Status') ?></label></td>
+                <td><strong><?= $helper->getInvitationStatusText($invitation) ?></strong></td>
+            </tr>
+            <tr>
+                <td class="label"><label><?= $helper->__('Website') ?></label></td>
+                <td><strong><?= $this->escapeHtml($this->getWebsiteName()) ?></strong></td>
+            </tr>
+            <tr>
+                <td class="label"><label><?= $helper->__('Store View') ?></label></td>
+                <td><strong><?= $this->escapeHtml($this->getStoreName()) ?></strong></td>
+            </tr>
+            <tr>
+                <td class="label"><label><?= $helper->__('Invitee Group') ?></label></td>
+                <td><strong><?= $this->getCustomerGroupCode($invitation->getGroupId(), true) ?></strong></td>
+            </tr>
+            <tr>
+                <td class="label"><label><?= $helper->__('Signed Up At') ?></label></td>
+                <td><strong>
+                <?php if ($invitation->getSignupDate()): ?>
+                    <?= $this->formatDate($invitation->getSignupDate(), 'medium', true) ?>
+                <?php else: ?>
+                    <?= $helper->__('N/A') ?>
+                <?php endif; ?>
+                </strong></td>
+            </tr>
+            <tr>
+                <td class="label"><label><?= $helper->__('Invitation URL') ?></label></td>
+                <td>
+                    <strong>
+                    <?php if ($url = $this->getInvitationUrl()): ?>
+                        <a href="<?= $url ?>" target="_blank"><?= $helper->__('Link') ?></a>
+                    <?php else: ?>
+                        <?= $helper->__('N/A') ?>
+                    <?php endif; ?>
+                    </strong>
+                </td>
+            </tr>
+            </table>
+        </div>
+    </div>
+<div class="box-left">
+    <div class="entry-edit">
+        <div class="entry-edit-head">
+            <h4 class="icon-head head-invitation"><?= $helper->__('Invitee Information') ?></h4>
+        </div>
+        <div class="fieldset">
+            <table cellspacing="0" class="form-list">
+            <tr>
+                <td class="label"><label><?= $helper->__('Customer ID') ?></label></td>
+                <td><strong>
+                <?php if ($invitation->getReferralId()): ?>
+                    <?php if ($this->canShowReferralLink()): ?>
+                        <a target="_blank" href="<?= $this->getUrl('adminhtml/customer/edit', ['id' => $invitation->getReferralId()]) ?>"><?= $invitation->getReferralId() ?></a>
+                    <?php else: ?>
+                        <?= $invitation->getReferralId() ?>
+                    <?php endif; ?>
+                <?php else: ?>
+                    <?= $helper->__('N/A') ?>
+                <?php endif; ?></strong></td>
+            </tr>
+            <tr>
+                <td class="label"><label><?= $helper->__('Customer Group') ?></label></td>
+                <td><strong>
+                <?php if ($this->getReferral()): ?>
+                    <?= $this->getCustomerGroupCode($this->getReferral()->getGroupId()) ?>
+                <?php else: ?>
+                    <?= $helper->__('N/A') ?>
+                <?php endif; ?></strong></td>
+            </tr>
+            <tr>
+                <td class="label"><label><?= $helper->__('First Name') ?></label></td>
+                <td><strong>
+                <?php if ($this->getReferral()): ?>
+                    <?= $this->escapeHtml((string) $this->getReferral()->getFirstname()) ?>
+                <?php else: ?>
+                    <?= $helper->__('N/A') ?>
+                <?php endif; ?></strong></td>
+            </tr>
+            <tr>
+            <td class="label"><label><?= $helper->__('Last Name') ?></label></td>
+                <td><strong>
+                <?php if ($this->getReferral()): ?>
+                    <?= $this->escapeHtml((string) $this->getReferral()->getLastname()) ?>
+                <?php else: ?>
+                    <?= $helper->__('N/A') ?>
+                <?php endif; ?></strong></td>
+            </tr>
+            <tr>
+            <td class="label"><label><?= $helper->__('Email') ?></label></td>
+                <td><strong>
+                <?php if ($this->getReferral()): ?>
+                    <?= $this->escapeHtml((string) $this->getReferral()->getEmail()) ?>
+                <?php else: ?>
+                    <?= $helper->__('N/A') ?>
+                <?php endif; ?></strong></td>
+            </tr>
+            <tr>
+                <td class="label"><label><?= $helper->__('Sign Up At') ?></label></td>
+                <td><strong>
+                <?php if ($this->getReferral()): ?>
+                    <?= $this->formatDate($this->getReferral()->getCreatedAt(), 'medium', true) ?>
+                <?php else: ?>
+                    <?= $helper->__('N/A') ?>
+                <?php endif; ?></strong></td>
+            </tr>
+            </table>
+        </div>
+    </div>
+</div>
+<div class="box-right">
+    <div class="entry-edit">
+        <div class="entry-edit-head">
+            <h4 class="icon-head head-invitation"><?= $helper->__('Inviter Information') ?></h4>
+        </div>
+        <?php if ($this->isInvitedByAdmin()): ?>
+        <div class="fieldset">
+            <?= $helper->__('Admin') ?>
+        </div>
+        <?php else: ?>
+        <div class="fieldset">
+            <table cellspacing="0" class="form-list">
+            <tr>
+                <td class="label"><label><?= $helper->__('Customer ID') ?></label></td>
+                <td><strong>
+                <?php if ($invitation->getCustomerId()): ?>
+                    <a target="_blank" href="<?= $this->getUrl('adminhtml/customer/edit', ['id' => $invitation->getCustomerId()]) ?>"><?= $invitation->getCustomerId() ?></a>
+                <?php else: ?>
+                    <?= $helper->__('N/A') ?>
+                <?php endif; ?></strong></td>
+            </tr>
+            <tr>
+                <td class="label"><label><?= $helper->__('Customer Group') ?></label></td>
+                <td><strong>
+                <?php if ($this->getCustomer()): ?>
+                    <?= $this->getCustomerGroupCode($this->getCustomer()->getGroupId()) ?>
+                <?php else: ?>
+                    <?= $helper->__('N/A') ?>
+                <?php endif; ?></strong></td>
+            </tr>
+            <tr>
+                <td class="label"><label><?= $helper->__('First Name') ?></label></td>
+                <td><strong>
+                <?php if ($this->getCustomer()): ?>
+                    <?= $this->escapeHtml((string) $this->getCustomer()->getFirstname()) ?>
+                <?php else: ?>
+                    <?= $helper->__('N/A') ?>
+                <?php endif; ?></strong></td>
+            </tr>
+            <tr>
+            <td class="label"><label><?= $helper->__('Last Name') ?></label></td>
+                <td><strong>
+                <?php if ($this->getCustomer()): ?>
+                    <?= $this->escapeHtml((string) $this->getCustomer()->getLastname()) ?>
+                <?php else: ?>
+                    <?= $helper->__('N/A') ?>
+                <?php endif; ?></strong></td>
+            </tr>
+            <tr>
+            <td class="label"><label><?= $helper->__('Email') ?></label></td>
+                <td><strong>
+                <?php if ($this->getCustomer()): ?>
+                    <?= $this->escapeHtml((string) $this->getCustomer()->getEmail()) ?>
+                <?php else: ?>
+                    <?= $helper->__('N/A') ?>
+                <?php endif; ?></strong></td>
+            </tr>
+            <tr>
+                <td class="label"><label><?= $helper->__('Sign Up At') ?></label></td>
+                <td><strong>
+                <?php if ($this->getCustomer()): ?>
+                    <?= $this->formatDate($this->getCustomer()->getCreatedAt(), 'medium', true) ?>
+                <?php else: ?>
+                    <?= $helper->__('N/A') ?>
+                <?php endif; ?></strong></td>
+            </tr>
+            </table>
+        </div>
+        <?php endif; ?>
+    </div>
+</div>
+<div class="clear"></div>
