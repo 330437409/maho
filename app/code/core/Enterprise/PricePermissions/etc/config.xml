@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<config>
+    <modules>
+        <Enterprise_PricePermissions>
+            <version>1.11.0.0</version>
+        </Enterprise_PricePermissions>
+    </modules>
+    <global>
+        <models>
+            <enterprise_pricepermissions>
+                <class>Enterprise_PricePermissions_Model</class>
+            </enterprise_pricepermissions>
+        </models>
+        <helpers>
+            <enterprise_pricepermissions>
+                <class>Enterprise_PricePermissions_Helper</class>
+            </enterprise_pricepermissions>
+        </helpers>
+        <blocks>
+            <enterprise_pricepermissions>
+                <class>Enterprise_PricePermissions_Block</class>
+            </enterprise_pricepermissions>
+        </blocks>
+    </global>
+</config>

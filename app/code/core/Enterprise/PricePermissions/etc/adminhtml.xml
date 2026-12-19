@@ -1,0 +1,35 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<config>
+    <acl>
+        <resources>
+            <admin>
+                <children>
+                    <catalog>
+                        <children>
+                            <products>
+                                <children>
+                                    <read_product_price translate="title" module="enterprise_pricepermissions">
+                                        <title>Read Product Price</title>
+                                        <children>
+                                            <edit_product_price translate="title" module="enterprise_pricepermissions">
+                                                <title>Edit Product Price</title>
+                                            </edit_product_price>
+                                        </children>
+                                    </read_product_price>
+                                    <edit_product_status translate="title" module="enterprise_pricepermissions">
+                                        <title>Edit Product Status</title>
+                                    </edit_product_status>
+                                </children>
+                            </products>
+                        </children>
+                    </catalog>
+                </children>
+            </admin>
+        </resources>
+    </acl>
+</config>
