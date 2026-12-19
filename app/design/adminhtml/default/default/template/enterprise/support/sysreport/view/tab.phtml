@@ -1,0 +1,31 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_Support
+ */
+
+/** @var Enterprise_Support_Block_Adminhtml_Sysreport_View_Tab $this */
+/** @var Enterprise_Support_Helper_Data $helper */
+$helper = Mage::helper('enterprise_support');
+?>
+<?php foreach ($this->getGrids() as $title => $gridData): ?>
+    <div class="entry-edit sysreport-fieldset">
+        <div class="entry-edit-head">
+            <a href="#" onclick="toggleGridFieldSet(this, 'grid_fieldset_<?= md5($title) ?>'); return false;"><?= $helper->getReportTitle($title) . ($gridData->getData('data_count') > 0 ? ' (' . $gridData->getData('data_count') . ')' : '') ?></a>
+        </div>
+        <div class="fieldset" id="grid_fieldset_<?= md5($title) ?>">
+            <?php
+            $error = $gridData->getData('error');
+            $gridObject = $gridData->getData('grid_object');
+            if ($error) {
+                echo $error;
+            } elseif ($gridObject instanceof Enterprise_Support_Block_Adminhtml_Sysreport_View_Tab_Grid) {
+                echo $gridObject->getHtml();
+            }
+            ?>
+        </div>
+    </div>
+<?php endforeach; ?>
