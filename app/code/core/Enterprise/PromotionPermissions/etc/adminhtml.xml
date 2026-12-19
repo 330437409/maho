@@ -1,0 +1,34 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<config>
+    <acl>
+        <resources>
+            <admin>
+                <children>
+                    <promo>
+                        <children>
+                            <catalog>
+                                <children>
+                                    <edit translate="title" module="enterprise_promotionpermissions">
+                                        <title>Edit Catalog Price Rules</title>
+                                    </edit>
+                                </children>
+                            </catalog>
+                            <quote>
+                                <children>
+                                    <edit translate="title" module="enterprise_promotionpermissions">
+                                        <title>Edit Shopping Cart Price Rules</title>
+                                    </edit>
+                                </children>
+                            </quote>
+                        </children>
+                    </promo>
+                </children>
+            </admin>
+        </resources>
+    </acl>
+</config>
