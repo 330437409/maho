@@ -1,0 +1,21 @@
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const serverType = document.getElementById('server_type');
+    if (!serverType) {
+        return;
+    }
+    const updateFields = function () {
+        const serverTypeValue = serverType.value || '';
+        document.querySelectorAll('.server-dependent').forEach(function (element) {
+            const row = element.closest('tr') || element.closest('.form-list tr') || element.parentElement;
+            const isVisible = element.classList.contains(serverTypeValue + '-server');
+            if (row) {
+                row.style.display = isVisible ? '' : 'none';
+            }
+            element.disabled = !isVisible;
+        });
+    };
+    serverType.addEventListener('change', updateFields);
+    updateFields();
+});
+</script>
