@@ -1,0 +1,116 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_CustomerBalance
+ */
+
+/** @var Enterprise_CustomerBalance_Block_Checkout_Onepage_Payment_Additional $this */
+$quote = $this->getQuote();
+$used = $this->isCustomerBalanceUsed();
+$usedBaseAmount = $quote ? (float) $quote->getBaseCustomerBalAmountUsed() : 0.0;
+$balance = (float) $this->getBalance();
+$formattedBalance = (string) $this->helper('core')->currency($balance);
+?>
+<?php if ($this->isAllowed()): ?>
+    <div class="checkout-multishipping-payment-customerbalance" id="customerbalance_block">
+        <input type="checkbox" class="checkbox" name="payment[use_customer_balance]" value="1" id="use_customer_balance"<?php if ($used): ?> checked<?php endif; ?>>
+        <label for="use_customer_balance"><strong><?= $this->helper('enterprise_customerbalance')->__('Use Store Credit (%s available)', $this->escapeHtml($formattedBalance)) ?></strong></label>
+    </div>
+    <script>
+    (function() {
+        window.customerBalanceSubstracted = <?= $used ? 'true' : 'false' ?>;
+        const customerBalanceAmount = <?= $this->helper('core')->jsonEncode($balance) ?>;
+        if (window.customerBalanceSubstracted) {
+            window.quoteBaseGrandTotal = Number(window.quoteBaseGrandTotal || 0) + <?= $usedBaseAmount ?>;
+            window.customerBalanceSubstracted = false;
+        }
+
+        function switchCustomerBalanceCheckbox() {
+            const checkbox = document.getElementById('use_customer_balance');
+            if (!checkbox) {
+                return;
+            }
+            let quoteBaseGrandTotal = Number(window.quoteBaseGrandTotal || 0);
+            const form = document.getElementById('multishipping-billing-form');
+            const paymentMethods = document.getElementById('payment-methods');
+            const block = document.getElementById('customerbalance_block');
+
+            if (!window.customerBalanceSubstracted && checkbox.checked) {
+                quoteBaseGrandTotal -= customerBalanceAmount;
+                window.customerBalanceSubstracted = true;
+            }
+            if (window.customerBalanceSubstracted && !checkbox.checked) {
+                quoteBaseGrandTotal += customerBalanceAmount;
+                window.customerBalanceSubstracted = false;
+            }
+            window.quoteBaseGrandTotal = quoteBaseGrandTotal;
+
+            if (quoteBaseGrandTotal < 0.0001) {
+                const elements = form ? Array.from(form.elements || []) : [];
+                elements.forEach(function(element) {
+                    if (element.name === 'payment[method]') {
+                        if (checkbox.checked) {
+                            element.disabled = true;
+                            if (element.value === 'free' && element.type === 'radio') {
+                                element.disabled = true;
+                                if (element.parentElement) {
+                                    element.parentElement.style.display = 'none';
+                                }
+                            }
+                        } else if (element.value !== 'free') {
+                            element.disabled = false;
+                        }
+                    }
+                });
+
+                if (checkbox.checked) {
+                    if (paymentMethods) {
+                        paymentMethods.style.display = 'none';
+                    }
+                    if (block && !document.getElementById('customerbalance_hidden_payment')) {
+                        const hidden = document.createElement('input');
+                        hidden.type = 'hidden';
+                        hidden.name = 'payment[method]';
+                        hidden.value = 'free';
+                        hidden.id = 'customerbalance_hidden_payment';
+                        block.appendChild(hidden);
+                    }
+                } else {
+                    const hidden = document.getElementById('customerbalance_hidden_payment');
+                    if (hidden && hidden.parentNode) {
+                        hidden.parentNode.removeChild(hidden);
+                    }
+                    if (paymentMethods) {
+                        paymentMethods.style.display = '';
+                    }
+                }
+            } else {
+                const elements = form ? Array.from(form.elements || []) : [];
+                elements.forEach(function(element) {
+                    if (element.name === 'payment[method]' && element.value !== 'free') {
+                        element.disabled = false;
+                    }
+                });
+                if (paymentMethods) {
+                    paymentMethods.style.display = '';
+                }
+            }
+        }
+
+        const multishippingCheckbox = document.getElementById('use_customer_balance');
+        if (multishippingCheckbox) {
+            multishippingCheckbox.addEventListener('click', switchCustomerBalanceCheckbox);
+        }
+        window.addEventListener('load', switchCustomerBalanceCheckbox);
+        window.addEventListener('load', function() {
+            const checkbox = document.getElementById('use_customer_balance');
+            if (checkbox) {
+                checkbox.disabled = false;
+            }
+        });
+    })();
+    </script>
+<?php endif; ?>

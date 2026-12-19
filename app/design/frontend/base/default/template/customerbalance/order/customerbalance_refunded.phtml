@@ -1,0 +1,21 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_CustomerBalance
+ */
+
+/** @var Enterprise_CustomerBalance_Block_Sales_Order_Customerbalance $this */
+$_order = $this->getOrder();
+$_source = $this->getSource();
+?>
+<?php if ($_order && $_source && $_source->getCustomerBalTotalRefunded()): ?>
+<tr>
+    <td <?= $this->getLabelProperties() ?>>
+        <?= $this->helper('enterprise_customerbalance')->__('Refunded to Store Credit') ?>
+    </td>
+    <td <?= $this->getValueProperties() ?>><?= $_order->formatPrice((float) $_source->getCustomerBalTotalRefunded()) ?></td>
+</tr>
+<?php endif; ?>

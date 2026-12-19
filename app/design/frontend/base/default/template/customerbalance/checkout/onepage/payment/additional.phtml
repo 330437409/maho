@@ -1,0 +1,233 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_CustomerBalance
+ */
+
+/** @var Enterprise_CustomerBalance_Block_Checkout_Onepage_Payment_Additional $this */
+if (!$this->isDisplayContainer()) {
+    return;
+}
+$quote = $this->getQuote();
+$used = $this->isCustomerBalanceUsed();
+$usedBaseAmount = $quote ? (float) $quote->getBaseCustomerBalAmountUsed() : 0.0;
+$balance = (float) $this->getBalance();
+$formattedBalance = (string) $this->helper('core')->currency($balance);
+$isFullyPaid = $this->isFullyPaidAfterApplication();
+?>
+    <dl class="sp-methods checkout-onepage-payment-additional-customerbalance" id="customerbalance_placer">
+        <dt>
+            <input type="checkbox" class="checkbox" name="payment[use_customer_balance]" value="1" id="use_customer_balance"<?php if ($used): ?> checked<?php endif; ?>>
+
+            <label for="use_customer_balance">
+                <?= $this->helper('enterprise_customerbalance')->__('Use Store Credit') ?>
+                (<span id="customerbalance_available_amount"><?= $this->escapeHtml($formattedBalance) ?></span>
+                <?= $this->helper('enterprise_customerbalance')->__('available') ?>)
+            </label>
+        </dt>
+    </dl>
+    <script>
+    (function() {
+        window.isFullyPaidAfterCustomerBalanceApplication = <?= $isFullyPaid ? 'true' : 'false' ?>;
+        window.customerBalanceSubstracted = <?= $used ? 'true' : 'false' ?>;
+        window.customerBalanceAmount = <?= $this->helper('core')->jsonEncode($balance) ?>;
+        window.customerBalanceAvailableFormatted = <?= $this->helper('core')->jsonEncode($formattedBalance) ?>;
+
+        if (window.customerBalanceSubstracted) {
+            window.quoteBaseGrandTotal = Number(window.quoteBaseGrandTotal || 0) + <?= $usedBaseAmount ?>;
+            window.checkQuoteBaseGrandTotal = window.quoteBaseGrandTotal;
+            window.customerBalanceSubstracted = false;
+        }
+
+        const getPaymentForm = function(context) {
+            const formRef = context && context.form
+                ? context.form
+                : (typeof payment !== 'undefined' && payment ? payment.form : 'co-payment-form');
+            if (typeof formRef === 'string') {
+                return document.getElementById(formRef) || document.getElementById('co-payment-form');
+            }
+            return formRef || document.getElementById('co-payment-form');
+        };
+
+        window.setCustomerBalanceAvailable = function(balance, formattedBalance) {
+            const numericBalance = Number(balance) || 0;
+            const checkbox = document.getElementById('use_customer_balance');
+            const placer = document.getElementById('customerbalance_placer');
+            if (checkbox && placer) {
+                if (numericBalance === 0) {
+                    checkbox.checked = false;
+                    checkbox.disabled = true;
+                    placer.style.display = 'none';
+                } else {
+                    checkbox.disabled = false;
+                    placer.style.display = '';
+                }
+            }
+            const amount = document.getElementById('customerbalance_available_amount');
+            if (amount) {
+                amount.innerHTML = formattedBalance;
+            }
+            window.customerBalanceAmount = numericBalance;
+            window.customerBalanceAvailableFormatted = formattedBalance;
+        };
+
+        if (typeof Payment !== 'undefined') {
+            Payment.prototype.switchCustomerBalanceCheckbox = function() {
+                const form = getPaymentForm(this);
+                const checkbox = document.getElementById('use_customer_balance');
+                if (!form || !checkbox) {
+                    return;
+                }
+                const paymentObject = typeof payment !== 'undefined' ? payment : null;
+                const elements = Array.from(form.elements || []);
+                const methodsContainer = document.getElementById('checkout-payment-method-load');
+
+                let quoteBaseGrandTotal = Number(window.quoteBaseGrandTotal || 0);
+                let checkQuoteBaseGrandTotal = Number(window.checkQuoteBaseGrandTotal || quoteBaseGrandTotal);
+                const quoteGrandTotalClean = Number(
+                    window.quoteGrandTotalClean === undefined ? quoteBaseGrandTotal : window.quoteGrandTotalClean
+                );
+
+                if (!window.customerBalanceSubstracted && checkbox.checked) {
+                    quoteBaseGrandTotal -= window.customerBalanceAmount;
+                    window.customerBalanceSubstracted = true;
+                    checkQuoteBaseGrandTotal = quoteBaseGrandTotal;
+                }
+                if (window.customerBalanceSubstracted && !checkbox.checked) {
+                    quoteBaseGrandTotal += window.customerBalanceAmount;
+                    if (quoteBaseGrandTotal > quoteGrandTotalClean) {
+                        quoteBaseGrandTotal = quoteGrandTotalClean;
+                        const rewardCheckbox = document.getElementById('use_reward_points');
+                        if (rewardCheckbox && rewardCheckbox.checked && typeof window.rewardPointsAmount !== 'undefined') {
+                            quoteBaseGrandTotal -= Number(window.rewardPointsAmount) || 0;
+                        }
+                    }
+                    window.customerBalanceSubstracted = false;
+                    checkQuoteBaseGrandTotal = quoteBaseGrandTotal;
+                }
+
+                window.quoteBaseGrandTotal = quoteBaseGrandTotal;
+                window.checkQuoteBaseGrandTotal = checkQuoteBaseGrandTotal;
+                if (((checkQuoteBaseGrandTotal < 0.0001 || checkQuoteBaseGrandTotal > 0.0001) && quoteBaseGrandTotal == 0)
+                    || (quoteBaseGrandTotal > checkQuoteBaseGrandTotal)
+                ) {
+                    quoteBaseGrandTotal = checkQuoteBaseGrandTotal;
+                    window.quoteBaseGrandTotal = quoteBaseGrandTotal;
+                }
+
+                if (quoteBaseGrandTotal < 0.0001) {
+                    elements.forEach(function(element) {
+                        if (checkbox.checked && element.name === 'payment[method]') {
+                            element.disabled = true;
+                        }
+                        if (element.name === 'payment[method]' && element.value === 'free') {
+                            if (checkbox.checked) {
+                                element.checked = false;
+                                element.disabled = true;
+                                if (element.parentElement) {
+                                    element.parentElement.style.display = 'none';
+                                }
+                            } else {
+                                element.checked = true;
+                                element.disabled = false;
+                                if (element.parentElement) {
+                                    element.parentElement.style.display = '';
+                                }
+                                if (paymentObject && typeof paymentObject.switchMethod === 'function') {
+                                    paymentObject.switchMethod('free');
+                                }
+                            }
+                        }
+                    });
+
+                    if (checkbox.checked) {
+                        if (methodsContainer) {
+                            methodsContainer.style.display = 'none';
+                        }
+                        if (paymentObject && typeof paymentObject.switchMethod === 'function') {
+                            paymentObject.switchMethod();
+                        }
+                    } else if (quoteBaseGrandTotal > 0) {
+                        if (methodsContainer) {
+                            methodsContainer.style.display = '';
+                        }
+                        elements.forEach(function(element) {
+                            if (element.name === 'payment[method]') {
+                                element.disabled = false;
+                            }
+                        });
+                        if (paymentObject
+                            && typeof paymentObject.switchMethod === 'function'
+                            && paymentObject.lastUsedMethod
+                            && paymentObject.lastUsedMethod !== 'free'
+                        ) {
+                            paymentObject.switchMethod(paymentObject.lastUsedMethod);
+                        }
+                    }
+                } else {
+                    elements.forEach(function(element) {
+                        if (element.name === 'payment[method]' || element.name === 'form_key') {
+                            element.disabled = false;
+                        }
+                    });
+                    if (methodsContainer) {
+                        methodsContainer.style.display = '';
+                    }
+                    if (paymentObject
+                        && typeof paymentObject.switchMethod === 'function'
+                        && paymentObject.lastUsedMethod
+                    ) {
+                        paymentObject.switchMethod(paymentObject.lastUsedMethod);
+                    }
+                }
+
+                if (quoteBaseGrandTotal > 0) {
+                    const freeTitle = document.getElementById('dt_method_free');
+                    if (freeTitle) {
+                        freeTitle.style.display = 'none';
+                    }
+                    const freeRadio = document.getElementById('p_method_free');
+                    if (freeRadio) {
+                        freeRadio.checked = false;
+                        freeRadio.disabled = true;
+                    }
+                }
+            };
+        }
+
+        window.customerBalanceInit = function() {
+            const checkbox = document.getElementById('use_customer_balance');
+            if (checkbox) {
+                checkbox.disabled = false;
+            }
+            if (this && typeof this.switchCustomerBalanceCheckbox === 'function') {
+                this.switchCustomerBalanceCheckbox();
+            }
+        };
+
+        window.setCustomerBalanceAvailable(
+            <?= $this->helper('core')->jsonEncode($balance) ?>,
+            <?= $this->helper('core')->jsonEncode($formattedBalance) ?>
+        );
+
+        if (typeof payment !== 'undefined' && payment) {
+            payment.addAfterInitFunction('customerbalance', window.customerBalanceInit.bind(payment));
+
+            const customerBalanceValidate = function() {
+                return Number(window.quoteBaseGrandTotal || 0) < 0.0001;
+            };
+            payment.addBeforeValidateFunction('customerbalance', customerBalanceValidate.bind(payment));
+
+            const checkbox = document.getElementById('use_customer_balance');
+            if (checkbox && typeof Payment !== 'undefined') {
+                checkbox.addEventListener(
+                    'click',
+                    Payment.prototype.switchCustomerBalanceCheckbox.bind(payment)
+                );
+            }
+        }
+    })();
+    </script>

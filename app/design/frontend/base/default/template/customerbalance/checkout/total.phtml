@@ -1,0 +1,33 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_CustomerBalance
+ */
+
+/** @var Enterprise_CustomerBalance_Block_Checkout_Total $this */
+$total = $this->getTotal();
+if (!$total || !$total->getValue()) {
+    return;
+}
+$renderingArea = $this->getRenderingArea();
+$totalArea = $total->getArea();
+?>
+<tr>
+    <th colspan="<?= $this->getColspan() ?>" style="<?= $this->escapeHtml((string) $total->getStyle()) ?>" class="a-right">
+        <?php if ($renderingArea == $totalArea): ?><strong><?php endif; ?>
+            <form method="post" action="<?= $this->escapeUrl($this->getUrl('storecredit/cart/remove')) ?>" class="customerbalance-remove-form" style="display:inline">
+                <?= $this->getBlockHtml('formkey') ?>
+                <button type="submit" formaction="<?= $this->escapeUrl($this->getUrl('storecredit/cart/remove')) ?>" formmethod="post" title="<?= $this->quoteEscape($this->__('Remove')) ?>" aria-label="<?= $this->quoteEscape($this->__('Remove')) ?>" class="btn-remove" style="border:0;background:none;color:inherit;cursor:pointer;font-size:1.5em;line-height:1;padding:0 4px;">&times;</button>
+            </form>
+            <?= $this->escapeHtml((string) $total->getTitle()) ?>
+        <?php if ($renderingArea == $totalArea): ?></strong><?php endif; ?>
+    </th>
+    <td style="<?= $this->escapeHtml((string) $total->getStyle()) ?>" class="a-right">
+        <?php if ($renderingArea == $totalArea): ?><strong><?php endif; ?>
+            <?= $this->helper('checkout')->formatPrice((float) $total->getValue()) ?>
+        <?php if ($renderingArea == $totalArea): ?></strong><?php endif; ?>
+    </td>
+</tr>

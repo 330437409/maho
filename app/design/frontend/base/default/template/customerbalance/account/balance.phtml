@@ -1,0 +1,16 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_CustomerBalance
+ */
+
+/** @var Enterprise_CustomerBalance_Block_Account_Balance $this */
+?>
+<div class="account-balance">
+<h2 class="sub-title"><?= $this->helper('enterprise_customerbalance')->__('Balance') ?></h2>
+<?= $this->helper('enterprise_customerbalance')->__('Your current balance is:') ?>
+<?= $this->helper('core')->currency($this->getBalance()) ?>
+</div>

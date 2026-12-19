@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<logging>
+    <enterprise_customerbalance translate="label">
+        <label>Store Credit</label>
+        <actions>
+            <adminhtml_customerbalance_form>
+                <action>view</action>
+                <expected_models>
+                    <enterprise_customerbalance__balance/>
+                </expected_models>
+            </adminhtml_customerbalance_form>
+        </actions>
+    </enterprise_customerbalance>
+    <customer>
+        <actions>
+            <adminhtml_customer_save>
+                <expected_models extends="merge">
+                    <enterprise_customerbalance__balance/>
+                </expected_models>
+                <skip_on_back>
+                    <adminhtml_customerbalance_form/>
+                    <adminhtml_customer_edit/>
+                </skip_on_back>
+            </adminhtml_customer_save>
+        </actions>
+    </customer>
+</logging>

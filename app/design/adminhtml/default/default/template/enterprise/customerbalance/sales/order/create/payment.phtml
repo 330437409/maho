@@ -1,0 +1,43 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package Enterprise_CustomerBalance
+ */
+
+/** @var Enterprise_CustomerBalance_Block_Adminhtml_Sales_Order_Create_Payment $this */
+?>
+<?php if ($this->canUseCustomerBalance()): ?>
+    <input id="p_method_use_customerbalance" value="1" name="payment[use_customer_balance]" type="checkbox" title="<?= $this->quoteEscape($this->__('Store Credit')) ?>"<?php if ($this->getUseCustomerBalance()): ?> checked<?php endif ?> />
+    <label for="p_method_use_customerbalance"><?= $this->__('Use Store Credit (%s available)', $this->formatPrice($this->getBalance())) ?></label>
+    <script>
+        (function() {
+            const initToggle = function() {
+                const checkbox = document.getElementById('p_method_use_customerbalance');
+                if (!checkbox) {
+                    return;
+                }
+                const toggleUseCustomerBalance = function() {
+                    if (typeof order === 'undefined' || !order || typeof order.loadArea !== 'function') {
+                        return;
+                    }
+                    const data = {'payment[use_customer_balance]': checkbox.checked ? 1 : 0};
+                    order.loadArea(['totals', 'billing_method'], true, data);
+                };
+                checkbox.addEventListener('click', toggleUseCustomerBalance);
+
+                if (!window.customerBalanceOrderToggleInitialized) {
+                    window.customerBalanceOrderToggleInitialized = true;
+                    if (document.readyState === 'loading') {
+                        document.addEventListener('DOMContentLoaded', toggleUseCustomerBalance);
+                    } else {
+                        toggleUseCustomerBalance();
+                    }
+                }
+            };
+            initToggle();
+        })();
+    </script>
+<?php endif; ?>

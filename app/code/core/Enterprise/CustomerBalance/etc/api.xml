@@ -1,0 +1,108 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<config>
+    <api>
+        <resources>
+            <enterprise_customerbalance translate="title" module="enterprise_customerbalance">
+                <title>Customer Balance API</title>
+                <model>enterprise_customerbalance/api</model>
+                <acl>enterprise_customerbalance</acl>
+                <methods>
+                    <balance translate="title" module="enterprise_customerbalance">
+                        <title>Retrieve customer store credit balance information</title>
+                        <acl>enterprise_customerbalance/balance</acl>
+                    </balance>
+                    <history translate="title" module="enterprise_customerbalance">
+                        <title>Retrieve customer store credit history information</title>
+                        <acl>enterprise_customerbalance/history</acl>
+                    </history>
+                </methods>
+                <faults module="enterprise_customerbalance">
+                    <data_invalid>
+                        <code>100</code>
+                        <message>Provided data is invalid.</message>
+                    </data_invalid>
+                    <balance_not_found>
+                        <code>101</code>
+                        <message>No balance found with requested parameters.</message>
+                    </balance_not_found>
+                    <history_not_found>
+                        <code>102</code>
+                        <message>No history found with requested parameters.</message>
+                    </history_not_found>
+                </faults>
+            </enterprise_customerbalance>
+            <enterprise_customerbalance_quote translate="title" module="enterprise_customerbalance">
+                <title>Customer Balance for Quote API</title>
+                <model>enterprise_customerbalance/quote_api</model>
+                <acl>cart/storecredit</acl>
+                <methods>
+                    <setAmount>
+                        <title>Set amount from customer store credit into shopping cart (quote)</title>
+                        <acl>cart/storecredit/set</acl>
+                    </setAmount>
+                    <removeAmount>
+                        <title>Remove amount from shopping cart (quote) and increase customer store credit</title>
+                        <acl>cart/storecredit/remove</acl>
+                    </removeAmount>
+                </methods>
+                <faults>
+                    <data_invalid>
+                        <code>100</code>
+                        <message>Provided data is invalid.</message>
+                    </data_invalid>
+                    <quote_not_exists>
+                        <code>103</code>
+                        <message>No quote found with requested id.</message>
+                    </quote_not_exists>
+                    <guest_quote>
+                        <code>104</code>
+                        <message>Store credit can not be used for quote created by guest.</message>
+                    </guest_quote>
+                    <store_not_exists>
+                        <code>105</code>
+                        <message>No store found with requested id or code.</message>
+                    </store_not_exists>
+                </faults>
+            </enterprise_customerbalance_quote>
+        </resources>
+        <resources_alias>
+            <storecredit>enterprise_customerbalance</storecredit>
+            <storecredit_quote>enterprise_customerbalance_quote</storecredit_quote>
+        </resources_alias>
+        <v2>
+            <resources_function_prefix>
+                <storecredit>enterpriseCustomerbalance</storecredit>
+                <storecredit_quote>shoppingCartCustomerbalance</storecredit_quote>
+            </resources_function_prefix>
+        </v2>
+        <acl>
+            <resources>
+                <enterprise_customerbalance translate="title" module="enterprise_customerbalance">
+                    <title>Customer Balance</title>
+                    <balance translate="title" module="enterprise_customerbalance">
+                        <title>Retrieve balance amount</title>
+                    </balance>
+                    <history translate="title" module="enterprise_customerbalance">
+                        <title>Retrieve balance history</title>
+                    </history>
+                </enterprise_customerbalance>
+                <cart>
+                    <storecredit translate="title" module="enterprise_customerbalance">
+                        <title>Customer balance</title>
+                        <set translate="title" module="enterprise_customerbalance">
+                            <title>Set</title>
+                        </set>
+                        <remove translate="title" module="enterprise_customerbalance">
+                            <title>Remove</title>
+                        </remove>
+                    </storecredit>
+                </cart>
+            </resources>
+        </acl>
+    </api>
+</config>
