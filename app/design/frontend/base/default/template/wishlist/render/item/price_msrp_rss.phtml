@@ -1,0 +1,16 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package base_default
+ */
+
+/** @var Mage_Catalog_Block_Product_Price $this */
+?>
+<div class="price-box map-info">
+    <?php if ($this->helper('catalog')->canApplyMsrp($this->getProduct())): ?>
+        <a href="<?= $this->escapeUrl($this->getProduct()->getProductUrl()) ?>"><?= $this->__('Click for price'); ?></a>
+    <?php endif; ?>
+</div>

@@ -1,0 +1,46 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<config>
+    <acl>
+        <resources>
+            <admin>
+                <children>
+                    <report>
+                        <children>
+                            <customers>
+                                <children>
+                                    <wishlist translate="title" module="enterprise_wishlist">
+                                        <title>Customer's Wishlists</title>
+                                        <sort_order>110</sort_order>
+                                    </wishlist>
+                                </children>
+                            </customers>
+                        </children>
+                    </report>
+                </children>
+            </admin>
+        </resources>
+    </acl>
+    <menu>
+        <report>
+            <children>
+                <customers>
+                    <children>
+                        <wishlist translate="title" module="enterprise_wishlist">
+                            <title>Customer's Wishlists</title>
+                            <action>adminhtml/report_customer_wishlist</action>
+                            <depends>
+                                <module>Enterprise_Wishlist</module>
+                            </depends>
+                            <sort_order>120</sort_order>
+                        </wishlist>
+                    </children>
+                </customers>
+            </children>
+        </report>
+    </menu>
+</config>

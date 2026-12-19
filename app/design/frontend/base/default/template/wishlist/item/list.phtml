@@ -1,62 +1,63 @@
 <?php
+
 /**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
  * SPDX-FileCopyrightText: 2024-2026 Maho <https://mahocommerce.com>
  * SPDX-FileCopyrightText: 2021-2025 The OpenMage Contributors <https://openmage.org>
  * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
- * SPDX-License-Identifier: AFL-3.0
+ * SPDX-License-Identifier: OSL-3.0
  * @package base_default
  */
 
 /** @var Mage_Wishlist_Block_Customer_Wishlist_Items $this */
-?>
-<?php
-    $columns = $this->getColumns();
+$columns = $this->getColumns();
 ?>
 <table class="clean-table linearize-table" id="wishlist-table">
     <thead>
         <tr>
-            <?php
-                /* @var $column Mage_Wishlist_Block_Customer_Wishlist_Item_Column */
-                foreach ($columns as $column):
-                    $_blockName = str_replace('.', '-', strtolower($column->getNameInLayout()));
-            ?>
-                <th class="<?= $_blockName ?>"><?= $this->escapeHtml($column->getTitle()) ?></th>
-            <?php endforeach ?>
+            <?php foreach ($columns as $column): ?>
+                <?php
+                /* @var Mage_Wishlist_Block_Customer_Wishlist_Item_Column $column */
+                $_blockName = str_replace('.', '-', strtolower((string) $column->getNameInLayout()));
+                $columnTitle = $column instanceof Enterprise_Wishlist_Block_Customer_Wishlist_Item_Column_Selector
+                    ? $column->getTitle()
+                    : $this->escapeHtml((string) $column->getTitle());
+                ?>
+                <th class="<?= $this->escapeHtml($_blockName) ?>"><?= $columnTitle ?></th>
+            <?php endforeach; ?>
         </tr>
     </thead>
     <tbody>
         <?php if (count($this->getItems())): ?>
             <?php foreach ($this->getItems() as $item): ?>
-                <tr id="item_<?= $item->getId() ?>">
-                    <?php
-                        foreach ($columns as $key => $column):
-                            $_blockName = str_replace('.', '-', strtolower($column->getNameInLayout()));
-
-                            /* Override default column title in layout, useful for certain cases like select all box */
-                            if ($column->getRwdTitle()) {
-                                $_rwdLabel = $column->getRwdTitle();
-                            } else {
-                                $_rwdLabel = ($column->getTitle()) ? $column->getTitle() : false;
-                            }
-                    ?>
-                        <td class="<?= 'wishlist-cell' . $key ?> <?= $_blockName ?>"
-                            <?php if ($_rwdLabel): ?> data-rwd-label="<?= $this->escapeHtml($_rwdLabel) ?>"<?php endif ?>>
+                <tr id="item_<?= (int) $item->getId() ?>">
+                    <?php foreach ($columns as $key => $column): ?>
+                        <?php
+                        $_blockName = str_replace('.', '-', strtolower((string) $column->getNameInLayout()));
+                        if ($column->getRwdTitle()) {
+                            $_rwdLabel = $column->getRwdTitle();
+                        } else {
+                            $_rwdLabel = $column->getTitle() ?: false;
+                        }
+                        ?>
+                        <td class="<?= 'wishlist-cell' . (int) $key ?> <?= $this->escapeHtml($_blockName) ?>"
+                            <?php if ($_rwdLabel): ?> data-rwd-label="<?= $this->escapeHtml((string) $_rwdLabel) ?>"<?php endif; ?>>
                             <?php $column->setItem($item); ?>
                             <?= $column->toHtml() ?>
                         </td>
-                    <?php endforeach ?>
+                    <?php endforeach; ?>
                 </tr>
-            <?php endforeach ?>
+            <?php endforeach; ?>
         <?php else: ?>
-            <td colspan="<?= count($columns) ?>" class="wishlist-empty"><?= $this->__('This Wishlist has no Items') ?></td>
-        <?php endif ?>
+            <tr><td colspan="<?= count($columns) ?>" class="wishlist-empty"><?= $this->__('This Wishlist has no Items') ?></td></tr>
+        <?php endif; ?>
     </tbody>
 </table>
 <?php foreach ($columns as $column): ?>
     <?= $column->getAdditionalHtml() ?>
-<?php endforeach ?>
+<?php endforeach; ?>
 <script>
 <?php foreach ($columns as $column): ?>
     <?= $column->getJs() ?>
-<?php endforeach ?>
+<?php endforeach; ?>
 </script>

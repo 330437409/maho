@@ -1,0 +1,33 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package base_default
+ */
+
+/** @var Enterprise_Wishlist_Block_Customer_Wishlist_Item_Column_Copy $this */
+$item = $this->getItem();
+$wishlists = $this->getWishlists();
+?>
+<?php if ($this->isMultipleEnabled() && (count($wishlists) || $this->canCreateWishlists($wishlists))): ?>
+    <div class="split-button light">
+        <strong class="split-button-title" onclick="Enterprise.Wishlist.copyItemTo(<?= (int) $item->getId() ?>, Enterprise.Wishlist.getRowQty(this), <?= (int) $this->getDefaultWishlist()->getId() ?>);"><span><?= $this->__('Add to Wishlist'); ?></span></strong>
+        <a href="#" class="change"><?= $this->__('Add to') ?></a>
+        <div class="list-container">
+            <ul>
+                <?php foreach ($wishlists as $wishlist): ?>
+                    <?php if ((int) $wishlist->getId() !== (int) $item->getWishlistId()): ?>
+                        <li onclick="Enterprise.Wishlist.copyItemTo(<?= (int) $item->getId() ?>, Enterprise.Wishlist.getRowQty(this), <?= (int) $wishlist->getId() ?>);"><span title="<?= $this->escapeHtml($wishlist->getName()); ?>"><?= $this->escapeHtml($wishlist->getName()); ?></span></li>
+                    <?php endif; ?>
+                <?php endforeach; ?>
+                <?php if ($this->canCreateWishlists($wishlists)): ?>
+                    <li class="new" onclick="Enterprise.Wishlist.copyItemToNew(<?= (int) $item->getId() ?>, Enterprise.Wishlist.getRowQty(this));"><span title="<?= $this->quoteEscape($this->__('Create New Wishlist')) ?>"><?= $this->__('Create New Wishlist') ?></span></li>
+                <?php endif; ?>
+            </ul>
+        </div>
+    </div>
+<?php else: ?>
+    <a href="#" onclick="Enterprise.Wishlist.copyItemTo(<?= (int) $item->getId() ?>, Enterprise.Wishlist.getRowQty(this)); return false;"><?= $this->__('Add to Wishlist'); ?></a>
+<?php endif; ?>

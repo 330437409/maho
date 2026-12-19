@@ -1,0 +1,18 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package base_default
+ */
+
+/** @var Mage_Wishlist_Block_Customer_Wishlist_Item_Column $this */
+$item = $this->getItem();
+$product = $item->getProduct();
+?>
+<h3 class="product-name"><a href="<?= $this->escapeUrl($this->getProductUrl($item)); ?>"><?= $this->escapeHtml($product->getName()) ?></a></h3>
+<div class="description std"><div class="inner"><?= $this->escapeHtml($this->stripTags((string) $product->getShortDescription())); ?></div></div>
+<?php foreach ($this->getSortedChildren() as $childName): ?>
+    <?= $this->getChildHtml($childName, false); ?>
+<?php endforeach; ?>

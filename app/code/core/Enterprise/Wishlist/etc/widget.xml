@@ -1,0 +1,50 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<widgets>
+    <wishlist_search type="enterprise_wishlist/widget_search" translate="name description" module="enterprise_wishlist">
+        <name>Wishlist Search</name>
+        <description>Wishlist Search Description</description>
+        <is_email_compatible>0</is_email_compatible>
+        <parameters>
+            <types translate="label description">
+                <required>1</required>
+                <visible>1</visible>
+                <label>Quick Search Form Types</label>
+                <type>multiselect</type>
+                <sort_order>10</sort_order>
+                <source_model>enterprise_wishlist/config_source_search</source_model>
+            </types>
+            <template translate="label">
+                <required>1</required>
+                <visible>1</visible>
+                <label>Template</label>
+                <type>select</type>
+                <value>wishlist/widget/search.phtml</value>
+                <values>
+                    <default_template translate="label">
+                        <value>wishlist/widget/search.phtml</value>
+                        <label>Wishlist Search Template</label>
+                    </default_template>
+                </values>
+            </template>
+        </parameters>
+        <supported_blocks>
+            <left_column>
+                <block_name>left</block_name>
+                <template>
+                    <default>default_template</default>
+                </template>
+            </left_column>
+            <right_column>
+                <block_name>right</block_name>
+                <template>
+                    <default>default_template</default>
+                </template>
+            </right_column>
+        </supported_blocks>
+    </wishlist_search>
+</widgets>

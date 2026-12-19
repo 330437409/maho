@@ -1,0 +1,45 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package base_default
+ */
+
+/** @var Enterprise_Wishlist_Block_Customer_Wishlist_Button_Delete $this */
+$wishlistId = (int) $this->getWishlistInstance()->getId();
+?>
+<button type="button" title="<?= $this->quoteEscape($this->__('Delete Wishlist')) ?>" onclick="return Enterprise.Wishlist.deleteWishlist(<?= $wishlistId ?>);" class="button btn-share left"><span><span><?= $this->__('Delete Wishlist') ?></span></span></button>
+<script>
+(function () {
+    const deleteUrl = <?= Mage::helper('core')->jsonEncode($this->getDeleteUrl()) ?>;
+    const redirectUrl = <?= Mage::helper('core')->jsonEncode($this->getRedirectUrl()) ?>;
+    const message = <?= Mage::helper('core')->jsonEncode($this->__("You are about to delete your wish list.\nThis action cannot be undone.\nDo you want to proceed?")) ?>;
+
+    window.Enterprise = window.Enterprise || {};
+    Enterprise.Wishlist = Enterprise.Wishlist || {};
+    Enterprise.Wishlist.deleteWishlist = function (id) {
+        if (!window.confirm(message)) {
+            return false;
+        }
+        const url = new URL(deleteUrl, window.location.href);
+        url.searchParams.set('wishlist_id', id);
+        url.searchParams.set('form_key', window.FORM_KEY || '');
+        const params = new URLSearchParams();
+        params.append('form_key', window.FORM_KEY || '');
+        params.append('wishlist_id', id);
+        fetch(url.toString(), {
+            method: 'POST',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
+            },
+            body: params.toString()
+        }).finally(function () {
+            window.location.href = redirectUrl;
+        });
+        return false;
+    };
+})();
+</script>

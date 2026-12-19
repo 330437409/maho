@@ -1,0 +1,103 @@
+<?php
+
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package base_default
+ */
+
+/** @var Enterprise_Wishlist_Block_Customer_Wishlist_Management $this */
+$currentWishlist = $this->getCurrentWishlist();
+$wishlists = $this->getWishlists();
+$defaultWishlist = $this->getDefaultWishlist();
+?>
+<?php if ($currentWishlist): ?>
+    <?php $currentWishlistId = (int) $currentWishlist->getId(); ?>
+    <div class="wishlist-management">
+        <div class="wishlist-actions-container">
+            <div class="sub-title">
+                <h2><?= $this->escapeHtml($currentWishlist->getName()); ?><span class="item-count">(<?= $this->getItemCount($currentWishlist); ?>)</span><a href="#" onclick="Enterprise.Wishlist.edit(<?= $this->escapeHtml(Mage::helper('core')->jsonEncode($this->getEditUrl($currentWishlist->getId()))) ?>, <?= $this->escapeHtml(Mage::helper('core')->jsonEncode($currentWishlist->getName())) ?>, <?= $currentWishlist->getVisibility() ? 'true' : 'false'; ?>); return false;" title="<?= $this->quoteEscape($this->__('Edit Wishlist')) ?>" class="link-edit wishlist-edit"><?= $this->__('Edit') ?></a></h2>
+            </div>
+            <?php if ($this->canCreateWishlists($wishlists)): ?>
+                <button type="button" id="wishlist-create-button" onclick="Enterprise.Wishlist.create(<?= $this->escapeHtml(Mage::helper('core')->jsonEncode($this->getCreateUrl())) ?>)" title="<?= $this->quoteEscape($this->__('Create New Wishlist')) ?>" class="button btn-create"><span><span><?= $this->__('Create New Wishlist') ?></span></span></button>
+            <?php endif; ?>
+        </div>
+        <ul class="messages wishlist-visibility">
+            <li class="notice-msg">
+                <ul>
+                    <li>
+                        <?php if ($currentWishlist->getVisibility()): ?>
+                            <span><?= $this->__('This wishlist is publicly visible.'); ?></span>
+                        <?php else: ?>
+                            <span><?= $this->__('This wishlist is private. Only you can view this wishlist.'); ?></span>
+                        <?php endif; ?>
+                    </li>
+                </ul>
+            </li>
+        </ul>
+        <div class="table-caption">
+            <div class="sub-title"><?= $this->__('Wishlist'); ?></div>
+            <div id="wishlists-select" class="split-button">
+                <strong class="split-button-title"><span title="<?= $this->escapeHtml($currentWishlist->getName()); ?>"><?= $this->escapeHtml($currentWishlist->getName()); ?></span></strong>
+                <a class="change" href="#"><span><?= $this->__('Change') ?></span></a>
+                <div class="list-container">
+                    <ul>
+                        <?php foreach ($wishlists as $wishlist): ?>
+                            <?php if ((int) $wishlist->getId() !== $currentWishlistId): ?>
+                                <li><a title="<?= $this->escapeHtml($wishlist->getName()); ?>" href="<?= $this->escapeUrl($this->getWishlistManagementUrl($wishlist)); ?>"><?= $this->escapeHtml($wishlist->getName()); ?></a></li>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
+                        <?php if ($this->canCreateWishlists($wishlists)): ?>
+                            <li onclick="Enterprise.Wishlist.create(<?= $this->escapeHtml(Mage::helper('core')->jsonEncode($this->getCreateUrl())) ?>); return false;" class="new"><a href="#" title="<?= $this->quoteEscape($this->__('Create New Wishlist')) ?>"><?= $this->__('Create New Wishlist') ?></a></li>
+                        <?php endif; ?>
+                    </ul>
+                </div>
+            </div>
+            <?php if ($currentWishlist->getItemsCount()): ?>
+                <div id="wishlists-move" class="split-button">
+                    <strong class="split-button-title"<?php if ($currentWishlistId !== (int) $defaultWishlist->getId()): ?> onclick="Enterprise.Wishlist.moveSelectedTo(<?= (int) $defaultWishlist->getId(); ?>);"<?php endif; ?>><span><?= $this->__('Move To Wishlist'); ?></span></strong>
+                    <a href="#" class="change"><?= $this->__('Move To') ?></a>
+                    <div class="list-container">
+                        <ul>
+                            <?php foreach ($wishlists as $wishlist): ?>
+                                <?php if ((int) $wishlist->getId() !== $currentWishlistId): ?>
+                                    <li onclick="Enterprise.Wishlist.moveSelectedTo(<?= (int) $wishlist->getId(); ?>);"><span title="<?= $this->escapeHtml($wishlist->getName()); ?>"><?= $this->escapeHtml($wishlist->getName()); ?></span></li>
+                                <?php endif; ?>
+                            <?php endforeach; ?>
+                            <?php if ($this->canCreateWishlists($wishlists)): ?>
+                                <li onclick="Enterprise.Wishlist.moveSelectedToNew();" class="new"><span title="<?= $this->quoteEscape($this->__('Create New Wishlist')) ?>" ><?= $this->__('Create New Wishlist') ?></span></li>
+                            <?php endif; ?>
+                        </ul>
+                    </div>
+                </div>
+                <div id="wishlists-copy" class="split-button">
+                    <strong class="split-button-title"<?php if ($currentWishlistId !== (int) $defaultWishlist->getId()): ?> onclick="Enterprise.Wishlist.copySelectedTo(<?= (int) $defaultWishlist->getId(); ?>);"<?php endif; ?>><span><?= $this->__('Copy To Wishlist'); ?></span></strong>
+                    <a href="#" class="change"><?= $this->__('Copy To') ?></a>
+                    <div class="list-container">
+                        <ul>
+                            <?php foreach ($wishlists as $wishlist): ?>
+                                <?php if ((int) $wishlist->getId() !== $currentWishlistId): ?>
+                                    <li onclick="Enterprise.Wishlist.copySelectedTo(<?= (int) $wishlist->getId(); ?>);"><span title="<?= $this->escapeHtml($wishlist->getName()); ?>"><?= $this->escapeHtml($wishlist->getName()); ?></span></li>
+                                <?php endif; ?>
+                            <?php endforeach; ?>
+                            <?php if ($this->canCreateWishlists($wishlists)): ?>
+                                <li onclick="Enterprise.Wishlist.copySelectedToNew();" class="new"><span title="<?= $this->quoteEscape($this->__('Create New Wishlist')) ?>"><?= $this->__('Create New Wishlist') ?></span></li>
+                            <?php endif; ?>
+                        </ul>
+                    </div>
+                </div>
+            <?php endif; ?>
+        </div>
+        <script>
+        window.Enterprise = window.Enterprise || {};
+        Enterprise.Wishlist = Enterprise.Wishlist || {};
+        Enterprise.Wishlist.url = Enterprise.Wishlist.url || {};
+        Enterprise.Wishlist.form = document.getElementById('wishlist-view-form');
+        Enterprise.Wishlist.url.copySelected = <?= Mage::helper('core')->jsonEncode($this->getCopySelectedUrl()); ?>;
+        Enterprise.Wishlist.url.moveSelected = <?= Mage::helper('core')->jsonEncode($this->getMoveSelectedUrl()); ?>;
+        Enterprise.Wishlist.url.copyItem = <?= Mage::helper('core')->jsonEncode($this->getCopyItemUrl()); ?>;
+        Enterprise.Wishlist.url.moveItem = <?= Mage::helper('core')->jsonEncode($this->getMoveItemUrl()); ?>;
+        </script>
+    </div>
+<?php endif; ?>
