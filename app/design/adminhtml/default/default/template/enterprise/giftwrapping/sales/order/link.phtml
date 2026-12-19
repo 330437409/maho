@@ -1,0 +1,19 @@
+<?php
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package default_default
+ */
+
+/** @var Enterprise_GiftWrapping_Block_Adminhtml_Sales_Order_Create_Link|Enterprise_GiftWrapping_Block_Adminhtml_Sales_Order_View_Link $this */
+$helper = $this->helper('enterprise_giftwrapping');
+?>
+<?php if ($this->canDisplayGiftWrappingForItem()): ?>
+<div class="gift-options-tooltip-content no-display">
+    <?php if ($this->getDesign()): ?>
+        <div><strong><?= $helper->__('Gift Wrapping Design') ?></strong>:</div>
+        <div><?= $this->getDesign() ?></div>
+    <?php endif; ?>
+</div>
+<?php endif; ?>

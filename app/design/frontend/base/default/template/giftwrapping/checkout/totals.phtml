@@ -1,0 +1,20 @@
+<?php
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package base_default
+ */
+
+/** @var Enterprise_GiftWrapping_Block_Checkout_Totals $this */
+?>
+<?php foreach ($this->getValues() as $label => $value): ?>
+<tr>
+    <td style="<?= $this->getStyle() ?>" class="a-right" colspan="<?= $this->getColspan() ?>">
+        <?= $label; ?>
+    </td>
+    <td style="<?= $this->getStyle() ?>" class="a-right">
+        <?= $this->helper('checkout')->formatPrice($value) ?>
+    </td>
+</tr>
+<?php endforeach; ?>

@@ -3,11 +3,19 @@
  * SPDX-FileCopyrightText: 2024-2026 Maho <https://mahocommerce.com>
  * SPDX-FileCopyrightText: 2021-2025 The OpenMage Contributors <https://openmage.org>
  * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
- * SPDX-License-Identifier: AFL-3.0
+ * SPDX-License-Identifier: OSL-3.0
  * @package base_default
  */
 
 /** @var Mage_GiftMessage_Block_Message_Inline $this */
+$giftWrappingHelper = Mage::helper('enterprise_giftwrapping');
+$giftWrappingAvailable = $giftWrappingHelper instanceof Enterprise_GiftWrapping_Helper_Data
+    && ($giftWrappingHelper->isGiftWrappingAvailableForOrder()
+        || $giftWrappingHelper->isGiftWrappingAvailableForItems()
+        || $giftWrappingHelper->allowPrintedCard()
+        || $giftWrappingHelper->allowGiftReceipt());
+$hasGiftItems = $this->isItemsAvailable();
+$giftItems = $hasGiftItems ? $this->getItems() : [];
 ?>
 <?php if (!$this->getDontDisplayContainer()): ?>
 <script>
@@ -64,6 +72,19 @@
                 });
             }
         }
+    }
+
+    if (!window.toogleVisibility) {
+        window.toogleVisibility = function(objects, show) {
+            (Array.isArray(objects) ? objects : [objects]).forEach(function(item) {
+                const element = typeof item === 'string' ? document.getElementById(item) : item;
+                if (!element) {
+                    return;
+                }
+                element.style.display = show ? '' : 'none';
+                element.classList.toggle('no-display', !show);
+            });
+        };
     }
 
     function toogleRequired(source, objects) {
@@ -125,7 +146,7 @@
     }
 </script>
 <?php endif ?>
-<?php if ($this->isMessagesAvailable() || $this->isItemsAvailable()): ?>
+<?php if ($this->isMessagesAvailable() || $hasGiftItems || $giftWrappingAvailable): ?>
 <?php switch ($this->getType()): ?>
 <?php case 'onepage_checkout': ?>
     <div class="gift-messages">
@@ -137,6 +158,8 @@
     </div>
     <div class="gift-messages-form" id="allow-gift-message-container">
         <div class="inner-box">
+            <div class="options-order-container" id="options-order-container-<?= $this->getEntity()->getId() ?>"></div>
+            <input type="hidden" name="giftoptions[<?= $this->getEntity()->getId() ?>][type]" value="quote">
             <?php if ($this->isMessagesAvailable()): ?>
                 <h4><?= $this->__('Gift Options for the Entire Order.') ?></h4>
                 <p>
@@ -172,68 +195,79 @@
                         toogleRequired('gift-message-whole-message', ['gift-message-whole-from','gift-message-whole-to']);
                     </script>
                 </div>
-             <?php endif ?>
-             <?php if ($this->isItemsAvailable()): ?>
-                 <h4><?= $this->__('Gift Options for Individual Items') ?></h4>
-                 <p>
+            <?php endif ?>
+            <?php if ($hasGiftItems): ?>
+                <h4><?= $this->__('Gift Options for Individual Items') ?></h4>
+                <p>
                     <input type="checkbox" name="allow_gift_messages_for_items" id="allow_gift_messages_for_items" value="1" onclick="toogleVisibilityOnObjects(this, ['allow-gift-messages-for-items-container']);"<?php if ($this->getItemsHasMesssages()): ?> checked="checked"<?php endif ?> class="checkbox">
                     <label for="allow_gift_messages_for_items"><?= $this->__('Add gift options for Individual Items') ?></label>
                 </p>
                 <div id="allow-gift-messages-for-items-container">
-                 <p><?= $this->__('You can leave this box blank if you do not wish to add a gift message for the item.') ?></p>
-                 <ol>
-                 <?php foreach ($this->getItems() as $_index => $_item): ?>
-                 <?php $_product = $_item->getProduct() ?>
-                 <li class="item">
-                     <div class="product-img-box">
-                         <p class="product-image">
-                             <img <?= $this->helper('catalog/image')->init($_product, 'image')->getImgAttributes('thumbnail') ?> alt="<?= $this->escapeHtml($_product->getName()) ?>"
-                                  title="<?= $this->escapeHtml($_product->getName()) ?>">
-                         </p>
-                         <p class="number"><?= $this->__('Item %d of %d', $_index + 1, $this->countItems()) ?></p>
-                     </div>
-                     <div class="details">
-                         <div class="f-fix">
-                             <h5 class="product-name"><?= $this->escapeHtml($_product->getName()) ?></h5>
-                             <input type="hidden" name="giftmessage[item_<?= $_item->getId() ?>][type]" value="quote_item">
-                              <ul class="form-list">
-                                 <li class="fields">
-                                     <div class="field">
-                                         <label for="gift-message-<?= $_item->getId() ?>-from"><?= $this->__('From') ?></label>
-                                         <div class="input-box">
-                                             <input type="text" name="giftmessage[item_<?= $_item->getId() ?>][from]" id="gift-message-<?= $_item->getId() ?>-from" title="<?= $this->quoteEscape($this->__('From')) ?>" value="<?= $this->getEscaped($this->getMessage($_item)->getSender(), $this->getDefaultFrom()) ?>" class="input-text validation-passed">
-                                         </div>
-                                     </div>
-                                     <div class="field">
-                                         <label for="gift-message-<?= $_item->getId() ?>-to"><?= $this->__('To') ?></label>
-                                         <div class="input-box">
-                                             <input type="text" name="giftmessage[item_<?= $_item->getId() ?>][to]" id="gift-message-<?= $_item->getId() ?>-to" title="<?= $this->quoteEscape($this->__('To')) ?>" value="<?= $this->getEscaped($this->getMessage($_item)->getRecipient(), $this->getDefaultTo()) ?>" class="input-text validation-passed">
-                                         </div>
-                                     </div>
-                                 </li>
-                                 <li class="wide">
-                                     <label for="gift-message-<?= $_item->getId() ?>-message"><?= $this->__('Message') ?></label>
-                                     <div class="input-box">
-                                         <textarea id="gift-message-<?= $_item->getId() ?>-message" onchange="toogleRequired('gift-message-<?= $_item->getId() ?>-message', ['gift-message-<?= $_item->getId() ?>-from','gift-message-<?= $_item->getId() ?>-to'])" class="input-text validation-passed giftmessage-area" name="giftmessage[item_<?= $_item->getId() ?>][message]" title="<?= $this->quoteEscape($this->__('Message')) ?>" rows="5" cols="40"><?= $this->getEscaped($this->getMessage($_item)->getMessage()) ?></textarea>
-                                     </div>
-                                 </li>
-                             </ul>
-                             <script>
-                                toogleRequired('gift-message-<?= $_item->getId() ?>-message', ['gift-message-<?= $_item->getId() ?>-from','gift-message-<?= $_item->getId() ?>-to']);
-                             </script>
-                         </div>
-                     </div>
-                 </li>
-                 <?php endforeach ?>
-             </ol>
-             </div>
-             <?php endif ?>
+                    <p><?= $this->__('You can leave this box blank if you do not wish to add a gift message for the item.') ?></p>
+                    <ol>
+                        <?php foreach ($giftItems as $_index => $_item): ?>
+                            <?php $_product = $_item->getProduct() ?>
+                            <li class="item">
+                                <div class="product-img-box">
+                                    <p class="product-image">
+                                        <?php if ($_product): ?>
+                                            <img <?= $this->helper('catalog/image')->init($_product, 'image')->getImgAttributes('thumbnail') ?> alt="<?= $this->escapeHtml((string) $_product->getName()) ?>"
+                                                 title="<?= $this->escapeHtml((string) $_product->getName()) ?>">
+                                        <?php endif; ?>
+                                    </p>
+                                    <p class="number"><?= $this->__('Item %d of %d', $_index + 1, $this->countItems()) ?></p>
+                                </div>
+                                <div class="details">
+                                    <div class="f-fix">
+                                        <h5 class="product-name"><?= $this->escapeHtml((string) $_product?->getName()) ?></h5>
+                                        <div class="options-items-container" id="options-items-container-<?= $this->getEntity()->getId() ?>-<?= $_item->getId() ?>"></div>
+                                        <input type="hidden" name="giftoptions[<?= $_item->getId() ?>][type]" value="quote_item">
+                                        <?php if ($this->isItemMessagesAvailable($_item)): ?>
+                                            <input type="hidden" name="giftmessage[item_<?= $_item->getId() ?>][type]" value="quote_item">
+                                            <ul class="form-list">
+                                                <li class="fields">
+                                                    <div class="field">
+                                                        <label for="gift-message-<?= $_item->getId() ?>-from"><?= $this->__('From') ?></label>
+                                                        <div class="input-box">
+                                                            <input type="text" name="giftmessage[item_<?= $_item->getId() ?>][from]" id="gift-message-<?= $_item->getId() ?>-from" title="<?= $this->quoteEscape($this->__('From')) ?>" value="<?= $this->getEscaped($this->getMessage($_item)->getSender(), $this->getDefaultFrom()) ?>" class="input-text validation-passed">
+                                                        </div>
+                                                    </div>
+                                                    <div class="field">
+                                                        <label for="gift-message-<?= $_item->getId() ?>-to"><?= $this->__('To') ?></label>
+                                                        <div class="input-box">
+                                                            <input type="text" name="giftmessage[item_<?= $_item->getId() ?>][to]" id="gift-message-<?= $_item->getId() ?>-to" title="<?= $this->quoteEscape($this->__('To')) ?>" value="<?= $this->getEscaped($this->getMessage($_item)->getRecipient(), $this->getDefaultTo()) ?>" class="input-text validation-passed">
+                                                        </div>
+                                                    </div>
+                                                </li>
+                                                <li class="wide">
+                                                    <label for="gift-message-<?= $_item->getId() ?>-message"><?= $this->__('Message') ?></label>
+                                                    <div class="input-box">
+                                                        <textarea id="gift-message-<?= $_item->getId() ?>-message" onchange="toogleRequired('gift-message-<?= $_item->getId() ?>-message', ['gift-message-<?= $_item->getId() ?>-from','gift-message-<?= $_item->getId() ?>-to'])" class="input-text validation-passed giftmessage-area" name="giftmessage[item_<?= $_item->getId() ?>][message]" title="<?= $this->quoteEscape($this->__('Message')) ?>" rows="5" cols="40"><?= $this->getEscaped($this->getMessage($_item)->getMessage()) ?></textarea>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                            <script>
+                                                toogleRequired('gift-message-<?= $_item->getId() ?>-message', ['gift-message-<?= $_item->getId() ?>-from','gift-message-<?= $_item->getId() ?>-to']);
+                                            </script>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+                            </li>
+                        <?php endforeach ?>
+                    </ol>
+                </div>
+            <?php endif ?>
+            <div class="extra-options-container" id="extra-options-container-<?= $this->getEntity()->getId() ?>"></div>
         </div>
     </div>
     <script>
         toogleVisibilityOnObjects('allow_gift_messages', ['allow-gift-message-container']);
+        <?php if ($this->isMessagesAvailable()): ?>
         toogleVisibilityOnObjects('allow_gift_messages_for_order', ['allow-gift-messages-for-order-container']);
+        <?php endif ?>
+        <?php if ($hasGiftItems): ?>
         toogleVisibilityOnObjects('allow_gift_messages_for_items', ['allow-gift-messages-for-items-container']);
+        <?php endif ?>
     </script>
 <?php break ?>
 <?php endswitch ?>

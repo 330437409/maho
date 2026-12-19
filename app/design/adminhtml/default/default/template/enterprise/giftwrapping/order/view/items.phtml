@@ -1,0 +1,92 @@
+<?php
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package default_default
+ */
+
+/** @var Enterprise_GiftWrapping_Block_Adminhtml_Order_View_Items $this */
+?>
+
+<?php if ($this->canDisplayGiftWrappingForItems()): ?>
+<div id="wrapping-item-container" class="no-display">
+    <h4>Gift Wrapping</h4>
+    <div class="gift-wrapping-form">
+        <div class="gift-wrapping-design">
+            <img class="image-box no-display" id="item-image-box" height="75" width="75" alt="" src=""/>
+            <?= $this->__('Gift Wrapping Design') ?>: <span id="item-design"></span>
+            <div id="item-price-box" class="no-display">
+            <?php if ($this->getDisplayWrappingBothPrices()): ?>
+            <div>
+                <span class="label"><?= $this->__('Price Excl. Tax') ?>:</span>
+                <span class="price" id="item-price-excl-tax"></span>
+            </div>
+            <div>
+                <span class="label"><?= $this->__('Price Incl. Tax') ?>:</span>
+                <span class="price" id="item-price-incl-tax"></span>
+            </div>
+            <?php else: ?>
+            <div>
+                <span class="label"><?= $this->__('Price') ?>:</span>
+                <span class="price" id="item-price"></span>
+            </div>
+            <?php endif; ?>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+var giftWrappingItem = {
+    itemsInfo : <?= $this->getItemsInfo()->toJson() ?: '{}' ?>,
+    designsInfo : <?= $this->getDesignsInfo()->toJson() ?: '{}' ?>,
+    init : function() {
+        document.querySelectorAll('.action-link').forEach((el) => {
+            el.addEventListener('click', this.setData.bind(this));
+        });
+    },
+    setData : function(event) {
+        var link = event.currentTarget || event.target;
+        var id = link && link.id ? link.id.replace('gift_options_link_', '') : '';
+        var info = this.itemsInfo[id];
+        var container = document.getElementById('wrapping-item-container');
+        if (!info) {
+            if (container) {
+                container.classList.add('no-display');
+            }
+            return;
+        }
+        if (info.design && container) {
+            container.classList.remove('no-display');
+        }
+        if (info.price_incl_tax && document.getElementById('item-price-incl-tax')) {
+            document.getElementById('item-price-incl-tax').textContent = info.price_incl_tax;
+        }
+        if (info.price_excl_tax && document.getElementById('item-price-excl-tax')) {
+            document.getElementById('item-price-excl-tax').textContent = info.price_excl_tax;
+        }
+        if (info.price && document.getElementById('item-price')) {
+            document.getElementById('item-price').textContent = info.price;
+        }
+        if (document.getElementById('item-price-box')) {
+            document.getElementById('item-price-box').classList.remove('no-display');
+        }
+        var designInfo = this.designsInfo[info.design];
+        if (designInfo) {
+            if (designInfo.path && document.getElementById('item-image-box')) {
+                document.getElementById('item-image-box').src = designInfo.path;
+                document.getElementById('item-image-box').classList.remove('no-display');
+            }
+            if (designInfo.design && document.getElementById('item-design')) {
+                document.getElementById('item-design').textContent = designInfo.design;
+            }
+        }
+        if (event.preventDefault) {
+            event.preventDefault();
+        }
+    }
+};
+giftWrappingItem.init();
+</script>
+<?php endif; ?>

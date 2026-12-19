@@ -1,0 +1,77 @@
+<?php
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package default_default
+ */
+
+/** @var Enterprise_GiftWrapping_Block_Adminhtml_Order_View_Info $this */
+?>
+<?php if ($this->canDisplayGiftWrapping()): ?>
+<div class="box-right" id="wrapping-order-container">
+    <div class="entry-edit">
+        <div><?= $this->__('Gift Wrapping for the Entire Order') ?></div>
+        <br />
+        <fieldset>
+            <?php if ($this->getOrderInfo()->getDesign()): ?>
+            <div class="gift-wrapping-form">
+                <?= $this->__('Gift Wrapping Design') ?>: <span><?= $this->escapeHtml((string) $this->getOrderInfo()->getDesign()) ?></span>
+                <div class="gift-wrapping-design">
+                    <?php if ($this->getOrderInfo()->getPath()): ?>
+                        <img id="image-box" class="image-box" height="75" width="75" alt="" src="<?= $this->escapeHtml((string) $this->getOrderInfo()->getPath()) ?>"/>
+                    <?php endif; ?>
+                    <div id="price-box">
+                        <?php if ($this->getDisplayWrappingBothPrices()): ?>
+                        <div>
+                            <span class="label"><?= $this->__('Price Excl. Tax') ?>:</span>
+                            <span class="price"><?= $this->getOrderInfo()->getPriceExclTax() ?></span>
+                        </div>
+                        <div>
+                            <span class="label"><?= $this->__('Price Incl. Tax') ?>:</span>
+                            <span class="price"><?= $this->getOrderInfo()->getPriceInclTax() ?></span>
+                        </div>
+                        <?php else: ?>
+                        <div>
+                            <span class="label"><?= $this->__('Price') ?>:</span>
+                            <span class="price"><?= $this->getOrderInfo()->getPrice() ?></span>
+                        </div>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
+            <?php endif; ?>
+
+            <?php if ($this->getGiftReceipt()): ?>
+            <p>
+                <input type="checkbox" id="allow-gift-receipt" class="checkbox" disabled="disabled" checked="checked" />
+                <label for="allow-gift-receipt"><?= $this->__('Send Gift Receipt') ?></label>
+            </p>
+            <?php endif; ?>
+            <?php if ($this->getPrintedCard()): ?>
+            <p>
+                <input type="checkbox" id="add-printed-card" class="checkbox" disabled="disabled" checked="checked" />
+                <label for="add-printed-card"><?= $this->__('Add Printed Card') ?></label>
+            </p>
+            <div id="price-card-box">
+            <?php if ($this->getDisplayCardBothPrices()): ?>
+                <div>
+                    <span class="label"><?= $this->__('Price Excl. Tax') ?>:</span>
+                    <span class="price"><?= $this->getCardInfo()->getPriceExclTax() ?></span>
+                </div>
+                <div>
+                    <span class="label"><?= $this->__('Price Incl. Tax') ?>:</span>
+                    <span class="price"><?= $this->getCardInfo()->getPriceInclTax() ?></span>
+                </div>
+            <?php else: ?>
+                <div>
+                    <span class="label"><?= $this->__('Price') ?>:</span>
+                    <span class="price"><?= $this->getCardInfo()->getPrice() ?></span>
+                </div>
+            <?php endif; ?>
+            </div>
+            <?php endif; ?>
+        </fieldset>
+    </div>
+</div>
+<?php endif; ?>

@@ -1,0 +1,38 @@
+<?php
+/**
+ * SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+ * SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+ * SPDX-License-Identifier: OSL-3.0
+ * @package default_default
+ */
+
+/**
+ * Renderer template for gift wrapping edit form
+ *
+ * @see Enterprise_GiftWrapping_Block_Adminhtml_Giftwrapping_Form_Renderer_Element
+ * @var Enterprise_GiftWrapping_Block_Adminhtml_Giftwrapping_Form_Renderer_Element $this
+ */
+?>
+<?php $_element = $this->getElement() ?>
+<?php if (!$_element) {
+    return;
+} ?>
+<?php $this->checkFieldDisable() ?>
+
+<?php if ($_element->getType() == 'hidden'): ?>
+<tr>
+    <td class="hidden" colspan="100"><?= trim((string) $_element->getElementHtml()) ?></td>
+</tr>
+<?php else: ?>
+<tr>
+    <td class="label"><?= $this->getElementLabelHtml() ?></td>
+    <td class="value"><?= $this->getElementHtml() ?></td>
+    <td class="scope-label"><span class="nobr"><?= $this->getScopeLabel() ?></span></td>
+    <?php if ($this->canDisplayUseDefault()): ?>
+    <td class="value use-default">
+        <input type="checkbox" name="wrapping[is_default][<?= $_element->getHtmlId() ?>]" id="<?= $_element->getHtmlId() ?>_default"<?php if ($this->usedDefault()): ?> checked="checked"<?php endif ?> onclick="toggleValueElements(this, this.parentNode.parentNode)" value="1">
+        <label for="<?= $_element->getHtmlId() ?>_default" class="normal"><?= $this->__('Use Default Value') ?></label>
+    </td>
+    <?php endif ?>
+</tr>
+<?php endif ?>

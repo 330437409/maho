@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-FileCopyrightText: 2006-2020 Magento, Inc. <https://magento.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<config>
+    <acl>
+        <resources>
+            <admin>
+                <children>
+                    <sales>
+                        <children>
+                            <enterprise_giftwrapping translate="title" module="enterprise_giftwrapping">
+                                <title>Gift Wrapping</title>
+                                <sort_order>130</sort_order>
+                            </enterprise_giftwrapping>
+                        </children>
+                    </sales>
+                </children>
+            </admin>
+        </resources>
+    </acl>
+    <menu>
+        <sales>
+            <children>
+                <enterprise_giftwrapping translate="title" module="enterprise_giftwrapping">
+                    <title>Gift Wrapping</title>
+                    <action>adminhtml/giftwrapping</action>
+                    <depends>
+                        <module>Enterprise_GiftWrapping</module>
+                    </depends>
+                    <sort_order>130</sort_order>
+                </enterprise_giftwrapping>
+            </children>
+        </sales>
+    </menu>
+</config>
