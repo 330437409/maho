@@ -306,8 +306,9 @@ class Enterprise_Cms_Model_Observer
             return;
         }
 
+        $rootNodeId = (string) ($topMenuRootNode->getId() ?? '');
         $nodesFlatList = [
-            $topMenuRootNode->getId() => $topMenuRootNode,
+            $rootNodeId => $topMenuRootNode,
         ];
 
         $nodeModel = Mage::getModel('enterprise_cms/hierarchy_node');
@@ -343,7 +344,7 @@ class Enterprise_Cms_Model_Observer
                 'is_active' => $this->_isCmsNodeActive($nodeData),
             ];
 
-            $parentNodeId = !isset($node['parent_node_id']) ? $topMenuRootNode->getId()
+            $parentNodeId = !isset($node['parent_node_id']) ? $rootNodeId
                 : 'cms-hierarchy-node-' . $node['parent_node_id'];
             $parentNode = $nodesFlatList[$parentNodeId] ?? null;
             if (!$parentNode) {

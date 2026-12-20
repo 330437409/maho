@@ -52,9 +52,11 @@ class Enterprise_WebsiteRestriction_Model_Observer
         switch ((int) Mage::getStoreConfig(Enterprise_WebsiteRestriction_Helper_Data::XML_PATH_RESTRICTION_MODE)) {
             case Enterprise_WebsiteRestriction_Model_Mode::ALLOW_NONE:
                 if ($controller->getFullActionName() !== 'restriction_index_stub') {
+                    $request->initForward();
                     $request->setModuleName('restriction')
                         ->setControllerName('index')
                         ->setActionName('stub')
+                        ->setRouteName('restriction')
                         ->setDispatched(false);
                     return;
                 }

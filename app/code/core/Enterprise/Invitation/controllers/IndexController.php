@@ -66,14 +66,8 @@ class Enterprise_Invitation_IndexController extends Mage_Core_Controller_Front_A
                 $this->_redirect('*/*/*');
                 return;
             }
-            $emails = $data['email'] ?? [];
-            if (!is_array($emails)) {
-                $emails = [$emails];
-            }
+            $emails = $this->_normalizeEmails($data['email'] ?? []);
             foreach ($emails as $email) {
-                if (!is_string($email)) {
-                    continue;
-                }
                 $attempts++;
                 if ($attempts > $leftAttempts) {
                     continue;
@@ -139,6 +133,29 @@ class Enterprise_Invitation_IndexController extends Mage_Core_Controller_Front_A
             $headBlock->setTitle(Mage::helper('enterprise_invitation')->__('Send Invitations'));
         }
         $this->renderLayout();
+    }
+
+    /**
+     * Normalize submitted invitation email addresses and drop blank entries.
+     *
+     * @return list<string>
+     */
+    protected function _normalizeEmails(mixed $emails): array
+    {
+        if (!is_array($emails)) {
+            $emails = [$emails];
+        }
+        $result = [];
+        foreach ($emails as $email) {
+            if (!is_string($email)) {
+                continue;
+            }
+            $email = trim($email);
+            if ($email !== '') {
+                $result[] = $email;
+            }
+        }
+        return $result;
     }
 
     #[Maho\Config\Route('/invitation/index/index', methods: ['GET'])]

@@ -173,6 +173,15 @@ class Enterprise_Banner_Model_Banner extends Mage_Core_Model_Abstract
     }
 
     #[\Override]
+    protected function _afterDelete(): static
+    {
+        /** @var Enterprise_Banner_Model_Resource_Banner $resource */
+        $resource = $this->getResource();
+        $resource->deleteRelatedData((int) $this->getId());
+        return parent::_afterDelete();
+    }
+
+    #[\Override]
     protected function _beforeSave(): static
     {
         if (trim((string) $this->getData('name')) === '') {

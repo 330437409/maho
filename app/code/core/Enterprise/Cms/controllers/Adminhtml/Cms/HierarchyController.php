@@ -144,6 +144,7 @@ class Enterprise_Cms_Adminhtml_Cms_HierarchyController extends Mage_Adminhtml_Co
                     $nodeModel->deleteByScope($scope, $scopeId);
                     $nodeModel->collectTree([], []);
                 }
+                $this->_invalidatePageCache();
                 $this->_getSession()->addSuccess(
                     $this->__('Pages hierarchy has been deleted from the selected scopes.'),
                 );
@@ -180,6 +181,7 @@ class Enterprise_Cms_Adminhtml_Cms_HierarchyController extends Mage_Adminhtml_Co
                     [$scope, $scopeId] = $this->_getScopeData((string) $value);
                     $nodeHeritageModel->copyTo($scope, $scopeId);
                 }
+                $this->_invalidatePageCache();
                 $this->_getSession()->addSuccess(
                     $this->__('Pages hierarchy has been copied to the selected scopes.'),
                 );
@@ -263,6 +265,7 @@ class Enterprise_Cms_Adminhtml_Cms_HierarchyController extends Mage_Adminhtml_Co
                 }
 
                 $hasError = false;
+                $this->_invalidatePageCache();
                 $this->_getSession()->addSuccess(
                     Mage::helper('enterprise_cms')->__('The hierarchy has been saved.'),
                 );
@@ -288,6 +291,24 @@ class Enterprise_Cms_Adminhtml_Cms_HierarchyController extends Mage_Adminhtml_Co
     {
         $this->loadLayout();
         $this->renderLayout();
+    }
+
+    protected function _invalidatePageCache(): void
+    {
+        try {
+            $invalidator = Mage::getService('page_cache/invalidator');
+            if ($invalidator instanceof Enterprise_PageCache_Service_Invalidator) {
+                $invalidator->invalidateAll('cms_hierarchy');
+                return;
+            }
+        } catch (Throwable $e) {
+            Mage::logException($e);
+        }
+        try {
+            Mage::app()->cleanCache();
+        } catch (Throwable $e) {
+            Mage::logException($e);
+        }
     }
 
     protected function _getLockModel(): Enterprise_Cms_Model_Hierarchy_Lock

@@ -146,7 +146,13 @@ class Enterprise_Reward_Model_Resource_Reward_History extends Mage_Core_Model_Re
             }
 
             if ($data !== []) {
-                $adapter->insertOnDuplicate($this->getMainTable(), $data, ['history_id', 'points_used']);
+                foreach ($data as $row) {
+                    $adapter->update(
+                        $this->getMainTable(),
+                        ['points_used' => (int) $row['points_used']],
+                        ['history_id = ?' => (int) $row['history_id']],
+                    );
+                }
             }
 
             $adapter->commit();

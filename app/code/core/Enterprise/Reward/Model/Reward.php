@@ -268,9 +268,12 @@ class Enterprise_Reward_Model_Reward extends Mage_Core_Model_Abstract
      * Return instance of action wrapper.
      */
     public function getActionInstance(
-        int|string $action,
+        int|string|null $action,
         bool $isFactoryName = false,
     ): ?Enterprise_Reward_Model_Action_Abstract {
+        if ($action === null || $action === '') {
+            return null;
+        }
         if ($isFactoryName) {
             $found = array_search($action, self::$_actionModelClasses, true);
             if ($found === false) {

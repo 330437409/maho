@@ -63,7 +63,8 @@ class Enterprise_PageCache_Model_Dynamic_Block_Metadata
      */
     public function get(Mage_Core_Block_Abstract $block): array
     {
-        $type = (string) $block->getType();
+        $blockType = $block->getData('type');
+        $type = is_scalar($blockType) || $blockType instanceof \Stringable ? trim((string) $blockType) : '';
         $name = (string) $block->getNameInLayout();
         $config = $this->findConfig($type, $name);
         $declared = $config !== [];

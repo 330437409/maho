@@ -25,21 +25,25 @@ class Enterprise_GiftRegistry_Model_Resource_Item_Collection extends Mage_Core_M
     #[\Override]
     protected function _construct(): void
     {
-        $this->_init('enterprise_giftregistry/item', 'item_id');
+        $this->_init('enterprise_giftregistry/item');
     }
 
     /**
      * Add gift registry filter to collection
      */
-    public function addRegistryFilter(int $entityId): static
+    public function addRegistryFilter(int|string|null $entityId): static
     {
+        if ($entityId === null || $entityId === '') {
+            $this->getSelect()->where('1 = 0');
+            return $this;
+        }
         $this->getSelect()
             ->join(
                 ['e' => $this->getTable('enterprise_giftregistry/entity')],
                 'e.entity_id = main_table.entity_id',
                 'website_id',
             )
-            ->where('main_table.entity_id = ?', $entityId);
+            ->where('main_table.entity_id = ?', (int) $entityId);
 
         return $this;
     }
