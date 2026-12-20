@@ -48,7 +48,7 @@ $_order = $this->getOrder();
 
 
 <span id="rma-please-wait" class="please-wait" style="display:none;">
-    <img src="<?php echo $this->getSkinUrl('images/opc-ajax-loader.gif') ?>" alt="" class="v-middle" /> <?php echo $this->__('Please wait, loading...') ?>
+    <img src="<?= $this->getSkinUrl('images/loading.svg') ?>" alt="" class="v-middle" /> <?= $this->__('Please wait, loading...') ?>
 </span>
 <?php $trackingNumbers = $this->getTrackingNumbers() ?>
 <?php if ($this->isPrintShippingLabelAllowed() || $trackingNumbers->count()): ?>

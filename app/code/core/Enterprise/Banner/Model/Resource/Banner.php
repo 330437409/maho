@@ -122,6 +122,26 @@ class Enterprise_Banner_Model_Resource_Banner extends Mage_Core_Model_Resource_D
     }
 
     /**
+     * Delete related banner content, rules and customer segments.
+     */
+    public function deleteRelatedData(int $bannerId): static
+    {
+        if ($bannerId <= 0) {
+            return $this;
+        }
+        $adapter = $this->_getWriteAdapter();
+        foreach ([
+            $this->_contentsTable,
+            $this->_catalogRuleTable,
+            $this->_salesRuleTable,
+            $this->_customerSegmentTable,
+        ] as $table) {
+            $adapter->delete($table, ['banner_id = ?' => $bannerId]);
+        }
+        return $this;
+    }
+
+    /**
      * @return array<int, string>
      */
     public function getStoreContents(int $bannerId): array

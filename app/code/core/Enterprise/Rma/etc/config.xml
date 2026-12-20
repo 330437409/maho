@@ -102,6 +102,15 @@ SPDX-License-Identifier: OSL-3.0
                     <type>html</type>
                 </sales_email_enterprise_rma_customer_comment_template>
             </email>
+            <email_layout_handles>
+                <enterprise_rma_email_rma_items/>
+            </email_layout_handles>
+            <variable_methods>
+                <enterprise_rma_getcreatedatformated>
+                    <class>Enterprise_Rma_Model_Rma</class>
+                    <method>getCreatedAtFormated</method>
+                </enterprise_rma_getcreatedatformated>
+            </variable_methods>
         </template>
     </global>
     <default>

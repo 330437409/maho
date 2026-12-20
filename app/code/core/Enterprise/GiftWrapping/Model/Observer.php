@@ -31,12 +31,6 @@ class Enterprise_GiftWrapping_Model_Observer
                 $entity->save();
             }
         }
-        $quote = $entity->getQuote();
-
-        if ($quote instanceof Mage_Sales_Model_Quote) {
-            $quote->getShippingAddress()->addData($wrappingInfo);
-            $quote->addData($wrappingInfo);
-        }
         return $this;
     }
 

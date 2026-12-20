@@ -23,9 +23,13 @@ class Enterprise_GiftRegistry_Model_Resource_Person_Collection extends Mage_Core
     /**
      * Apply entity filter to collection
      */
-    public function addRegistryFilter(int $entityId): static
+    public function addRegistryFilter(int|string|null $entityId): static
     {
-        $this->getSelect()->where('main_table.entity_id = ?', $entityId);
+        if ($entityId === null || $entityId === '') {
+            $this->getSelect()->where('1 = 0');
+            return $this;
+        }
+        $this->getSelect()->where('main_table.entity_id = ?', (int) $entityId);
         return $this;
     }
 }

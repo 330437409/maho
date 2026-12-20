@@ -18,6 +18,7 @@ class Enterprise_Support_Model_Backup extends Mage_Core_Model_Abstract implement
     public const int STATUS_COMPLETE = 1;
     public const int STATUS_FAILED = 2;
     public const string LOG_FILENAME = 'backup.log';
+    public const string PID_FILENAME = 'backup.pid';
 
     /**
      * Backup items
@@ -95,8 +96,23 @@ class Enterprise_Support_Model_Backup extends Mage_Core_Model_Abstract implement
             $cmds[] = $item->getCmd();
         }
 
+        $outputPath = Mage::helper('enterprise_support')->getOutputPath();
+        $logPath = $outputPath . self::LOG_FILENAME;
+        $pidPath = $outputPath . self::PID_FILENAME;
+        if (is_file($logPath)) {
+            @unlink($logPath);
+        }
+        if (is_file($pidPath)) {
+            @unlink($pidPath);
+        }
+
         $cmd = implode('; ', $cmds);
-        $cmd = sprintf('(%s) > %s &', $cmd, Mage::helper('enterprise_support')->getOutputPath() . self::LOG_FILENAME);
+        $cmd = sprintf(
+            '(%s) > %s 2>&1 & echo $! > %s',
+            $cmd,
+            escapeshellarg($logPath),
+            escapeshellarg($pidPath),
+        );
 
         $this->setStatus(self::STATUS_PROCESSING);
         $shellOutput = exec($cmd);
@@ -144,9 +160,14 @@ class Enterprise_Support_Model_Backup extends Mage_Core_Model_Abstract implement
             $cmd->setScriptName('backup.sh');
             $cmd->setMode('check');
 
-            $checkResult = exec($cmd->generate());
-            if (is_string($checkResult) && $checkResult !== '') {
-                $errors[] = $checkResult;
+            $checkOutput = [];
+            $checkExitCode = 0;
+            exec($cmd->generate() . ' 2>&1', $checkOutput, $checkExitCode);
+            $checkResult = trim(implode("\n", $checkOutput));
+            if ($checkExitCode !== 0 || $checkResult !== '') {
+                $errors[] = $checkResult !== ''
+                    ? $checkResult
+                    : Mage::helper('enterprise_support')->__('Backup script validation failed');
             }
         }
 
@@ -241,21 +262,59 @@ class Enterprise_Support_Model_Backup extends Mage_Core_Model_Abstract implement
         if ((int) $this->getData('status') === self::STATUS_COMPLETE) {
             return $this;
         }
+        $isRunning = $this->_isProcessRunning();
         $this->_updateLog();
 
         $allItemsCompleted = $this->_isAllItemsCompleted();
         if ($allItemsCompleted) {
             $this->setStatus(self::STATUS_COMPLETE);
             $this->_removeLogFile();
+            $this->_removePidFile();
         } else {
             $this->setStatus(self::STATUS_PROCESSING);
-        }
-
-        if ($this->_isItemsFilesNotExist() && $this->getLog()) {
-            $this->setStatus(self::STATUS_FAILED);
+            if (!$isRunning) {
+                $this->setStatus(self::STATUS_FAILED);
+                $this->_removePidFile();
+            }
         }
 
         return $this->save();
+    }
+
+    /**
+     * Check whether the background backup process is still running
+     */
+    protected function _isProcessRunning(): bool
+    {
+        $pidPath = Mage::helper('enterprise_support')->getOutputPath() . self::PID_FILENAME;
+        if (!is_file($pidPath)) {
+            return false;
+        }
+        $pid = trim((string) file_get_contents($pidPath));
+        if ($pid === '' || !ctype_digit($pid)) {
+            return false;
+        }
+        if (is_dir('/proc')) {
+            return is_dir('/proc/' . $pid);
+        }
+        if (function_exists('posix_kill')) {
+            return @posix_kill((int) $pid, 0);
+        }
+        return false;
+    }
+
+    /**
+     * Remove PID file for the current backup process
+     */
+    protected function _removePidFile(): static
+    {
+        $pidPath = Mage::helper('enterprise_support')->getOutputPath() . self::PID_FILENAME;
+        if (is_file($pidPath)) {
+            $io = new Maho\Io\File();
+            $io->rm($pidPath);
+        }
+
+        return $this;
     }
 
     /**

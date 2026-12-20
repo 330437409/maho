@@ -11,9 +11,13 @@ SPDX-License-Identifier: OSL-3.0
             <block type="enterprise_reminder/adminhtml_reminder" name="enterprise_reminder"/>
         </reference>
     </adminhtml_reminder_index>
+    <adminhtml_reminder_new>
+        <update handle="adminhtml_reminder_edit"/>
+    </adminhtml_reminder_new>
     <adminhtml_reminder_edit>
         <reference name="head">
             <action method="setCanLoadRulesJs"><flag>1</flag></action>
+            <action method="addJs"><name>mage/adminhtml/wysiwyg/widget.js</name></action>
         </reference>
     </adminhtml_reminder_edit>
     <adminhtml_promo_quote_edit>

@@ -12,6 +12,10 @@ SPDX-License-Identifier: OSL-3.0
     </adminhtml_catalog_event_index>
 
     <adminhtml_catalog_event_edit>
+        <reference name="head">
+            <action method="addJs"><name>maho-tree.js</name></action>
+            <action method="addJs"><name>sortable.min.js</name></action>
+        </reference>
         <reference name="content">
             <block name="event_edit_page" type="enterprise_catalogevent/adminhtml_event_edit" />
         </reference>

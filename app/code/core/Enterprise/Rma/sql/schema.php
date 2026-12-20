@@ -327,7 +327,7 @@ return function (SchemaEditor $schema): void {
 
     $schema->addTable(
         Table::editor()
-            ->setUnquotedName('enterprise_rma_rma_shipping_label')
+            ->setUnquotedName('enterprise_rma_shipping_label')
             ->addColumn(Schema::column('entity_id', Types::INTEGER, unsigned: true, autoincrement: true))
             ->addColumn(Schema::column('rma_entity_id', Types::INTEGER, unsigned: true))
             ->addColumn(Schema::column('shipping_label', Types::BLOB, length: 2097152, notNull: false))

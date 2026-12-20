@@ -16,7 +16,7 @@
         <div class="gift-wrapping-form">
             <label><?= $this->__('Gift Wrapping Design') ?></label><?= $this->getDesignSelectHtml() ?>
             <div class="gift-wrapping-design no-display">
-                <img class="image-box no-display" id="image-box-{{id}}" height="75" width="75" alt="" src="<?= $this->getSkinUrl('images/spacer.gif') ?>" />
+                <img class="image-box no-display" id="image-box-{{id}}" height="75" width="75" alt="" src="<?= $this->getSkinUrl('images/loading.svg') ?>" />
                 <div class="price-box no-display" id="price-box-{{id}}">
                    <?php if ($this->getDisplayWrappingBothPrices()): ?>
                     <span class="price-excluding-tax">
@@ -201,7 +201,7 @@ var giftWrapping = {
             imageBox.src = info.path;
             imageBox.classList.remove('no-display');
         } else {
-            imageBox.src = '<?= $this->getSkinUrl('images/spacer.gif') ?>';
+            imageBox.src = '<?= $this->getSkinUrl('images/loading.svg') ?>';
             imageBox.classList.add('no-display');
         }
         if (imageBox.parentElement) {
@@ -270,5 +270,27 @@ var giftWrapping = {
     }
 };
 giftWrapping.assign();
+
+// Persist gift wrapping / gift message changes in the one-step checkout,
+// where there is no "Continue" button to submit the shipping method form.
+const onestepGiftForm = document.getElementById('co-shipping-method-form');
+if (onestepGiftForm && document.getElementById('onestep-checkout')) {
+    onestepGiftForm.addEventListener('change', function(event) {
+        const target = event.target;
+        if (!(target instanceof Element) || target.name === 'shipping_method') {
+            return;
+        }
+        const isGiftField = target.id === 'allow_gift_messages'
+            || target.closest('#allow-gift-message-container') !== null
+            || (typeof target.name === 'string' && (
+                target.name.startsWith('giftwrapping[')
+                || target.name.startsWith('giftoptions[')
+                || target.name.startsWith('giftmessage[')
+            ));
+        if (isGiftField && window.checkout && typeof window.checkout.saveShippingMethod === 'function') {
+            window.checkout.saveShippingMethod();
+        }
+    });
+}
 </script>
 <?php endif; ?>

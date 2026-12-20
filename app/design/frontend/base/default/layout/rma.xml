@@ -321,4 +321,21 @@ SPDX-License-Identifier: OSL-3.0
         </reference>
     </enterprise_rma_tracking_printlabel>
 
+    <!-- Route frontName is "rma", so action layout handles use the rma_* prefix -->
+    <rma_return_history><update handle="enterprise_rma_return_history"/></rma_return_history>
+    <rma_return_create><update handle="enterprise_rma_return_create"/></rma_return_create>
+    <rma_return_view><update handle="enterprise_rma_return_view"/></rma_return_view>
+    <rma_return_returns><update handle="enterprise_rma_return_returns"/></rma_return_returns>
+    <rma_guest_returns><update handle="enterprise_rma_guest_returns"/></rma_guest_returns>
+    <rma_guest_view><update handle="enterprise_rma_guest_view"/></rma_guest_view>
+    <rma_guest_create><update handle="enterprise_rma_guest_create"/></rma_guest_create>
+    <rma_return_addlabel><update handle="enterprise_rma_return_addlabel"/></rma_return_addlabel>
+    <rma_return_dellabel><update handle="enterprise_rma_return_dellabel"/></rma_return_dellabel>
+    <rma_guest_addlabel><update handle="enterprise_rma_guest_addlabel"/></rma_guest_addlabel>
+    <rma_guest_dellabel><update handle="enterprise_rma_guest_dellabel"/></rma_guest_dellabel>
+    <rma_tracking_popup><update handle="enterprise_rma_tracking_popup"/></rma_tracking_popup>
+    <rma_tracking_package><update handle="enterprise_rma_tracking_package"/></rma_tracking_package>
+    <rma_tracking_packageprint><update handle="enterprise_rma_tracking_packageprint"/></rma_tracking_packageprint>
+    <rma_tracking_printlabel><update handle="enterprise_rma_tracking_printlabel"/></rma_tracking_printlabel>
+
 </layout>

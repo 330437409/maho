@@ -68,7 +68,10 @@ class Enterprise_GiftRegistry_Block_Form_Element extends Mage_Core_Block_Templat
         $cacheId = 'DIRECTORY_COUNTRY_SELECT_STORE_' . Mage::app()->getStore()->getCode();
         if ($useCache) {
             $optionsCache = Mage::app()->loadCache($cacheId);
-            if (is_string($optionsCache) && $optionsCache !== '') {
+            if (is_array($optionsCache)) {
+                $options = $optionsCache;
+            } elseif (is_string($optionsCache) && $optionsCache !== '') {
+                // Backward compatibility with serialized values cached by older versions.
                 $decoded = unserialize($optionsCache, ['allowed_classes' => false]);
                 if (is_array($decoded)) {
                     $options = $decoded;
@@ -79,7 +82,7 @@ class Enterprise_GiftRegistry_Block_Form_Element extends Mage_Core_Block_Templat
         if ($options === false) {
             $options = $this->_getCountryCollection()->toOptionArray();
             if ($useCache) {
-                Mage::app()->saveCache(serialize($options), $cacheId, ['config']);
+                Mage::app()->saveCache($options, $cacheId, ['config']);
             }
         }
         return $options;

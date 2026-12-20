@@ -11,6 +11,12 @@ SPDX-License-Identifier: OSL-3.0
         </reference>
     </checkout_onepage_additional>
 
+    <checkout_onepage_index_onestep>
+        <reference name="before_body_end">
+            <block type="enterprise_giftwrapping/checkout_options" name="checkout.options" template="giftwrapping/checkout/options.phtml" />
+        </reference>
+    </checkout_onepage_index_onestep>
+
     <checkout_multishipping_shipping>
         <reference name="content">
             <block type="enterprise_giftwrapping/checkout_options" name="checkout.options" template="giftwrapping/checkout/options.phtml" />

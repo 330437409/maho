@@ -29,7 +29,6 @@ class Enterprise_Banner_Block_Adminhtml_Widget_Chooser extends Enterprise_Banner
     public function __construct(array $arguments = [])
     {
         parent::__construct($arguments);
-        $this->setDefaultFilter(['in_banners' => 1]);
     }
 
     public function prepareElementHtml(Maho\Data\Form\Element\AbstractElement $element): Maho\Data\Form\Element\AbstractElement
