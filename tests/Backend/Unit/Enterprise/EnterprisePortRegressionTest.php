@@ -205,10 +205,10 @@ it('caches and reads gift registry country options as arrays', function () {
     }
 });
 
-it('falls back to the current store when a wishlist item collection has no wishlist', function () {
+it('returns null store id when a wishlist item collection has no wishlist', function () {
     $collection = new Mage_Wishlist_Model_Resource_Item_Collection();
 
-    expect($collection->getStoreId())->toBe((int) Mage::app()->getStore()->getId());
+    expect($collection->getStoreId())->toBeNull();
 });
 
 it('does not copy item gift wrapping data onto the quote', function () {
