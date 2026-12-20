@@ -220,6 +220,7 @@ class Enterprise_Support_Model_Backup extends Mage_Core_Model_Abstract implement
         }
 
         $this->_removeLogFile();
+        $this->_removePidFile();
 
         return $this;
     }
@@ -286,21 +287,7 @@ class Enterprise_Support_Model_Backup extends Mage_Core_Model_Abstract implement
      */
     protected function _isProcessRunning(): bool
     {
-        $pidPath = Mage::helper('enterprise_support')->getOutputPath() . self::PID_FILENAME;
-        if (!is_file($pidPath)) {
-            return false;
-        }
-        $pid = trim((string) file_get_contents($pidPath));
-        if ($pid === '' || !ctype_digit($pid)) {
-            return false;
-        }
-        if (is_dir('/proc')) {
-            return is_dir('/proc/' . $pid);
-        }
-        if (function_exists('posix_kill')) {
-            return @posix_kill((int) $pid, 0);
-        }
-        return false;
+        return Mage::helper('enterprise_support')->isBackupProcessRunning();
     }
 
     /**

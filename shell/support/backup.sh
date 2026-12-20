@@ -88,16 +88,38 @@ case "$MODE" in
         TEMP_TARGET="${OUTPUT_PATH}${NAME}.tmp.tar.gz"
         rm -f "$TEMP_TARGET"
         echo "Creating code backup: $TARGET"
+        # Curated code archive: application code, frontend assets (without
+        # uploaded media), CLI entrypoints, dependency manifests and selected
+        # var/log files. Dependency/vendor, tests, docs and cache data are not
+        # part of a Support code backup.
+        CODE_PATHS=()
+        for path in app lib public shell maho composer.json composer.lock; do
+            if [ -e "$BASE_DIR/$path" ]; then
+                CODE_PATHS+=("$path")
+            fi
+        done
+        shopt -s nullglob
+        for pattern in '*.patch' '*.sh'; do
+            for path in "$BASE_DIR"/$pattern; do
+                CODE_PATHS+=("$(basename "$path")")
+            done
+        done
+        for pattern in system.log exception.log 'shipping*.log' 'payment*.log' 'paypal*.log'; do
+            for path in "$BASE_DIR"/var/log/$pattern; do
+                if [ -f "$path" ]; then
+                    CODE_PATHS+=("var/log/$(basename "$path")")
+                fi
+            done
+        done
+        shopt -u nullglob
+        if [ ${#CODE_PATHS[@]} -eq 0 ]; then
+            fail "No application files found under: $BASE_DIR"
+        fi
         if ! tar -czf "$TEMP_TARGET" \
             -C "$BASE_DIR" \
-            --exclude='./var' \
-            --exclude='./node_modules' \
-            --exclude='./.git' \
-            --exclude='./.tmp' \
-            --exclude='./.php-cs-fixer.cache' \
-            --exclude='./.php-cs-fixer.phtml.cache' \
-            --exclude='./.phpstan.cache' \
-            .; then
+            --exclude='public/media' \
+            --exclude='public/media/*' \
+            "${CODE_PATHS[@]}"; then
             rm -f "$TEMP_TARGET"
             fail "Code backup failed"
         fi

@@ -35,6 +35,7 @@ SPDX-License-Identifier: OSL-3.0
         <block type="enterprise_support/adminhtml_sysreport_grid" name="enterprise.support.sysreport.grid" output="toHtml"/>
     </adminhtml_support_sysreport_grid>
     <adminhtml_support_sysreport_new>
+        <block type="core/messages" name="messages" as="messages" output="toHtml"/>
         <block type="enterprise_support/adminhtml_sysreport_create" name="sysreport.new.form.container" output="toHtml"/>
     </adminhtml_support_sysreport_new>
     <adminhtml_support_sysreport_view>

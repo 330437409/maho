@@ -536,6 +536,7 @@ class Enterprise_Support_Model_Resource_Sysreport_Tool
         'public/skin/adminhtml/default/default/support/*',
         'app/etc/modules/Enterprise_Support.xml',
         'app/locale/en_US/Enterprise_Support.csv',
+        'lib/Support/*',
         'shell/support/*',
     ];
 
@@ -582,18 +583,161 @@ class Enterprise_Support_Model_Resource_Sysreport_Tool
      */
     public function destruct(): void
     {
-        $edition   = strtolower($this->_magentoEdition);
-        $localFile = Mage::getBaseDir('var') . DS . 'support' . DS;
-        $localFile .= sprintf(self::REPORT_FILES_CHECK_SUM_LOCAL_DATA_FILE_MASK, $edition, $this->_magentoVersion);
-        if (file_exists($localFile)) {
-            unlink($localFile);
+        try {
+            $varDir = Mage::getBaseDir('var');
+        } catch (Throwable) {
+            return;
         }
 
-        $localFile = Mage::getBaseDir('var') . DS . 'support' . DS;
+        $edition   = strtolower($this->_magentoEdition);
+        $localFile = $varDir . DS . 'support' . DS;
+        $localFile .= sprintf(self::REPORT_FILES_CHECK_SUM_LOCAL_DATA_FILE_MASK, $edition, $this->_magentoVersion);
+        if (file_exists($localFile)) {
+            @unlink($localFile);
+        }
+
+        $localFile = $varDir . DS . 'support' . DS;
         $localFile .= sprintf(self::REPORT_DB_STRUCTURE_SNAPSHOT_LOCAL_FILE_MASK, $edition, $this->_magentoVersion);
         if (file_exists($localFile)) {
-            unlink($localFile);
+            @unlink($localFile);
         }
+    }
+
+    /**
+     * Build the full path of a versioned reference snapshot file.
+     */
+    protected function _getReferenceFilePath(string $fileMask): string
+    {
+        return Mage::getBaseDir('lib') . DS . 'Support' . DS . 'ref' . DS
+            . sprintf($fileMask, strtolower($this->_magentoEdition), $this->_magentoVersion);
+    }
+
+    /**
+     * Check whether a reference snapshot is available for this edition/version.
+     */
+    protected function _isReferenceFileAvailable(string $fileMask): bool
+    {
+        return is_readable($this->_getReferenceFilePath($fileMask));
+    }
+
+    /**
+     * Build a report section explaining that a reference snapshot is unavailable.
+     *
+     * @return array<string, array{header: list<string>, data: list<list<string>>}>
+     */
+    protected function _getReferenceUnavailableReport(string $title, string $fileMask): array
+    {
+        return [
+            $title => [
+                'header' => ['Message'],
+                'data' => [[
+                    sprintf(
+                        'Reference data "%s" is not available. Install or generate the reference snapshot for %s %s to run this report.',
+                        basename($this->_getReferenceFilePath($fileMask)),
+                        $this->_magentoEdition,
+                        $this->_magentoVersion,
+                    ),
+                ]],
+            ],
+        ];
+    }
+
+    /**
+     * Resolve the configured database engine without issuing engine-specific SQL.
+     */
+    protected function _getDatabaseEngine(): string
+    {
+        if (!$this->_readConnection) {
+            return '';
+        }
+
+        try {
+            $config = $this->_readConnection->getConfig();
+        } catch (Throwable) {
+            $config = [];
+        }
+
+        $engine = strtolower(trim((string) ($config['engine'] ?? '')));
+        if ($engine === '') {
+            $candidate = strtolower(trim((string) ($config['model'] ?? '')) . ' ' . trim((string) ($config['type'] ?? '')));
+            if (str_contains($candidate, 'mysql')) {
+                $engine = 'mysql';
+            } elseif (str_contains($candidate, 'pgsql') || str_contains($candidate, 'postgres')) {
+                $engine = 'pgsql';
+            } elseif (str_contains($candidate, 'sqlite')) {
+                $engine = 'sqlite';
+            }
+        }
+        if ($engine === '') {
+            $class = strtolower($this->_readConnection::class);
+            if (str_contains($class, 'mysql')) {
+                $engine = 'mysql';
+            } elseif (str_contains($class, 'pgsql')) {
+                $engine = 'pgsql';
+            } elseif (str_contains($class, 'sqlite')) {
+                $engine = 'sqlite';
+            }
+        }
+
+        return $engine;
+    }
+
+    protected function _isMysqlDatabase(): bool
+    {
+        return $this->_getDatabaseEngine() === 'mysql';
+    }
+
+    protected function _isModuleEnabledForTool(string $moduleName): bool
+    {
+        try {
+            return (bool) Mage::helper('core')->isModuleEnabled($moduleName);
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    protected function _isEnterpriseUrlRewriteEnabled(): bool
+    {
+        return $this->_isModuleEnabledForTool('Enterprise_UrlRewrite');
+    }
+
+    /**
+     * Determine if a path belongs to the code files monitored by the file reports.
+     */
+    protected function _isMonitoredPath(string $relativePath, bool $isFile): bool
+    {
+        $path = ltrim(str_replace('\\', '/', $relativePath), '/');
+        if ($path === '') {
+            return false;
+        }
+        if (in_array($path, ['app', 'lib', 'shell', 'public', 'public/js', 'public/skin'], true)) {
+            return true;
+        }
+        if (str_starts_with($path, 'app/')
+            || str_starts_with($path, 'lib/')
+            || str_starts_with($path, 'shell/')
+            || str_starts_with($path, 'public/js/')
+            || str_starts_with($path, 'public/skin/')
+        ) {
+            return true;
+        }
+
+        // Files directly under public/ (index.php, api.php, rest.php, .htaccess)
+        return $isFile && str_starts_with($path, 'public/') && substr_count($path, '/') === 1;
+    }
+
+    protected function _stripTablePrefix(string $tableName, string $tablePrefix): string
+    {
+        if ($tablePrefix !== '' && str_starts_with($tableName, $tablePrefix)) {
+            return substr($tableName, strlen($tablePrefix));
+        }
+        return $tableName;
+    }
+
+    protected function _normalizeFkAction(mixed $action): string
+    {
+        $action = strtoupper(trim((string) $action));
+        return $action === 'NO ACTION' ? '' : $action;
     }
 
     /**
@@ -722,6 +866,12 @@ class Enterprise_Support_Model_Resource_Sysreport_Tool
      */
     protected function _generateCorruptedCoreFilesData(): array
     {
+        if (!$this->_isReferenceFileAvailable(self::REPORT_FILES_CHECK_SUM_REF_DATA_FILE_MASK)) {
+            return $this->_getReferenceUnavailableReport(
+                'Modified Core Files',
+                self::REPORT_FILES_CHECK_SUM_REF_DATA_FILE_MASK,
+            );
+        }
         $checkSumData   = $this->_getFilesCheckSumData();
         $referenceData  = $checkSumData['reference_data'];
         $localData      = $checkSumData['local_data'];
@@ -751,6 +901,12 @@ class Enterprise_Support_Model_Resource_Sysreport_Tool
      */
     protected function _generateMissingCoreFilesData(): array
     {
+        if (!$this->_isReferenceFileAvailable(self::REPORT_FILES_CHECK_SUM_REF_DATA_FILE_MASK)) {
+            return $this->_getReferenceUnavailableReport(
+                'Missing Core Files',
+                self::REPORT_FILES_CHECK_SUM_REF_DATA_FILE_MASK,
+            );
+        }
         $checkSumData     = $this->_getFilesCheckSumData();
         $referenceData    = $checkSumData['reference_data'];
         $localData        = $checkSumData['local_data'];
@@ -778,6 +934,12 @@ class Enterprise_Support_Model_Resource_Sysreport_Tool
      */
     protected function _generateNewLocalFilesData(): array
     {
+        if (!$this->_isReferenceFileAvailable(self::REPORT_FILES_CHECK_SUM_REF_DATA_FILE_MASK)) {
+            return $this->_getReferenceUnavailableReport(
+                'New Files',
+                self::REPORT_FILES_CHECK_SUM_REF_DATA_FILE_MASK,
+            );
+        }
         $checkSumData   = $this->_getFilesCheckSumData();
         $referenceData  = $checkSumData['reference_data'];
         $localData      = $checkSumData['local_data'];
@@ -788,8 +950,8 @@ class Enterprise_Support_Model_Resource_Sysreport_Tool
             'app' . DS . 'code' . DS => [],
             'app' . DS . 'design' . DS => [],
             'lib' . DS => [],
-            'js' . DS => [],
-            'skin' . DS => [],
+            'public' . DS . 'js' . DS => [],
+            'public' . DS . 'skin' . DS => [],
             '__other__files__' => [],
         ];
         $maxFilesToDisplayPerPath = floor(self::TABLE_DATA_ROW_MAXIMUM_COUNT_FOR_OUTPUT / sizeof($filesByPriority));
@@ -944,13 +1106,8 @@ class Enterprise_Support_Model_Resource_Sysreport_Tool
                 . DS . 'XEnterprise_Enabler.xml'
                 || in_array($fileName, ['.', '..', '.git', '.svn', '.gitignore', '.idea'])
                 || (str_starts_with($relativePath, '.') && $fileName != '.htaccess' && $fileName != '.htaccess.sample')
-                // All files that are not in app/, lib/, js/, shell/, skin/ directories (except root files)
-                || (!str_starts_with($relativePath, 'app' . DS)
-                    && !str_starts_with($relativePath, 'js' . DS)
-                    && !str_starts_with($relativePath, 'lib' . DS)
-                    && !str_starts_with($relativePath, 'shell' . DS)
-                    && !str_starts_with($relativePath, 'skin' . DS)
-                    && $relativePath != $fileName)
+                // Keep app/, lib/, shell/, public/js, public/skin and public root files (except root files)
+                || ($relativePath != $fileName && !$this->_isMonitoredPath($relativePath, $file->isFile()))
             ) {
                 continue;
             }
@@ -1054,7 +1211,8 @@ class Enterprise_Support_Model_Resource_Sysreport_Tool
         $openDirList = [
             'app',
             'app' . DS . 'etc',
-            'media',
+            'public',
+            'public' . DS . 'media',
             'shell',
             'var',
             'var' . DS . 'locks',
@@ -1141,6 +1299,12 @@ class Enterprise_Support_Model_Resource_Sysreport_Tool
      */
     protected function _generateCorruptedCoreDbTablesData(): array
     {
+        if (!$this->_isReferenceFileAvailable(self::REPORT_DB_STRUCTURE_SNAPSHOT_REF_FILE_MASK)) {
+            return $this->_getReferenceUnavailableReport(
+                'Modified Core Tables',
+                self::REPORT_DB_STRUCTURE_SNAPSHOT_REF_FILE_MASK,
+            );
+        }
         $tablesReport = $this->_getDbStructureData('tables');
         $tablesReport  = $this->_compareTablesStructure($tablesReport['local_data'], $tablesReport['reference_data']);
         $systemReport  = [];
@@ -1161,6 +1325,12 @@ class Enterprise_Support_Model_Resource_Sysreport_Tool
      */
     protected function _generateMissingCoreDbTablesData(): array
     {
+        if (!$this->_isReferenceFileAvailable(self::REPORT_DB_STRUCTURE_SNAPSHOT_REF_FILE_MASK)) {
+            return $this->_getReferenceUnavailableReport(
+                'Missing Core Tables',
+                self::REPORT_DB_STRUCTURE_SNAPSHOT_REF_FILE_MASK,
+            );
+        }
         $tablesReport = $this->_getDbStructureData('tables');
         $tablesReport = $this->_compareTablesStructure($tablesReport['local_data'], $tablesReport['reference_data']);
         $systemReport = [];
@@ -1181,6 +1351,12 @@ class Enterprise_Support_Model_Resource_Sysreport_Tool
      */
     protected function _generateNewDbTablesData(): array
     {
+        if (!$this->_isReferenceFileAvailable(self::REPORT_DB_STRUCTURE_SNAPSHOT_REF_FILE_MASK)) {
+            return $this->_getReferenceUnavailableReport(
+                'New DB Tables',
+                self::REPORT_DB_STRUCTURE_SNAPSHOT_REF_FILE_MASK,
+            );
+        }
         $tablesReport = $this->_getDbStructureData('tables');
         $tablesReport = $this->_compareTablesStructure($tablesReport['local_data'], $tablesReport['reference_data']);
         $systemReport = [];
@@ -1231,6 +1407,12 @@ class Enterprise_Support_Model_Resource_Sysreport_Tool
      */
     protected function _generateMissingDbRoutinesData(): array
     {
+        if (!$this->_isReferenceFileAvailable(self::REPORT_DB_STRUCTURE_SNAPSHOT_REF_FILE_MASK)) {
+            return $this->_getReferenceUnavailableReport(
+                'Missing DB Routines List',
+                self::REPORT_DB_STRUCTURE_SNAPSHOT_REF_FILE_MASK,
+            );
+        }
         $structure      = $this->_getDbStructureData('routines');
         $routines       = array_diff_key($structure['reference_data'], $structure['local_data']);
         $systemReport   = $data = [];
@@ -1257,6 +1439,12 @@ class Enterprise_Support_Model_Resource_Sysreport_Tool
      */
     protected function _generateNewDbRoutinesData(): array
     {
+        if (!$this->_isReferenceFileAvailable(self::REPORT_DB_STRUCTURE_SNAPSHOT_REF_FILE_MASK)) {
+            return $this->_getReferenceUnavailableReport(
+                'New DB Routines List',
+                self::REPORT_DB_STRUCTURE_SNAPSHOT_REF_FILE_MASK,
+            );
+        }
         $structure      = $this->_getDbStructureData('routines');
         $routines       = array_diff_key($structure['local_data'], $structure['reference_data']);
         $systemReport   = $data = [];
@@ -1312,6 +1500,12 @@ class Enterprise_Support_Model_Resource_Sysreport_Tool
      */
     protected function _generateMissingDbTriggersData(): array
     {
+        if (!$this->_isReferenceFileAvailable(self::REPORT_DB_STRUCTURE_SNAPSHOT_REF_FILE_MASK)) {
+            return $this->_getReferenceUnavailableReport(
+                'Missing DB Triggers List',
+                self::REPORT_DB_STRUCTURE_SNAPSHOT_REF_FILE_MASK,
+            );
+        }
         $structure      = $this->_getDbStructureData('triggers');
         $triggers       = array_diff_key($structure['reference_data'], $structure['local_data']);
         $systemReport   = $data = [];
@@ -1338,6 +1532,12 @@ class Enterprise_Support_Model_Resource_Sysreport_Tool
      */
     protected function _generateNewDbTriggersData(): array
     {
+        if (!$this->_isReferenceFileAvailable(self::REPORT_DB_STRUCTURE_SNAPSHOT_REF_FILE_MASK)) {
+            return $this->_getReferenceUnavailableReport(
+                'New DB Triggers List',
+                self::REPORT_DB_STRUCTURE_SNAPSHOT_REF_FILE_MASK,
+            );
+        }
         $structure      = $this->_getDbStructureData('triggers');
         $triggers       = array_diff_key($structure['local_data'], $structure['reference_data']);
         $systemReport   = $data = [];
@@ -1563,22 +1763,43 @@ class Enterprise_Support_Model_Resource_Sysreport_Tool
         $totalSize = $totalRows = null;
 
         try {
-            $info = $connection->fetchAll("
-                SELECT
-                    TABLE_NAME AS `table_name`,
-                    ENGINE AS `engine`,
-                    TABLE_ROWS AS `rows`,
-                    (DATA_LENGTH + INDEX_LENGTH) AS `size`,
-                    TABLE_COLLATION AS `collation`,
-                    TABLE_TYPE AS `type`,
-                    CREATE_TIME as `create_time`,
-                    UPDATE_TIME as `update_time`,
-                    TABLE_COMMENT as `comment`
-                FROM information_schema.TABLES
-                WHERE TABLES.TABLE_SCHEMA = '$dbName'
-                      AND (TABLES.TABLE_TYPE = 'BASE TABLE' OR TABLES.TABLE_TYPE = 'VIEW')
-                ORDER BY `size` DESC, TABLE_ROWS DESC
-            ");
+            if ($this->_isMysqlDatabase()) {
+                $info = $connection->fetchAll("
+                    SELECT
+                        TABLE_NAME AS `table_name`,
+                        ENGINE AS `engine`,
+                        TABLE_ROWS AS `rows`,
+                        (DATA_LENGTH + INDEX_LENGTH) AS `size`,
+                        TABLE_COLLATION AS `collation`,
+                        TABLE_TYPE AS `type`,
+                        CREATE_TIME as `create_time`,
+                        UPDATE_TIME as `update_time`,
+                        TABLE_COMMENT as `comment`
+                    FROM information_schema.TABLES
+                    WHERE TABLES.TABLE_SCHEMA = '$dbName'
+                          AND (TABLES.TABLE_TYPE = 'BASE TABLE' OR TABLES.TABLE_TYPE = 'VIEW')
+                    ORDER BY `size` DESC, TABLE_ROWS DESC
+                ");
+            } else {
+                $engineName = strtoupper($this->_getDatabaseEngine()) ?: 'UNKNOWN';
+                $info = [];
+                foreach ($connection->listTables() as $tableName) {
+                    $rowCount = $connection->fetchOne(
+                        'SELECT COUNT(*) FROM ' . $connection->quoteIdentifier($tableName),
+                    );
+                    $info[] = [
+                        'table_name' => $tableName,
+                        'engine' => $engineName,
+                        'rows' => (int) $rowCount,
+                        'size' => 0,
+                        'collation' => 'n/a',
+                        'type' => 'BASE TABLE',
+                        'create_time' => 'n/a',
+                        'update_time' => 'n/a',
+                        'comment' => '',
+                    ];
+                }
+            }
 
             if ($info) {
                 $totalSize = $totalRows = $counter = 0;
@@ -1772,6 +1993,30 @@ class Enterprise_Support_Model_Resource_Sysreport_Tool
         $connection = $this->_readConnection;
         $dbName = $this->_getMagentoDBName();
 
+        if (!$this->_isMysqlDatabase()) {
+            if ($this->_getDatabaseEngine() === 'sqlite') {
+                try {
+                    $triggers = $connection->fetchAll(
+                        "SELECT name, sql FROM sqlite_master WHERE type = 'trigger' ORDER BY name",
+                    );
+                    foreach ($triggers as $trigger) {
+                        $name = (string) ($trigger['name'] ?? '');
+                        if ($name === '') {
+                            continue;
+                        }
+                        $comment = '';
+                        if (preg_match('/\bON\s+([`"\[]?[A-Za-z0-9_]+[`"\]]?)/i', (string) ($trigger['sql'] ?? ''), $matches)) {
+                            $comment = 'On ' . trim($matches[1], '`"[]');
+                        }
+                        $data[$name] = ['comment' => $comment];
+                    }
+                } catch (Throwable $e) {
+                    $this->_log($e);
+                }
+            }
+            return $data;
+        }
+
         $triggers = $connection->fetchAll("
             SELECT TRIGGER_NAME AS `name`,
                     CONCAT('On ', EVENT_MANIPULATION, ': ', EVENT_OBJECT_TABLE) AS `comment`
@@ -1805,6 +2050,10 @@ class Enterprise_Support_Model_Resource_Sysreport_Tool
         }
         if (!$this->_readConnection) {
             throw new Exception('Cant\'t connect to DB. Routines list can\'t be retrieved.');
+        }
+
+        if (!$this->_isMysqlDatabase()) {
+            return $data;
         }
 
         $connection = $this->_readConnection;
@@ -1849,6 +2098,26 @@ class Enterprise_Support_Model_Resource_Sysreport_Tool
         }
 
         $tablePrefix = (string) Mage::getConfig()->getTablePrefix();
+        if (!$this->_isMysqlDatabase()) {
+            $tables = $this->_readConnection->listTables();
+            $tablesNumber = sizeof($tables);
+
+            for ($rowIndex = 0; $rowIndex < $tablesNumber; $rowIndex++) {
+                try {
+                    $fullTableName = (string) $tables[$rowIndex];
+                    $tableName = $this->_stripTablePrefix($fullTableName, $tablePrefix);
+                    $structureData[$tableName] = $this->_getTableProperties($fullTableName);
+                } catch (Throwable $e) {
+                    $this->_log($e);
+                }
+                if (($rowIndex + 1) % 50 == 0) {
+                    $this->_log(null, $rowIndex . ' tables processed...');
+                }
+            }
+
+            return $structureData;
+        }
+
         $tables = $this->_readConnection->fetchAll('SHOW TABLES');
         $tablesNumber = sizeof($tables);
 
@@ -1894,6 +2163,65 @@ class Enterprise_Support_Model_Resource_Sysreport_Tool
         ];
 
         $connection = $this->_readConnection;
+
+        if (!$this->_isMysqlDatabase()) {
+            foreach ($connection->describeTable($table) as $column) {
+                $columnName = (string) $column['COLUMN_NAME'];
+                if ($columnName === '') {
+                    continue;
+                }
+                $type = (string) $column['DATA_TYPE'];
+                $length = $column['LENGTH'];
+                if ($length !== null && $length !== '' && preg_match('/^(string|varchar|char|binary|varbinary|text)$/i', $type)) {
+                    $type .= '(' . $length . ')';
+                }
+                $tableProp['fields'][$columnName] = [
+                    'type' => $type,
+                    'is_null' => (bool) ($column['NULLABLE'] ?? false),
+                    'default' => $column['DEFAULT'],
+                    'extra' => !empty($column['IDENTITY']) ? 'auto_increment' : '',
+                    'collation' => null,
+                ];
+            }
+
+            foreach ($connection->getIndexList($table) as $keyName => $indexInfo) {
+                $fields = $indexInfo['fields'] ?? $indexInfo['COLUMNS_LIST'] ?? [];
+                if (!is_array($fields) || $fields === []) {
+                    continue;
+                }
+                $keyType = strtoupper((string) ($indexInfo['type'] ?? $indexInfo['INDEX_TYPE'] ?? 'index'));
+                if (!in_array($keyType, ['PRIMARY', 'UNIQUE', 'FULLTEXT', 'INDEX'], true)) {
+                    $keyType = 'INDEX';
+                }
+                $keyNameStr = (string) ($indexInfo['KEY_NAME'] ?? $keyName);
+                $tableProp['keys'][$keyNameStr] = [
+                    'type' => $keyType,
+                    'name' => $keyNameStr,
+                    'fields' => array_values(array_map(strval(...), $fields)),
+                ];
+            }
+
+            foreach ($connection->getForeignKeys($table) as $fkKey => $fkInfo) {
+                $fkName = strtoupper((string) ($fkInfo['FK_NAME'] ?? $fkKey));
+                if ($fkName === '') {
+                    continue;
+                }
+                $tableProp['constraints'][$fkName] = [
+                    'fk_name' => $fkName,
+                    'ref_db' => '',
+                    'pri_table' => $this->_stripTablePrefix($table, $tablePrefix),
+                    'pri_field' => (string) ($fkInfo['COLUMN_NAME'] ?? ''),
+                    'ref_table' => $this->_stripTablePrefix((string) ($fkInfo['REF_TABLE_NAME'] ?? ''), $tablePrefix),
+                    'ref_field' => (string) ($fkInfo['REF_COLUMN_NAME'] ?? ''),
+                    'on_delete' => $this->_normalizeFkAction($fkInfo['ON_DELETE'] ?? ''),
+                    'on_update' => $this->_normalizeFkAction($fkInfo['ON_UPDATE'] ?? ''),
+                ];
+            }
+
+            $tableProp['engine'] = strtoupper($this->_getDatabaseEngine()) ?: 'UNKNOWN';
+
+            return $tableProp;
+        }
 
         // collect fields
         $columnsInfo = $connection->fetchAll("SHOW FULL COLUMNS FROM `{$table}`");
@@ -3011,24 +3339,26 @@ class Enterprise_Support_Model_Resource_Sysreport_Tool
         }
 
         // Customer Segments
-        try {
-            $info = $connection->fetchAll(
-                "SELECT `is_active` FROM `{$this->_getTableName('enterprise_customersegment/segment')}`",
-            );
-            if ($info) {
-                $counter = 0;
-                foreach ($info as $_data) {
-                    if ($_data['is_active']) {
-                        $counter++;
+        if ($this->_isModuleEnabledForTool('Enterprise_CustomerSegment')) {
+            try {
+                $info = $connection->fetchAll(
+                    "SELECT `is_active` FROM `{$this->_getTableName('enterprise_customersegment/segment')}`",
+                );
+                if ($info) {
+                    $counter = 0;
+                    foreach ($info as $_data) {
+                        if ($_data['is_active']) {
+                            $counter++;
+                        }
                     }
+                    $dataCount[] = ['Customer Segments', sizeof($info), 'Active Segments: ' . $counter];
+                } else {
+                    $dataCount[] = ['Customer Segments', 0];
                 }
-                $dataCount[] = ['Customer Segments', sizeof($info), 'Active Segments: ' . $counter];
-            } else {
-                $dataCount[] = ['Customer Segments', 0];
+                $count++;
+            } catch (Exception $e) {
+                $this->_log($e);
             }
-            $count++;
-        } catch (Exception $e) {
-            $this->_log($e);
         }
 
         // Orders number
@@ -3124,14 +3454,16 @@ class Enterprise_Support_Model_Resource_Sysreport_Tool
         }
 
         // Target Rules (Rule-Based Relations) number
-        try {
-            $info = $connection->fetchAll("
-                SELECT COUNT(1) as cnt FROM `{$this->_getTableName('enterprise_targetrule/rule')}`
-            ");
-            $dataCount[] = ['Target Rules', $info[0]['cnt'] ?? 0];
-            $count++;
-        } catch (Exception $e) {
-            $this->_log($e);
+        if ($this->_isModuleEnabledForTool('Enterprise_TargetRule')) {
+            try {
+                $info = $connection->fetchAll("
+                    SELECT COUNT(1) as cnt FROM `{$this->_getTableName('enterprise_targetrule/rule')}`
+                ");
+                $dataCount[] = ['Target Rules', $info[0]['cnt'] ?? 0];
+                $count++;
+            } catch (Exception $e) {
+                $this->_log($e);
+            }
         }
 
         // CMS Pages number
@@ -3157,7 +3489,7 @@ class Enterprise_Support_Model_Resource_Sysreport_Tool
         // URL Rewrites number
         try {
             $urlRewriteTable = $this->_getTableName('core/url_rewrite');
-            if ((version_compare($this->_magentoVersion, '1.13.0.0', '>=') && $this->_magentoEdition == 'EE')) {
+            if ($this->_isEnterpriseUrlRewriteEnabled()) {
                 $urlRewriteTable = $this->_getTableName('enterprise_urlrewrite/url_rewrite');
             }
             $info = $connection->fetchAll("SELECT COUNT(1) as cnt FROM `{$urlRewriteTable}`");
@@ -3168,7 +3500,7 @@ class Enterprise_Support_Model_Resource_Sysreport_Tool
         }
 
         // URL Redirects number
-        if ((version_compare($this->_magentoVersion, '1.13.0.0', '>=') && $this->_magentoEdition == 'EE')) {
+        if ($this->_isEnterpriseUrlRewriteEnabled()) {
             try {
                 $info = $connection->fetchAll(
                     "SELECT COUNT(1) as cnt FROM `{$this->_getTableName('enterprise_urlrewrite/redirect')}`",
@@ -3317,7 +3649,18 @@ class Enterprise_Support_Model_Resource_Sysreport_Tool
 
         $result = [];
         $entityTypeId = (int) Mage::getSingleton('eav/config')->getEntityType($entityTypeCode)->getId();
-        $flagColumns = implode(', ', $flagColumns);
+        $availableFlagColumns = [];
+        foreach ($flagColumns as $flagColumn) {
+            if (preg_match('/^main_table\.`([^`]+)`$/', $flagColumn, $matches)
+                && $connection->tableColumnExists($eavMainTable, $matches[1])
+            ) {
+                $availableFlagColumns[] = $flagColumn;
+            }
+        }
+        if ($availableFlagColumns === []) {
+            $availableFlagColumns[] = 'main_table.`attribute_id`';
+        }
+        $flagColumns = implode(', ', $availableFlagColumns);
         $info = $connection->fetchAll("
             SELECT ea.`backend_type`, ea.`is_user_defined`, {$flagColumns}
             FROM `{$eavMainTable}` `main_table`
@@ -4457,6 +4800,15 @@ class Enterprise_Support_Model_Resource_Sysreport_Tool
     {
         $data = [];
         $count = 0;
+        $engine = $this->_getDatabaseEngine();
+        $isMysql = $engine === 'mysql';
+        $engineLabel = match ($engine) {
+            'mysql' => 'MySQL',
+            'pgsql' => 'PostgreSQL',
+            'sqlite' => 'SQLite',
+            default => 'Database',
+        };
+        $serverVersionLabel = $isMysql ? 'MySQL Server Version' : $engineLabel . ' Server Version';
         try {
             $phpInfo = $this->_collectPHPInfo();
         } catch (Exception $e) {
@@ -4532,146 +4884,148 @@ class Enterprise_Support_Model_Resource_Sysreport_Tool
         }
 
         try {
-            // DB (MySQL) Server Version
+            // DB Server Version
             if (!$this->_readConnection) {
-                throw new Exception('Cant\'t connect to DB. MySQL version can\'t be retrieved.');
+                throw new Exception('Cant\'t connect to DB. Server version can\'t be retrieved.');
             }
 
-            $data[] = ['MySQL Server Version', $this->_readConnection->getConnection()->getServerVersion()];
+            $data[] = [$serverVersionLabel, $this->_readConnection->getConnection()->getServerVersion()];
         } catch (Exception $e) {
             $this->_log($e);
-            $data[] = ['MySQL Server Version', 'n/a'];
+            $data[] = [$serverVersionLabel, 'n/a'];
         }
         $count++;
 
-        // MySQL Enabled and Supported Engines
-        try {
-            if (!$this->_readConnection) {
-                throw new Exception('Cant\'t connect to DB. MySQL supported engines list can\'t be retrieved.');
-            }
+        if ($isMysql) {
+            // MySQL Enabled and Supported Engines
+            try {
+                if (!$this->_readConnection) {
+                    throw new Exception('Cant\'t connect to DB. MySQL supported engines list can\'t be retrieved.');
+                }
 
-            $engines = $this->_readConnection->fetchAll('SHOW ENGINES');
-            $supportedEngines = '';
+                $engines = $this->_readConnection->fetchAll('SHOW ENGINES');
+                $supportedEngines = '';
 
-            if ($engines) {
-                foreach ($engines as $engine) {
-                    if ($engine['Support'] != 'NO' && $engine['Engine'] != 'DISABLED') {
-                        $supportedEngines .= $engine['Engine'] . '; ';
+                if ($engines) {
+                    foreach ($engines as $engine) {
+                        if ($engine['Support'] != 'NO' && $engine['Engine'] != 'DISABLED') {
+                            $supportedEngines .= $engine['Engine'] . '; ';
+                        }
                     }
                 }
+                $data[] = ['MySQL Supported Engines', $supportedEngines];
+                unset($engines, $supportedEngines);
+            } catch (Exception $e) {
+                $this->_log($e);
+                $data[] = ['MySQL Supported Engines', 'n/a'];
             }
-            $data[] = ['MySQL Supported Engines', $supportedEngines];
-            unset($engines, $supportedEngines);
-        } catch (Exception $e) {
-            $this->_log($e);
-            $data[] = ['MySQL Supported Engines', 'n/a'];
-        }
-        $count++;
+            $count++;
 
-        // MySQL Databases amount
-        try {
-            if (!$this->_readConnection) {
-                throw new Exception('Cant\'t connect to DB. Database number can\'t be collected.');
-            }
-
-            $databases = $this->_readConnection->fetchAll('SHOW DATABASES');
-            $dbNumber = $databases ? sizeof($databases) : 0;
-            $data[] = ['MySQL Databases Present', $dbNumber];
-            unset($databases);
-        } catch (Exception $e) {
-            $this->_log($e);
-            $data[] = ['MySQL Databases Present', 'n/a'];
-        }
-        $count++;
-
-        // MySQL Configuration
-        $importantConfig = [
-            'datadir',
-            'default_storage_engine',
-            'general_log',
-            'general_log_file',
-            'innodb_buffer_pool_size',
-            'innodb_io_capacity',
-            'innodb_log_file_size',
-            'innodb_thread_concurrency',
-            'innodb_flush_log_at_trx_commit',
-            'innodb_open_files',
-            'join_buffer_size',
-            'key_buffer_size',
-            'max_allowed_packet',
-            'max_connect_errors',
-            'max_connections',
-            'max_heap_table_size',
-            'query_cache_size',
-            'query_cache_limit',
-            'read_buffer_size',
-            'skip_name_resolve',
-            'slow_query_log',
-            'slow_query_log_file',
-            'sync_binlog',
-            'table_open_cache',
-            'tmp_table_size',
-            'wait_timeout',
-            'version',
-        ];
-        $maxSettingNameLength = 0;
-        foreach ($importantConfig as $settingName) {
-            $length = strlen($settingName);
-            if ($length > $maxSettingNameLength) {
-                $maxSettingNameLength = $length;
-            }
-        }
-        try {
-            if (!$this->_readConnection) {
-                throw new Exception('Cant\'t connect to DB. MySQL config settings can\'t be collected.');
-            }
-
-            $variables = $this->_readConnection->fetchAssoc('SHOW GLOBAL VARIABLES');
-            if ($variables) {
-                $configuration = '';
-                foreach ($variables as $variable) {
-                    if (!in_array($variable['Variable_name'], $importantConfig)) {
-                        continue;
-                    }
-                    if (str_ends_with($variable['Variable_name'], 'size')) {
-                        $variable['Value'] = $this->_formatBytes($variable['Value'], 3, 'IEC');
-                    }
-                    $indent = str_repeat(' ', $maxSettingNameLength - strlen($variable['Variable_name']) + 4);
-                    $configuration .= $variable['Variable_name'] . $indent . ' => "' . $variable['Value'] . '"' . "\n";
+            // MySQL Databases amount
+            try {
+                if (!$this->_readConnection) {
+                    throw new Exception('Cant\'t connect to DB. Database number can\'t be collected.');
                 }
-                $data[] = ['MySQL Configuration', trim($configuration)];
-            } else {
+
+                $databases = $this->_readConnection->fetchAll('SHOW DATABASES');
+                $dbNumber = $databases ? sizeof($databases) : 0;
+                $data[] = ['MySQL Databases Present', $dbNumber];
+                unset($databases);
+            } catch (Exception $e) {
+                $this->_log($e);
+                $data[] = ['MySQL Databases Present', 'n/a'];
+            }
+            $count++;
+
+            // MySQL Configuration
+            $importantConfig = [
+                'datadir',
+                'default_storage_engine',
+                'general_log',
+                'general_log_file',
+                'innodb_buffer_pool_size',
+                'innodb_io_capacity',
+                'innodb_log_file_size',
+                'innodb_thread_concurrency',
+                'innodb_flush_log_at_trx_commit',
+                'innodb_open_files',
+                'join_buffer_size',
+                'key_buffer_size',
+                'max_allowed_packet',
+                'max_connect_errors',
+                'max_connections',
+                'max_heap_table_size',
+                'query_cache_size',
+                'query_cache_limit',
+                'read_buffer_size',
+                'skip_name_resolve',
+                'slow_query_log',
+                'slow_query_log_file',
+                'sync_binlog',
+                'table_open_cache',
+                'tmp_table_size',
+                'wait_timeout',
+                'version',
+            ];
+            $maxSettingNameLength = 0;
+            foreach ($importantConfig as $settingName) {
+                $length = strlen($settingName);
+                if ($length > $maxSettingNameLength) {
+                    $maxSettingNameLength = $length;
+                }
+            }
+            try {
+                if (!$this->_readConnection) {
+                    throw new Exception('Cant\'t connect to DB. MySQL config settings can\'t be collected.');
+                }
+
+                $variables = $this->_readConnection->fetchAssoc('SHOW GLOBAL VARIABLES');
+                if ($variables) {
+                    $configuration = '';
+                    foreach ($variables as $variable) {
+                        if (!in_array($variable['Variable_name'], $importantConfig)) {
+                            continue;
+                        }
+                        if (str_ends_with($variable['Variable_name'], 'size')) {
+                            $variable['Value'] = $this->_formatBytes($variable['Value'], 3, 'IEC');
+                        }
+                        $indent = str_repeat(' ', $maxSettingNameLength - strlen($variable['Variable_name']) + 4);
+                        $configuration .= $variable['Variable_name'] . $indent . ' => "' . $variable['Value'] . '"' . "\n";
+                    }
+                    $data[] = ['MySQL Configuration', trim($configuration)];
+                } else {
+                    $data[] = ['MySQL Configuration', 'n/a'];
+                }
+                unset($variables);
+            } catch (Exception $e) {
+                $this->_log($e);
                 $data[] = ['MySQL Configuration', 'n/a'];
             }
-            unset($variables);
-        } catch (Exception $e) {
-            $this->_log($e);
-            $data[] = ['MySQL Configuration', 'n/a'];
-        }
-        $count++;
+            $count++;
 
-        // MySQL Plugins
-        try {
-            if (!$this->_readConnection) {
-                throw new Exception('Cant\'t connect to DB. MySQL plugins list can\'t be retrieved.');
-            }
-
-            $plugins = $this->_readConnection->fetchAssoc('SHOW PLUGINS');
-            $installedPlugins = '';
-
-            if ($plugins) {
-                foreach ($plugins as $plugin) {
-                    $installedPlugins .= ($plugin['Status'] == 'DISABLED' ? '-disabled- ' : '')
-                        . $plugin['Name'] . "\n";
+            // MySQL Plugins
+            try {
+                if (!$this->_readConnection) {
+                    throw new Exception('Cant\'t connect to DB. MySQL plugins list can\'t be retrieved.');
                 }
+
+                $plugins = $this->_readConnection->fetchAssoc('SHOW PLUGINS');
+                $installedPlugins = '';
+
+                if ($plugins) {
+                    foreach ($plugins as $plugin) {
+                        $installedPlugins .= ($plugin['Status'] == 'DISABLED' ? '-disabled- ' : '')
+                            . $plugin['Name'] . "\n";
+                    }
+                }
+                $data[] = ['MySQL Plugins', trim($installedPlugins)];
+                unset($plugins, $installedPlugins);
+            } catch (Exception $e) {
+                $this->_log($e);
+                $data[] = ['MySQL Plugins', 'n/a'];
             }
-            $data[] = ['MySQL Plugins', trim($installedPlugins)];
-            unset($plugins, $installedPlugins);
-        } catch (Exception $e) {
-            $this->_log($e);
-            $data[] = ['MySQL Plugins', 'n/a'];
+            $count++;
         }
-        $count++;
 
         // PHP Version
         $data[] = ['PHP Version', PHP_VERSION];
@@ -4850,6 +5204,15 @@ class Enterprise_Support_Model_Resource_Sysreport_Tool
      */
     protected function _generateMysqlStatusData(): array
     {
+        if (!$this->_isMysqlDatabase()) {
+            return [
+                'MySQL Status' => [
+                    'header' => ['Variable', 'Value', 'Value after 10 sec'],
+                    'data' => [],
+                ],
+            ];
+        }
+
         // MySQL Status
         $data = [];
         $importantConfig = [
@@ -5850,7 +6213,7 @@ class Enterprise_Support_Model_Resource_Sysreport_Tool
             );
 
             $urlKeyTable = $varCharTable = $this->_getTableName([$table, 'varchar']);
-            if ((version_compare($this->_magentoVersion, '1.13.0.0', '>=') && $this->_magentoEdition == 'EE')) {
+            if ($this->_isEnterpriseUrlRewriteEnabled()) {
                 $urlKeyTable  = $this->_getTableName([$table, 'url_key']);
             }
 
@@ -6355,6 +6718,12 @@ class Enterprise_Support_Model_Resource_Sysreport_Tool
      */
     protected function _generateNewEavAttributesData(): array
     {
+        if (!$this->_isReferenceFileAvailable(self::REPORT_DB_STRUCTURE_SNAPSHOT_REF_FILE_MASK)) {
+            return $this->_getReferenceUnavailableReport(
+                'New Eav Attributes',
+                self::REPORT_DB_STRUCTURE_SNAPSHOT_REF_FILE_MASK,
+            );
+        }
         $systemReport = [];
 
         $systemReport['New Eav Attributes'] = [
@@ -6456,7 +6825,7 @@ class Enterprise_Support_Model_Resource_Sysreport_Tool
     protected function _generateRmaItemEavAttributesData(): array
     {
         $systemReport = [];
-        if ($this->_magentoEdition !== 'EE' || !class_exists('Enterprise_Rma_Model_Item')) {
+        if (!class_exists('Enterprise_Rma_Model_Item')) {
             return $systemReport;
         }
 

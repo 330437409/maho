@@ -120,8 +120,39 @@ class Enterprise_Support_Helper_Data extends Mage_Core_Helper_Abstract
      */
     public function isFileLocked(string $filePath): bool
     {
-        $result = (bool) exec('lsof ' . escapeshellarg($filePath));
-        return $result;
+        $lsof = Mage::findExecutable('lsof');
+        if ($lsof !== null) {
+            $output = [];
+            $exitCode = 1;
+            exec(escapeshellarg($lsof) . ' ' . escapeshellarg($filePath), $output, $exitCode);
+            return $exitCode === 0 && $output !== [];
+        }
+
+        // Without lsof, assume every output file belongs to the active backup
+        // process until its PID file reports that the process has exited.
+        return $this->isBackupProcessRunning();
+    }
+
+    /**
+     * Check whether the background backup process recorded in backup.pid is alive.
+     */
+    public function isBackupProcessRunning(): bool
+    {
+        $pidPath = $this->getOutputPath() . Enterprise_Support_Model_Backup::PID_FILENAME;
+        if (!is_file($pidPath)) {
+            return false;
+        }
+        $pid = trim((string) file_get_contents($pidPath));
+        if ($pid === '' || !ctype_digit($pid)) {
+            return false;
+        }
+        if (is_dir('/proc')) {
+            return is_dir('/proc/' . $pid);
+        }
+        if (function_exists('posix_kill')) {
+            return @posix_kill((int) $pid, 0);
+        }
+        return false;
     }
 
     /**
