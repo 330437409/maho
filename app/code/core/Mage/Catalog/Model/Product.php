@@ -344,7 +344,7 @@ class Mage_Catalog_Model_Product extends Mage_Catalog_Model_Abstract
      */
     public static function getSingleStoreWebsiteIds(): ?array
     {
-        return Mage::app()->isSingleStoreMode() ? [(int) Mage::app()->getStore(true)->getWebsiteId()] : null;
+        return Mage::app()->isSingleStoreMode() ? [Mage::app()->getStore(true)->getWebsiteId()] : null;
     }
 
     /**
@@ -365,6 +365,78 @@ class Mage_Catalog_Model_Product extends Mage_Catalog_Model_Abstract
             return $this->getPriceModel()->getPrice($this);
         }
         return $this->getPriceAttributeValue('price');
+    }
+
+    /**
+     * The price that the storefront crosses out next to the final price. Null means that the store announces no
+     * reduction. The price history sets it, and without it the store crosses out the regular price.
+     */
+    public function getCrossedOutPrice(): ?float
+    {
+        if (!$this->hasData('crossed_out_price')) {
+            return $this->getPrice();
+        }
+        $value = $this->getData('crossed_out_price');
+        return $value === null || !$this->isCrossedOutPriceCurrent() ? null : (float) $value;
+    }
+
+    /**
+     * A dated price starts at midnight, but the price index follows some hours later. Until then, the crossed-out
+     * price belongs to the previous final price, and the store must not show it.
+     */
+    public function isCrossedOutPriceCurrent(): bool
+    {
+        $finalPrice = $this->getCrossedOutFinalPrice();
+        return $finalPrice === null || abs($finalPrice - (float) $this->getFinalPrice()) < 0.005;
+    }
+
+    public function setCrossedOutPrice(?float $value): static
+    {
+        return $this->setData('crossed_out_price', $value);
+    }
+
+    /**
+     * The final price that the crossed-out price was computed for
+     */
+    public function getCrossedOutFinalPrice(): ?float
+    {
+        $value = $this->getData('crossed_out_final_price');
+        return $value === null ? null : (float) $value;
+    }
+
+    public function setCrossedOutFinalPrice(?float $value): static
+    {
+        return $this->setData('crossed_out_final_price', $value);
+    }
+
+    /**
+     * The days before the reduction in which the crossed-out price was the lowest price. It is 0 when the history is
+     * shorter than the period, and null for a regular price.
+     */
+    public function getCrossedOutPricePeriodDays(): ?int
+    {
+        $value = $this->getData('crossed_out_price_period_days');
+        return $value === null ? null : (int) $value;
+    }
+
+    public function setCrossedOutPricePeriodDays(?int $value): static
+    {
+        return $this->setData('crossed_out_price_period_days', $value);
+    }
+
+    /**
+     * The price that the store crosses out next to the lowest configuration price of a bundle. Null means that the
+     * store announces no reduction, which is always so without the price history.
+     */
+    public function getCrossedOutMinimalPrice(): ?float
+    {
+        $value = $this->getData('crossed_out_minimal_price');
+        return $value === null ? null : (float) $value;
+    }
+
+    public function setCrossedOutMinimalPrice(?float $value): static
+    {
+        return $this->setData('crossed_out_minimal_price', $value);
     }
 
     public function getPriceAttributeValue(string $code): ?float
@@ -703,7 +775,7 @@ class Mage_Catalog_Model_Product extends Mage_Catalog_Model_Abstract
     public function canAffectOptions(?bool $value = null): bool
     {
         if ($value !== null) {
-            $this->_canAffectOptions = (bool) $value;
+            $this->_canAffectOptions = $value;
         }
         return $this->_canAffectOptions;
     }
@@ -1348,7 +1420,7 @@ class Mage_Catalog_Model_Product extends Mage_Catalog_Model_Abstract
      */
     public function setIsDuplicable(bool $value): static
     {
-        $this->_isDuplicable = (bool) $value;
+        $this->_isDuplicable = $value;
         return $this;
     }
 
@@ -1586,7 +1658,7 @@ class Mage_Catalog_Model_Product extends Mage_Catalog_Model_Abstract
     public function canConfigure(): bool
     {
         $options = $this->getOptions();
-        return !empty($options) || $this->getTypeInstance(true)->canConfigure($this);
+        return $options !== [] || $this->getTypeInstance(true)->canConfigure($this);
     }
 
     /**
@@ -1600,7 +1672,7 @@ class Mage_Catalog_Model_Product extends Mage_Catalog_Model_Abstract
     public function getWeight(): ?float
     {
         $value = $this->getTypeInstance(true)->getWeight($this);
-        return $value === null ? null : (float) $value;
+        return $value;
     }
 
     public function getOptionInstance(): \Mage_Catalog_Model_Product_Option
@@ -1962,7 +2034,7 @@ class Mage_Catalog_Model_Product extends Mage_Catalog_Model_Abstract
         /**
          * unload product options
          */
-        if (!empty($this->_options)) {
+        if ($this->_options !== []) {
             foreach ($this->_options as $option) {
                 $option->setProduct();
                 $option->clearInstance();

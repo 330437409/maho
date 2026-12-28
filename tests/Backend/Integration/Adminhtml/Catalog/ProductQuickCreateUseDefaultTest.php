@@ -14,7 +14,7 @@ uses(Tests\MahoBackendTestCase::class);
 
 /**
  * The quick create of a simple product adds the "simple_product" form fields to the product. A form field must not
- * fill the "Use Default Value" list: with the entity_id of a stored product, the save would delete its values.
+ * fill the "Use Default" list: with the entity_id of a stored product, the save would delete its values.
  */
 
 function quickCreateUseDefaultProduct(string $sku, string $name, string $typeId): Mage_Catalog_Model_Product
@@ -35,11 +35,11 @@ function quickCreateUseDefaultProduct(string $sku, string $name, string $typeId)
     return $product;
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->products = [];
 });
 
-afterEach(function () {
+afterEach(function (): void {
     Mage::register('isSecureArea', true, true);
     foreach (array_reverse($this->products) as $product) {
         Mage::getModel('catalog/product')->load($product->getId())->delete();
@@ -47,7 +47,7 @@ afterEach(function () {
     Mage::unregister('isSecureArea');
 });
 
-it('does not let a form field delete a value of a stored product', function () {
+it('does not let a form field delete a value of a stored product', function (): void {
     $this->products[] = $configurable = quickCreateUseDefaultProduct('quick-create-configurable', 'Pest Configurable', Mage_Catalog_Model_Product_Type::TYPE_CONFIGURABLE);
     $this->products[] = $stored = quickCreateUseDefaultProduct('quick-create-stored', 'Pest Default Name', Mage_Catalog_Model_Product_Type::TYPE_SIMPLE);
 

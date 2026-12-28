@@ -38,9 +38,6 @@ class Mage_Eav_Model_Entity_Setup extends Mage_Core_Model_Resource_Setup
      */
     protected string $_defaultGroupName         = 'Default';
 
-    /**
-     * Default attribute set name
-     */
     protected string $_defaultAttributeSetName  = 'Default';
 
     public function cleanCache(): static
@@ -171,7 +168,7 @@ class Mage_Eav_Model_Entity_Setup extends Mage_Core_Model_Resource_Setup
         if (is_numeric($id)) {
             $this->deleteTableRow('eav/entity_type', 'entity_type_id', $id);
         } else {
-            $this->deleteTableRow('eav/entity_type', 'entity_type_code', (string) $id);
+            $this->deleteTableRow('eav/entity_type', 'entity_type_code', $id);
         }
 
         return $this;
@@ -697,7 +694,7 @@ class Mage_Eav_Model_Entity_Setup extends Mage_Core_Model_Resource_Setup
                     $bind[$k] = $this->getConnection()->prepareColumnValue($attributeFields[$k], $v);
                 }
             }
-            if (!$bind) {
+            if ($bind === []) {
                 return $this;
             }
             $field = $bind;
@@ -740,7 +737,7 @@ class Mage_Eav_Model_Entity_Setup extends Mage_Core_Model_Resource_Setup
                         $bind[$k] = $this->getConnection()->prepareColumnValue($attributeFields[$k], $v);
                     }
                 }
-                if (!$bind) {
+                if ($bind === []) {
                     return $this;
                 }
                 $field = $bind;
@@ -1071,7 +1068,7 @@ class Mage_Eav_Model_Entity_Setup extends Mage_Core_Model_Resource_Setup
                 $bind[$k] = $this->getConnection()->prepareColumnValue($fields[$k], $v);
             }
         }
-        if (!$bind) {
+        if ($bind === []) {
             return $this;
         }
 
@@ -1104,7 +1101,7 @@ class Mage_Eav_Model_Entity_Setup extends Mage_Core_Model_Resource_Setup
                     $bind[$k] = $this->getConnection()->prepareColumnValue($fields[$k], $v);
                 }
             }
-            if (!$bind) {
+            if ($bind === []) {
                 return $this;
             }
             $this->getConnection()->insert($this->getTable($additionalTable), $bind);

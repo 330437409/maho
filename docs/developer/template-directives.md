@@ -118,7 +118,7 @@ Template authors get the same power in conditions as in `{{var}}`, no more:
 
 ## Includes: `{{include}}` and `{{template}}`
 
-`{{include template="..."}}` includes another template by code; `{{template config_path="..."}}` includes the email template referenced by a system configuration path, which is how the shared header and footer are pulled into every transactional email:
+`{{include template="..."}}` includes another template by code; `{{template config_path="..."}}` includes the email template that a system configuration path names. A builder template gets its header and footer from the frame of the email builder. A template in the HTML format includes the shared header and footer this way:
 
 ```
 {{template config_path="design/email/header"}}
@@ -236,7 +236,7 @@ A **preview** that is never persisted has no save step to hook into. Resolve the
     |-------|------------|
     | `<script>`, `<iframe>` (Vimeo and other embeds, maps), `<object>`, `<embed>` | removed with contents |
     | `<form>`, `<input>`, `<select>`, `<textarea>` | removed with contents |
-    | `data:` URIs in a media `src` | dropped |
+    | `data:` URIs in a URL attribute (`href`, `src`, `srcset`, `poster`, ...) | dropped. `data:` in text and in a `style` attribute stays |
     | event handler attributes (`onclick`, `onerror`, ...) | dropped |
 
     YouTube embeds have the widget above as a replacement. To put a form on a page, use a block or a widget rather than markup in a content field: a form in stored content posts wherever its `action` says, under the merchant's own domain and certificate.

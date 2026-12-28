@@ -32,8 +32,6 @@ class Mage_Admin_Model_Session extends Mage_Core_Model_Session_Abstract
     protected ?Mage_Core_Model_Factory $_factory = null;
 
     /**
-     * Class constructor
-     *
      * @param array{redirectPolicy?: Mage_Admin_Model_Redirectpolicy, response?: Mage_Core_Controller_Response_Http, factory?: Mage_Core_Model_Factory} $parameters
      */
     public function __construct(array $parameters = [])
@@ -342,7 +340,7 @@ class Mage_Admin_Model_Session extends Mage_Core_Model_Session_Abstract
      */
     public function setIsFirstPageAfterLogin(bool $value): static
     {
-        $this->_isFirstPageAfterLogin = (bool) $value;
+        $this->_isFirstPageAfterLogin = $value;
         return $this->setIsFirstVisit($this->_isFirstPageAfterLogin);
     }
 

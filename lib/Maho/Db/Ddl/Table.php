@@ -108,9 +108,6 @@ class Table
      */
     protected ?string $_tableName = null;
 
-    /**
-     * Schema name
-     */
     protected ?string $_schemaName = null;
 
     /**
@@ -322,7 +319,7 @@ class Table
                 $scale      = 0;
                 // parse size value
                 if (is_array($size)) {
-                    if (count($size) == 2) {
+                    if (count($size) === 2) {
                         $size       = array_values($size);
                         $precision  = $size[0];
                         $scale      = $size[1];
@@ -501,7 +498,7 @@ class Table
             $position++;
         }
 
-        if (empty($columns)) {
+        if ($columns === []) {
             throw new \Maho\Db\Exception('Columns for index are not defined');
         }
 

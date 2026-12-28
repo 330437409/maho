@@ -49,9 +49,6 @@ class Mage_Weee_Model_Tax extends Mage_Core_Model_Abstract
      */
     protected array $_productDiscounts = [];
 
-    /**
-     * Tax helper
-     */
     protected ?Mage_Tax_Helper_Data $_taxHelper = null;
 
     /**
@@ -138,7 +135,7 @@ class Mage_Weee_Model_Tax extends Mage_Core_Model_Abstract
     ): array {
         $result = [];
         $allWeee = $this->getWeeeTaxAttributeCodes();
-        if (!$allWeee) {
+        if ($allWeee === []) {
             return $result;
         }
 

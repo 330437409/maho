@@ -19,7 +19,6 @@ use Maho\Data\Form\Element\AbstractElement;
 class Gallery extends AbstractElement
 {
     /**
-     * Gallery constructor.
      * @param ElementConfig $data
      */
     public function __construct(array $data)
@@ -68,7 +67,7 @@ class Gallery extends AbstractElement
                 $html .= '</tr>';
             }
         }
-        if ($i == 0) {
+        if ($i === 0) {
             $html .= '<script>document.getElementById("gallery_thead").style.visibility="hidden";</script>';
         }
 

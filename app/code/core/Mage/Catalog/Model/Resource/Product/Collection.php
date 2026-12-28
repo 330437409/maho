@@ -78,8 +78,6 @@ class Mage_Catalog_Model_Resource_Product_Collection extends Mage_Catalog_Model_
     protected bool $_addTaxPercents               = false;
 
     /**
-     * Product limitation filters
-     *
      * @var LimitationFilters
      */
     protected array $_productLimitationFilters     = [];
@@ -338,7 +336,7 @@ class Mage_Catalog_Model_Resource_Product_Collection extends Mage_Catalog_Model_
             $productWebsites[$product->getId()] = [];
         }
 
-        if (!empty($productWebsites)) {
+        if ($productWebsites !== []) {
             $select = $this->getConnection()->select()
                 ->from(['product_website' => $this->_productWebsiteTable])
                 ->join(
@@ -419,7 +417,7 @@ class Mage_Catalog_Model_Resource_Product_Collection extends Mage_Catalog_Model_
             $this->_productLimitationFilters['category_is_anchor'] = 1;
         }
 
-        if ($this->getStoreId() == Mage_Catalog_Model_Abstract::DEFAULT_STORE_ID) {
+        if ($this->getStoreId() === Mage_Catalog_Model_Abstract::DEFAULT_STORE_ID) {
             $this->_applyZeroStoreProductLimitations();
         } else {
             $this->_applyProductLimitations();
@@ -715,13 +713,13 @@ class Mage_Catalog_Model_Resource_Product_Collection extends Mage_Catalog_Model_
                 ['collection' => $this],
             );
 
-            if ($isAnchor) {
+            if ($isAnchor !== []) {
                 $anchorStmt = clone $select;
                 $anchorStmt->limit(); //reset limits
                 $anchorStmt->where('count_table.category_id IN (?)', $isAnchor);
                 $productCounts += $this->getConnection()->fetchPairs($anchorStmt);
             }
-            if ($isNotAnchor) {
+            if ($isNotAnchor !== []) {
                 $notAnchorStmt = clone $select;
                 $notAnchorStmt->limit(); //reset limits
                 $notAnchorStmt->where('count_table.category_id IN (?)', $isNotAnchor);
@@ -967,7 +965,7 @@ class Mage_Catalog_Model_Resource_Product_Collection extends Mage_Catalog_Model_
         $this->_allIdsCache = null;
         $attribute = Mage_Catalog_Helper_Image::mapDeprecatedAttribute($attribute);
 
-        if (is_string($attribute) && $attribute == 'is_saleable') {
+        if (is_string($attribute) && $attribute === 'is_saleable') {
             $columns = $this->getSelect()->getPart(Maho\Db\Select::COLUMNS);
             foreach ($columns as $columnEntry) {
                 [$correlationName, $column, $alias] = $columnEntry;
@@ -1018,7 +1016,7 @@ class Mage_Catalog_Model_Resource_Product_Collection extends Mage_Catalog_Model_
         foreach ($this as $product) {
             $productIds[] = $product->getId();
         }
-        if (!empty($productIds)) {
+        if ($productIds !== []) {
             $storeId = $this->getStoreId();
             $options = Mage::getModel('catalog/product_option')
                 ->getCollection()
@@ -1082,7 +1080,7 @@ class Mage_Catalog_Model_Resource_Product_Collection extends Mage_Catalog_Model_
             return $this;
         }
         if ($attribute === Mage_Catalog_Model_Config::SORT_NEWEST) {
-            $dir = strtoupper((string) $dir) === self::SORT_ORDER_DESC ? 'DESC' : 'ASC';
+            $dir = strtoupper($dir) === self::SORT_ORDER_DESC ? 'DESC' : 'ASC';
             $this->getSelect()->order(['e.created_at ' . $dir, 'e.entity_id ' . $dir]);
             return $this;
         }
@@ -1094,7 +1092,7 @@ class Mage_Catalog_Model_Resource_Product_Collection extends Mage_Catalog_Model_
         }
 
         $storeId = $this->getStoreId();
-        if ($attribute == 'price' && $storeId != 0) {
+        if ($attribute == 'price' && $storeId !== 0) {
             $this->addPriceData();
             $this->getSelect()->order("price_index.min_price {$dir}");
 
@@ -1122,7 +1120,7 @@ class Mage_Catalog_Model_Resource_Product_Collection extends Mage_Catalog_Model_
         if (!array_key_exists($alias, $select->getPart(Maho\Db\Select::FROM))) {
             $select->joinLeft(
                 [$alias => $this->getTable($table)],
-                "{$alias}.product_id = e.entity_id AND {$alias}.store_id = " . (int) $this->getStoreId(),
+                "{$alias}.product_id = e.entity_id AND {$alias}.store_id = " . $this->getStoreId(),
                 [],
             );
         }
@@ -1141,7 +1139,7 @@ class Mage_Catalog_Model_Resource_Product_Collection extends Mage_Catalog_Model_
      */
     public function addOutOfStockLastSort(): static
     {
-        $websiteId = Mage::getResourceSingleton('cataloginventory/stock_status')->getWebsiteIdOfStore((int) $this->getStoreId());
+        $websiteId = Mage::getResourceSingleton('cataloginventory/stock_status')->getWebsiteIdOfStore($this->getStoreId());
         $this->getSelect()
             ->joinLeft(
                 ['stock_status_sort' => $this->getTable('cataloginventory/stock_status')],
@@ -1479,7 +1477,7 @@ class Mage_Catalog_Model_Resource_Product_Collection extends Mage_Catalog_Model_
             return $this;
         }
         $ids = array_keys($this->_items);
-        if (empty($ids)) {
+        if ($ids === []) {
             return $this;
         }
 
@@ -1527,7 +1525,7 @@ class Mage_Catalog_Model_Resource_Product_Collection extends Mage_Catalog_Model_
             $productIds[] = $item->getId();
             $tierPrices[$item->getId()] = [];
         }
-        if (!$productIds) {
+        if ($productIds === []) {
             return $this;
         }
 
@@ -1575,7 +1573,7 @@ class Mage_Catalog_Model_Resource_Product_Collection extends Mage_Catalog_Model_
 
         foreach ($this->getItems() as $item) {
             $data = $tierPrices[$item->getId()];
-            if (!empty($data) && $websiteId) {
+            if ($data !== [] && $websiteId) {
                 $data = $backend->preparePriceData($data, $item->getTypeId(), $websiteId);
             }
             $item->setData('tier_price', $data);

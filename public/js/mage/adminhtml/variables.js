@@ -41,6 +41,8 @@ const Variables = {
             this.init(textareaElementId);
         }
 
+        // An editor that passes its own callback inserts the variable itself
+        this.callerInserts = typeof opts.onOk === 'function';
         opts.onOk = wrapFunction(
             opts.onOk ?? function(){},
             (next, dialog) => {
@@ -103,6 +105,18 @@ const Variables = {
         return html;
     },
 
+    // Each field holds a JSON list of variable groups
+    readFields(fieldIds) {
+        return fieldIds.flatMap((id) => {
+            try {
+                return JSON.parse(document.getElementById(id)?.value || '[]');
+            } catch (error) {
+                console.error(`Failed to parse ${id}:`, error);
+                return [];
+            }
+        });
+    },
+
     openVariableChooser(variables, opts) {
         const fakeUrl = generateRandomString(6);
         this.variablesData.set(fakeUrl, variables);
@@ -126,7 +140,16 @@ const Variables = {
         if (dialog instanceof HTMLDialogElement) {
             dialog.returnValue = directive;
         }
+        if (!directive) {
+            return;
+        }
 
+        // A field in its rich text view takes the variable as a directive node of the editor
+        const editor = window.tiptapEditors?.get(this.textareaElementId);
+        if (editor?.isTiptapActive() && !this.callerInserts) {
+            editor.editor.chain().focus().insertContent(`<span data-type="maho-widget" data-directive="${escapeHtml(directive, true)}"></span>`).run();
+            return;
+        }
         const textareaElm = document.getElementById(this.textareaElementId);
         if (textareaElm?.mahoCodeEditor?.isVisible() ?? textareaElm?.checkVisibility()) {
             updateElementAtCursor(textareaElm, directive);

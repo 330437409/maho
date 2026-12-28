@@ -26,7 +26,7 @@ class Mage_Api2_Model_Renderer_Xml_Writer
     protected array $config;
 
     /**
-     * Constructor
+     * @param array{config?: array<string, array|string>} $options
      */
     public function __construct(array $options = [])
     {

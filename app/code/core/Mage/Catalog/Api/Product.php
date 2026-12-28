@@ -40,7 +40,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
  * One child product of a configurable product.
  * - stockQty: the quantity in stock, null when the store hides it from this client
  * - attributes: the option ID of the child for each configurable attribute, by attribute code
- * @phpstan-type VariantRow array{id: int, sku: string, price: float, finalPrice: float, stockQty: float|null, inStock: bool, attributes: array<string, int>, barcode?: string, imageUrl?: string}
+ * @phpstan-type VariantRow array{id: int, sku: string, price: float, finalPrice: float, referencePrice: float|null, stockQty: float|null, inStock: bool, attributes: array<string, int>, barcode?: string, imageUrl?: string}
  * One value of a custom option of the select group.
  * - priceType: fixed or percent
  * @phpstan-type CustomOptionValueRow array{id: int, title: string|null, price: float, priceType: string|null, sortOrder: int}
@@ -54,7 +54,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
  * One child product of a grouped product.
  * - stockQty: the quantity in stock, null when the store hides it from this client
  * - defaultQty: the quantity that the product page shows for the child
- * @phpstan-type GroupedProductRow array{id: int, sku: string, name: string|null, price: float, finalPrice: float, imageUrl: string|null, inStock: bool, stockQty: float|null, defaultQty: float, position: int}
+ * @phpstan-type GroupedProductRow array{id: int, sku: string, name: string|null, price: float, finalPrice: float, referencePrice: float|null, imageUrl: string|null, inStock: bool, stockQty: float|null, defaultQty: float, position: int}
  * One selection of a bundle option.
  * - id: the selection ID
  * - productId: the ID of the product of the selection
@@ -279,6 +279,22 @@ class Product extends CrudResource
     #[Groups(['product:read'])]
     #[ApiProperty(description: 'Minimum price (useful for bundles/grouped)', writable: false, extraProperties: ['computed' => true])]
     public ?float $minimalPrice = null;
+
+    #[Groups(['product:read'])]
+    #[ApiProperty(description: 'The price that the storefront crosses out next to finalPrice, or null when the store announces no reduction. With the price history on, it is the lowest price of the period before the reduction. For a bundle, it goes next to minimalPrice', writable: false, extraProperties: ['computed' => true])]
+    public ?float $referencePrice = null;
+
+    #[Groups(['product:read'])]
+    #[ApiProperty(description: 'The discount that the storefront shows, in percent of referencePrice, or null when the store announces no reduction', writable: false, extraProperties: ['computed' => true])]
+    public ?int $discountPercent = null;
+
+    #[Groups(['product:read'])]
+    #[ApiProperty(description: 'The lowest price of the period before the current price, from the price history, or null when the history is off or has no earlier price', writable: false, extraProperties: ['computed' => true])]
+    public ?float $lowestPrice = null;
+
+    #[Groups(['product:read'])]
+    #[ApiProperty(description: 'The length in days of the period of lowestPrice, or null when the price history is off or shorter than the period', writable: false, extraProperties: ['computed' => true])]
+    public ?int $lowestPricePeriodDays = null;
 
     #[Groups(['product:read'])]
     #[ApiProperty(description: 'Currency code for all price fields except the giftcard amount fields, which stay in the website base currency', writable: false, extraProperties: ['computed' => true])]
@@ -546,7 +562,7 @@ class Product extends CrudResource
 
     /** @var array<string, mixed>|null EAV attribute values keyed by attribute_code */
     #[Groups(['product:detail'])]
-    #[ApiProperty(description: 'Values of the user-defined attributes without a dedicated field, keyed by attribute code. A write takes the attributes of the attribute set of the product. A multiselect is a list of option IDs, a dropdown an option ID, a Yes/No a boolean, a date Y-m-d. GET /product-attributes lists the attributes and their options. Admin and API tokens only', security: "has_backend_access('products')", extraProperties: [CustomAttributeSchema::KEY => self::class . '::customAttributeDefinitions', 'computed' => true])]
+    #[ApiProperty(description: 'Values of the user-defined attributes without a dedicated field, keyed by attribute code. A write takes the attributes of the attribute set of the product. A multiselect is a list of option IDs, a dropdown an option ID, a Yes/No a boolean, a date Y-m-d. GET /attributes?entityType=catalog_product lists the attributes and their options. Admin and API tokens only', security: "has_backend_access('products')", extraProperties: [CustomAttributeSchema::KEY => self::class . '::customAttributeDefinitions', 'computed' => true])]
     public ?array $customAttributes = null;
 
     /** @var array<string, mixed>|null Full inventory settings keyed by cataloginventory_stock_item column */
@@ -613,7 +629,7 @@ class Product extends CrudResource
         if ($dto->price === null || $dto->price === 0.0) {
             $minPrice = $model->getMinimalPrice() ?: $model->getData('min_price');
             if (!$minPrice && in_array($dto->type, ['grouped', 'bundle'])) {
-                $minPrice = self::getGroupedMinPrice($model);
+                $minPrice = self::getLowestChildPrice($model);
             }
             if ($minPrice) {
                 $dto->price = (float) $minPrice;
@@ -625,10 +641,16 @@ class Product extends CrudResource
 
         $minimalPrice = $model->getMinimalPrice() ?: $model->getData('min_price');
         if (!$minimalPrice && in_array($dto->type, ['bundle', 'grouped'])) {
-            $minimalPrice = self::getGroupedMinPrice($model);
+            $minimalPrice = self::getLowestChildPrice($model);
         }
         if ($minimalPrice) {
             $dto->minimalPrice = (float) $minimalPrice;
+        }
+
+        // The store crosses out no regular price for a bundle: its price leaves out the options
+        if ($dto->type !== \Mage_Catalog_Model_Product_Type::TYPE_BUNDLE && $dto->price !== null && $dto->finalPrice !== null && $dto->finalPrice < $dto->price) {
+            $dto->referencePrice = $dto->price;
+            $dto->discountPercent = (int) round(($dto->price - $dto->finalPrice) / $dto->price * 100);
         }
 
         $dto->barcode = $model->getData('barcode') ?: null;
@@ -643,9 +665,12 @@ class Product extends CrudResource
         $dto->smallImageLabel = $dto->thumbnailLabel = $dto->imageLabel;
     }
 
-    private static function getGroupedMinPrice(object $product): ?float
+    private static function getLowestChildPrice(object $product): ?float
     {
         try {
+            if ($product->getTypeId() === \Mage_Catalog_Model_Product_Type::TYPE_BUNDLE) {
+                return \Mage::helper('bundle')->getPriceModel($product)->getCatalogMinimalPrice($product) ?: null;
+            }
             $typeInstance = $product->getTypeInstance(true);
             $associated = $typeInstance->getAssociatedProducts($product);
             $prices = [];
@@ -655,7 +680,7 @@ class Product extends CrudResource
                     $prices[] = $price;
                 }
             }
-            return empty($prices) ? null : min($prices);
+            return $prices === [] ? null : min($prices);
         } catch (\Throwable) {
             return null;
         }

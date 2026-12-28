@@ -28,7 +28,7 @@ Options: `--route` (REST URI base, defaults to the kebab-cased plural of the res
 
 After generating, run `composer dump-autoload` (compiles the permission registry from the attribute) and `./maho cache:flush` (refreshes API resource discovery). The resource is then live over REST and GraphQL, with ACL entries in the admin role editor. Reads are gated behind `<resource>/read` by default; change the read operations' `security:` to `'true'` to make them public.
 
-An admin token also needs the admin ACL of the resource, which REST, GraphQL and MCP check: the `ADMIN_RESOURCE` constant of the class. When an operation needs more than that, it names its own ACL path in `extraProperties: [OperationAccessChecker::OPERATION_RESOURCE_KEY => 'sales/order/actions/capture']`. The admin then needs both paths, as in the admin panel, where the Invoices grid does not give the Capture action.
+An admin token also needs the admin ACL of the resource, which REST, GraphQL and MCP check: the `ADMIN_RESOURCE` constant of the class. When an operation needs more than that, it names its own ACL path in `extraProperties: [OperationAccessChecker::OPERATION_RESOURCE_KEY => 'sales/order/actions/capture']`. The admin then needs both paths, as in the admin panel, where the Invoices grid does not give the Capture action. When the records of a resource fall under several admin pages, `ADMIN_RESOURCE` is a list of paths, and the admin needs one of them. The provider and the processor then check the path of the record with `AdminAcl::checkPath()`, as `Mage\Eav\Api\EntityTypeAccessTrait` does.
 
 To audit the resources discovered across your installation, with REST routes, HTTP methods, GraphQL availability, access level and permission ids:
 
@@ -256,6 +256,8 @@ php -r 'require "vendor/autoload.php"; Mage::app(); $k = new Maho\ApiPlatform\Ke
 ```
 
 Run this whenever module API resources change (new/modified `#[ApiResource]` classes), in addition to `composer dump-autoload` which refreshes the permission registry compiled file.
+
+A command does not know the host of a store that uses `{{base_url}}` as its base URL. Set real base URLs before you pre-warm such a store. Without them, the MCP endpoint accepts only `localhost`, and the CORS allowlist stays empty unless `apiplatform/general/cors_origins` is set.
 
 ### Cache invalidation
 

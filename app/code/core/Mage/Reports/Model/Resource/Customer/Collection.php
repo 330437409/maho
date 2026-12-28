@@ -22,24 +22,12 @@ class Mage_Reports_Model_Resource_Customer_Collection extends Mage_Customer_Mode
      */
     protected bool $_addOrderStatisticsIsFilter   = false;
 
-    /**
-     * Customer id table name
-     */
     protected ?string $_customerIdTableName = null;
 
-    /**
-     * Customer id field name
-     */
     protected ?string $_customerIdFieldName = null;
 
-    /**
-     * Order entity table name
-     */
     protected ?string $_orderEntityTableName = null;
 
-    /**
-     * Order entity field name
-     */
     protected ?string $_orderEntityFieldName = null;
 
     /**
@@ -70,7 +58,7 @@ class Mage_Reports_Model_Resource_Customer_Collection extends Mage_Customer_Mode
      */
     public function joinOrders(string $from = '', string $to = ''): static
     {
-        if ($from != '' && $to != '') {
+        if ($from !== '' && $to !== '') {
             $dateFilter = " AND orders.created_at BETWEEN '{$from}' AND '{$to}'";
         } else {
             $dateFilter = '';
@@ -109,7 +97,7 @@ class Mage_Reports_Model_Resource_Customer_Collection extends Mage_Customer_Mode
         /**
          * calculate average and total amount
          */
-        $expr = ($storeId == 0)
+        $expr = ($storeId === 0)
             ? "(orders.base_subtotal - {$baseSubtotalCanceled} - {$baseSubtotalRefunded}) * orders.base_to_global_rate"
             : "orders.base_subtotal - {$baseSubtotalCanceled} - {$baseSubtotalRefunded}";
 
@@ -141,7 +129,7 @@ class Mage_Reports_Model_Resource_Customer_Collection extends Mage_Customer_Mode
     {
         $customerIds = $this->getColumnValues($this->getResource()->getIdFieldName());
 
-        if ($this->_addOrderStatistics && !empty($customerIds)) {
+        if ($this->_addOrderStatistics && $customerIds !== []) {
             $adapter = $this->getConnection();
             $baseSubtotalRefunded   = $adapter->getIfNullSql('orders.base_subtotal_refunded', 0);
             $baseSubtotalCanceled   = $adapter->getIfNullSql('orders.base_subtotal_canceled', 0);

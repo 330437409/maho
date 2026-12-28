@@ -12,9 +12,6 @@ declare(strict_types=1);
 
 abstract class Mage_Core_Model_Resource_Abstract
 {
-    /**
-     * Main constructor
-     */
     public function __construct()
     {
         /**
@@ -203,7 +200,7 @@ abstract class Mage_Core_Model_Resource_Abstract
 
     protected function _prepareTableValueForSave(mixed $value, string $type): mixed
     {
-        if ($type == 'decimal' || $type == 'numeric' || $type == 'float') {
+        if ($type === 'decimal' || $type === 'numeric' || $type === 'float') {
             return Mage::app()->getLocale()->getNumber($value);
         }
         return $value;

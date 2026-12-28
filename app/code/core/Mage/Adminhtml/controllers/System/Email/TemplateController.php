@@ -104,8 +104,11 @@ class Mage_Adminhtml_System_Email_TemplateController extends Mage_Adminhtml_Cont
                 ->setTemplateStyles($request->getParam('template_styles'))
                 ->setOrigTemplateCode($request->getParam('orig_template_code'))
                 ->setOrigTemplateVariables($request->getParam('orig_template_variables'));
+            $type = (int) $request->getParam('template_type');
             if ($request->getParam('_change_type_flag')) {
                 $template->setTemplateType(Mage_Core_Model_Email_Template::TYPE_TEXT);
+            } elseif (in_array($type, [Mage_Core_Model_Template::TYPE_HTML, Mage_Core_Model_Template::TYPE_BUILDER], true)) {
+                $template->setTemplateType($type);
             }
 
             $service->save($template);
@@ -177,9 +180,12 @@ class Mage_Adminhtml_System_Email_TemplateController extends Mage_Adminhtml_Cont
         $template = $this->_initTemplate('id');
         $templateCode = $this->getRequest()->getParam('code');
 
+        // The form keeps each field that the response leaves out, also the variables of the last default template
+        $template->setData('orig_template_variables', '');
         $template->loadDefault($templateCode, $this->getRequest()->getParam('locale'));
         $template->setData('orig_template_code', $templateCode);
-        $template->setData('template_variables', Mage::helper('core')->jsonEncode($template->getVariablesOptionArray(true)));
+        $group = $template->getVariablesOptionArray(true);
+        $template->setData('template_variables', Mage::helper('core')->jsonEncode($group !== [] ? [$group] : []));
 
         $templateBlock = $this->getLayout()->createBlock('adminhtml/system_email_template_edit');
         $template->setData('orig_template_used_default_for', $templateBlock->getUsedDefaultForPaths(false));

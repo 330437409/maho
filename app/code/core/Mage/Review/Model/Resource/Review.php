@@ -12,29 +12,14 @@ declare(strict_types=1);
 
 class Mage_Review_Model_Resource_Review extends Mage_Core_Model_Resource_Db_Abstract
 {
-    /**
-     * Review table
-     */
     protected ?string $_reviewTable = null;
 
-    /**
-     * Review Detail table
-     */
     protected ?string $_reviewDetailTable = null;
 
-    /**
-     * Review status table
-     */
     protected ?string $_reviewStatusTable = null;
 
-    /**
-     * Review entity table
-     */
     protected ?string $_reviewEntityTable = null;
 
-    /**
-     * Review store table
-     */
     protected ?string $_reviewStoreTable = null;
 
     /**
@@ -167,7 +152,7 @@ class Mage_Review_Model_Resource_Review extends Mage_Core_Model_Resource_Db_Abst
             ->from($this->_reviewStoreTable, ['store_id'])
             ->where('review_id = :review_id');
         $stores = $adapter->fetchCol($select, [':review_id' => $object->getId()]);
-        if (empty($stores) && Mage::app()->isSingleStoreMode()) {
+        if ($stores === [] && Mage::app()->isSingleStoreMode()) {
             $object->setStores([Mage::app()->getStore(true)->getId()]);
         } else {
             $object->setStores($stores);
@@ -243,7 +228,7 @@ class Mage_Review_Model_Resource_Review extends Mage_Core_Model_Resource_Db_Abst
                 $this->_reviewTable . '.review_id=store.review_id AND store.store_id = :store_id',
                 [],
             );
-            $bind[':store_id'] = (int) $storeId;
+            $bind[':store_id'] = $storeId;
         }
         if ($approvedOnly) {
             $select->where("{$this->_reviewTable}.status_id = :status_id");
@@ -386,7 +371,6 @@ class Mage_Review_Model_Resource_Review extends Mage_Core_Model_Resource_Db_Abst
     }
 
     /**
-     * Delete reviews by product id.
      * Better to call this method in transaction, because operation performed on two separated tables
      */
     public function deleteReviewsByProductId(int $productId): static

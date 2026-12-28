@@ -84,7 +84,7 @@ class Mage_Bundle_Model_Product_Price extends Mage_Catalog_Model_Product_Type_Pr
                             $price += $this->getSelectionFinalTotalPrice(
                                 $product,
                                 $selection,
-                                $qty === null ? null : (float) $qty,
+                                $qty,
                                 (float) $selectionQty->getValue(),
                             );
                         }
@@ -207,6 +207,49 @@ class Mage_Bundle_Model_Product_Price extends Mage_Catalog_Model_Product_Type_Pr
     }
 
     /**
+     * The lowest configuration price as the catalog stores it, with no tax conversion. It has the same base as the
+     * price index.
+     */
+    public function getCatalogMinimalPrice(Mage_Catalog_Model_Product $product): float
+    {
+        $indexPrice = (float) $product->getData('min_price');
+        if ($indexPrice > 0) {
+            return $product->getStore()->roundPrice($indexPrice);
+        }
+
+        $isFixed = $product->getPriceType() == self::PRICE_TYPE_FIXED;
+        $price = $isFixed ? (float) $product->getFinalPrice() : 0.0;
+        $hasRequiredOptions = $this->_hasRequiredOptions($product);
+        $optionalPrices = [];
+        foreach ($this->getOptions($product) as $option) {
+            $selectionPrices = [];
+            foreach ($option->getSelections() ?: [] as $selection) {
+                if ($selection->isSalable()) {
+                    $selectionPrices[] = (float) $selection->getSelectionQty()
+                        * $this->getSelectionFinalTotalPrice($product, $selection, 1, null, false, false);
+                }
+            }
+            if ($selectionPrices === []) {
+                continue;
+            }
+            if ($option->getRequired()) {
+                $price += min($selectionPrices);
+            } elseif (!$hasRequiredOptions) {
+                $optionalPrices[] = min($selectionPrices);
+            }
+        }
+        if ($optionalPrices !== []) {
+            $price += min($optionalPrices);
+        }
+        if ($isFixed) {
+            foreach ($product->getOptions() ?: [] as $customOption) {
+                $price += $this->_getMinimalCustomOptionPrice($customOption);
+            }
+        }
+        return $product->getStore()->roundPrice($price);
+    }
+
+    /**
      * Get minimal possible price for bundle option
      *
      * @throws Mage_Core_Model_Store_Exception
@@ -220,7 +263,7 @@ class Mage_Bundle_Model_Product_Price extends Mage_Catalog_Model_Product_Type_Pr
         $selectionMinimalPrices = [];
         $selectionMinimalPricesWithTax = [];
 
-        if (!$options) {
+        if ($options === []) {
             return 0.0;
         }
 
@@ -243,8 +286,8 @@ class Mage_Bundle_Model_Product_Price extends Mage_Catalog_Model_Product_Type_Pr
         }
         // condition is TRUE when all product options are NOT required
         if (!$hasRequiredOptions) {
-            $minimalPrice = empty($selectionMinimalPrices) ? 0 : min($selectionMinimalPrices);
-            $minimalPriceWithTax = empty($selectionMinimalPricesWithTax) ? max(0, $minimalPrice) : min($selectionMinimalPricesWithTax);
+            $minimalPrice = $selectionMinimalPrices === [] ? 0 : min($selectionMinimalPrices);
+            $minimalPriceWithTax = $selectionMinimalPricesWithTax === [] ? max(0, $minimalPrice) : min($selectionMinimalPricesWithTax);
         }
 
         /** @var Mage_Tax_Helper_Data $taxHelper */
@@ -275,7 +318,7 @@ class Mage_Bundle_Model_Product_Price extends Mage_Catalog_Model_Product_Type_Pr
         $maximalPrice = 0.0;
         $options = $this->getOptions($product);
 
-        if (!$options) {
+        if ($options === []) {
             return $maximalPrice;
         }
 
@@ -831,7 +874,7 @@ class Mage_Bundle_Model_Product_Price extends Mage_Catalog_Model_Product_Type_Pr
     protected function _hasRequiredOptions(Mage_Catalog_Model_Product $product): bool
     {
         $options = $this->getOptions($product);
-        if ($options) {
+        if ($options !== []) {
             foreach ($options as $option) {
                 if ($option->getRequired()) {
                     return true;
@@ -847,7 +890,7 @@ class Mage_Bundle_Model_Product_Price extends Mage_Catalog_Model_Product_Type_Pr
     protected function _getMinimalCustomOptionPrice(Mage_Catalog_Model_Product_Option $option): float
     {
         $prices = $this->_getCustomOptionValuesPrices($option);
-        $minimalOptionPrice = ($prices) ? min($prices) : (float) $option->getPrice(true);
+        $minimalOptionPrice = ($prices !== []) ? min($prices) : (float) $option->getPrice(true);
         return ($option->getIsRequire()) ? $minimalOptionPrice : 0;
     }
 
@@ -857,7 +900,7 @@ class Mage_Bundle_Model_Product_Price extends Mage_Catalog_Model_Product_Type_Pr
     protected function _getMaximalCustomOptionPrice(Mage_Catalog_Model_Product_Option $option): float
     {
         $prices = $this->_getCustomOptionValuesPrices($option);
-        if ($prices) {
+        if ($prices !== []) {
             $maximalPrice = ($option->isMultipleType()) ? array_sum($prices) : max($prices);
         } else {
             $maximalPrice = (float) ($option->getPrice(true));
@@ -872,7 +915,7 @@ class Mage_Bundle_Model_Product_Price extends Mage_Catalog_Model_Product_Type_Pr
     {
         $values = $option->getValues();
         $prices = [];
-        if ($values) {
+        if ($values !== []) {
             foreach ($values as $value) {
                 $prices[] = $value->getPrice(true);
             }

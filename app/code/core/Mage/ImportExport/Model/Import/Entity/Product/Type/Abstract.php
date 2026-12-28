@@ -72,8 +72,6 @@ abstract class Mage_ImportExport_Model_Import_Entity_Product_Type_Abstract
     protected ?string $_type = null;
 
     /**
-     * Object constructor.
-     *
      * @param array{0: Mage_ImportExport_Model_Import_Entity_Product, 1: string, attributes?: array<string, array<string, ProductAttributeParams>>} $params
      * @throws Exception
      */
@@ -213,7 +211,7 @@ abstract class Mage_ImportExport_Model_Import_Entity_Product_Type_Abstract
         $error    = false;
         $rowScope = $this->_entityModel->getRowScope($rowData);
 
-        if (Mage_ImportExport_Model_Import_Entity_Product::SCOPE_NULL != $rowScope) {
+        if (Mage_ImportExport_Model_Import_Entity_Product::SCOPE_NULL !== $rowScope) {
             foreach ($this->_getProductAttributes($rowData) as $attrCode => $attrParams) {
                 // check value for non-empty in the case of required attribute?
                 if (isset($rowData[$attrCode]) && strlen((string) $rowData[$attrCode])) {
@@ -223,7 +221,7 @@ abstract class Mage_ImportExport_Model_Import_Entity_Product_Type_Abstract
                 ) {
                     // For the default scope - if this is a new product or
                     // for an old product, if the imported doc has the column present for the attrCode
-                    if (Mage_ImportExport_Model_Import_Entity_Product::SCOPE_DEFAULT == $rowScope
+                    if (Mage_ImportExport_Model_Import_Entity_Product::SCOPE_DEFAULT === $rowScope
                             && ($isNewProduct || array_key_exists($attrCode, $rowData))
                     ) {
                         $this->_entityModel->addRowError(

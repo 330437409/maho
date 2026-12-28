@@ -18,9 +18,6 @@ use Laminas\Soap\Exception\ExceptionInterface as LaminasSoapException;
  */
 class Mage_Api_Model_Server_Adapter_Soap extends \Maho\DataObject implements Mage_Api_Model_Server_Adapter_Interface
 {
-    /**
-     * Wsdl config
-     */
     protected \Maho\DataObject|Mage_Api_Model_Wsdl_Config|null $wsdlConfig = null;
 
     /**
@@ -190,9 +187,6 @@ class Mage_Api_Model_Server_Adapter_Soap extends \Maho\DataObject implements Mag
      */
     protected function getWsdlUrl(mixed $params = null, bool $withAuth = true): string
     {
-        $urlModel = Mage::getModel('core/url')
-            ->setUseSession(false);
-
         $wsdlUrl = $params !== null
             ? Mage::helper('api')->getServiceUrl('*/*/*', ['_current' => true, '_query' => $params])
             : Mage::helper('api')->getServiceUrl('*/*/*');

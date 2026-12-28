@@ -35,11 +35,10 @@ function storeCodeRootDispatch(string $uri, string $method = 'GET'): Mage_Core_C
     return $response;
 }
 
-describe('Front observer store code root redirect', function () {
+describe('Front observer store code root redirect', function (): void {
     beforeEach(function (): void {
         Mage::getConfig()->saveConfig('web/url/redirect_to_base', '0');
         Mage::getConfig()->saveConfig('web/url/trailing_slash_behavior', 'leave');
-        Mage::app()->cleanCache([Mage_Core_Model_Config::CACHE_TAG]);
         Mage::getConfig()->reinit();
         Mage::app()->reinitStores();
         Mage::app()->setCurrentStore(Mage::app()->getDefaultStoreView());
@@ -50,13 +49,12 @@ describe('Front observer store code root redirect', function () {
         Mage::app()->getStore()->setConfig(Mage_Core_Model_Store::XML_PATH_STORE_IN_URL, '0');
         Mage::getConfig()->deleteConfig('web/url/redirect_to_base');
         Mage::getConfig()->deleteConfig('web/url/trailing_slash_behavior');
-        Mage::app()->cleanCache([Mage_Core_Model_Config::CACHE_TAG]);
         Mage::getConfig()->reinit();
         Mage::app()->reinitStores();
         Mage::app()->setCurrentStore(Mage::app()->getDefaultStoreView());
     });
 
-    it('sends the bare root to the home page of the current store, keeping the query', function () {
+    it('sends the bare root to the home page of the current store, keeping the query', function (): void {
         $store = Mage::app()->getStore();
         $response = storeCodeRootDispatch('/?utm_source=newsletter');
 
@@ -66,14 +64,14 @@ describe('Front observer store code root redirect', function () {
             ->toContain('/' . $store->getCode() . '/');
     });
 
-    it('leaves the prefixed root, deeper paths and posts alone', function () {
+    it('leaves the prefixed root, deeper paths and posts alone', function (): void {
         $code = Mage::app()->getStore()->getCode();
         expect(storeCodeRootDispatch('/' . $code . '/')->isRedirect())->toBeFalse();
         expect(storeCodeRootDispatch('/customer/account/login/')->isRedirect())->toBeFalse();
         expect(storeCodeRootDispatch('/', 'POST')->isRedirect())->toBeFalse();
     });
 
-    it('does nothing when store codes are not in URLs', function () {
+    it('does nothing when store codes are not in URLs', function (): void {
         Mage::app()->getStore()->setConfig(Mage_Core_Model_Store::XML_PATH_STORE_IN_URL, '0');
         expect(storeCodeRootDispatch('/')->isRedirect())->toBeFalse();
     });

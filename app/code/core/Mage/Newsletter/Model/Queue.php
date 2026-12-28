@@ -26,14 +26,8 @@ class Mage_Newsletter_Model_Queue extends Mage_Core_Model_Template
      */
     protected ?Mage_Newsletter_Model_Template $_template = null;
 
-    /**
-     * Subscribers collection
-     */
     protected ?Mage_Newsletter_Model_Resource_Subscriber_Collection $_subscribersCollection = null;
 
-    /**
-     * Save stores flag.
-     */
     protected bool $_saveStoresFlag = false;
 
     /**
@@ -112,7 +106,7 @@ class Mage_Newsletter_Model_Queue extends Mage_Core_Model_Template
      */
     public function setQueueStartAtByString(?string $startAt): static
     {
-        if (is_null($startAt) || $startAt == '') {
+        if (is_null($startAt) || $startAt === '') {
             $this->setQueueStartAt(null);
         } else {
             $locale = Mage::app()->getLocale();
@@ -213,14 +207,14 @@ class Mage_Newsletter_Model_Queue extends Mage_Core_Model_Template
             $this->setQueueStatus(self::STATUS_SENDING)->save();
         }
 
-        $sender = Mage::getModel('core/email_template');
+        $sender = Mage::getModel('newsletter/email');
         $sender->setSenderName($this->getNewsletterSenderName())
             ->setSenderEmail($this->getNewsletterSenderEmail())
-            ->setTemplateType(self::TYPE_HTML)
+            // A plain text newsletter goes out as HTML, as it always did
+            ->setTemplateType($this->isBuilder() ? self::TYPE_BUILDER : self::TYPE_HTML)
             ->setTemplateSubject($this->getNewsletterSubject())
             ->setTemplateText($this->getNewsletterText())
             ->setTemplateStyles($this->getNewsletterStyles())
-            ->setTemplateFilter(Mage::helper('newsletter')->getTemplateProcessor())
             ->setQueueName(self::QUEUE_NAME);
 
         /** @var Mage_Newsletter_Model_Subscriber $item */
@@ -310,7 +304,7 @@ class Mage_Newsletter_Model_Queue extends Mage_Core_Model_Template
 
     public function setSaveStoresFlag(bool $value = true): static
     {
-        $this->_saveStoresFlag = (bool) $value;
+        $this->_saveStoresFlag = $value;
         return $this;
     }
 

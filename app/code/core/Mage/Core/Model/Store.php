@@ -99,9 +99,6 @@ class Mage_Core_Model_Store extends Mage_Core_Model_Abstract
     #[\Override]
     protected string $_eventObject = 'store';
 
-    /**
-     * Price filter
-     */
     protected Mage_Directory_Model_Currency_Filter|\Maho\Filter\Sprintf|null $_priceFilter = null;
 
     /**
@@ -144,15 +141,11 @@ class Mage_Core_Model_Store extends Mage_Core_Model_Abstract
     protected array $_dirCache = [];
 
     /**
-     * URL cache
-     *
      * @var array<string, string>
      */
     protected array $_urlCache = [];
 
     /**
-     * Base URL cache
-     *
      * @var array<string, string>
      */
     protected array $_baseUrlCache = [];
@@ -161,6 +154,8 @@ class Mage_Core_Model_Store extends Mage_Core_Model_Abstract
      * Session entity
      */
     protected ?Mage_Core_Model_Session $_session = null;
+
+    private bool $hasResolvedBaseUrl = false;
 
     /**
      * Flag that shows that backend URLs are secure
@@ -199,6 +194,13 @@ class Mage_Core_Model_Store extends Mage_Core_Model_Abstract
             self::XML_PATH_UNSECURE_BASE_LINK_URL,
             self::XML_PATH_SECURE_BASE_LINK_URL,
             'general/locale/code',
+            // The language switcher builds a URL of each store view
+            'web/url/trailing_slash_behavior',
+            // Each session start reads the lifetimes of every store view
+            Mage_Core_Model_Session_Abstract::XML_PATH_COOKIE_LIFETIME,
+            Mage_Core_Model_Session_Abstract::XML_PATH_REMEMBER_ENABLED,
+            Mage_Core_Model_Session_Abstract::XML_PATH_REMEMBER_LIFETIME,
+            Mage_Core_Model_Session_Abstract::XML_PATH_ADMIN_LIFETIME,
         ];
     }
 
@@ -264,7 +266,7 @@ class Mage_Core_Model_Store extends Mage_Core_Model_Abstract
      */
     public function getConfig(string $path): array|false|string|null
     {
-        if (isset($this->_configCache[$path]) && !$this->isConfigValueHidden((string) $path)) {
+        if (isset($this->_configCache[$path]) && !$this->isConfigValueHidden($path)) {
             return $this->_configCache[$path];
         }
 
@@ -295,6 +297,12 @@ class Mage_Core_Model_Store extends Mage_Core_Model_Abstract
         }
 
         return $data;
+    }
+
+    /** True when a value that this store view read holds the host of the request, from {{base_url}} */
+    public function hasResolvedBaseUrl(): bool
+    {
+        return $this->hasResolvedBaseUrl;
     }
 
     /**
@@ -397,6 +405,7 @@ class Mage_Core_Model_Store extends Mage_Core_Model_Abstract
                 $sValue = str_replace('{{secure_base_url}}', $secureBaseUrl, $sValue);
             } elseif (str_contains($sValue, '{{base_url}}')) {
                 $sValue = Mage::getConfig()->substDistroServerVars($sValue);
+                $this->hasResolvedBaseUrl = true;
             }
         }
 
@@ -470,7 +479,7 @@ class Mage_Core_Model_Store extends Mage_Core_Model_Abstract
         if (!isset($this->_baseUrlCache[$cacheKey])) {
             switch ($type) {
                 case self::URL_TYPE_WEB:
-                    $secure = is_null($secure) ? Mage::app()->isCurrentlySecure() : (bool) $secure;
+                    $secure ??= Mage::app()->isCurrentlySecure();
                     $url = $this->getConfig('web/' . ($secure ? 'secure' : 'unsecure') . '/base_url');
                     break;
 
@@ -488,7 +497,7 @@ class Mage_Core_Model_Store extends Mage_Core_Model_Abstract
                 case self::URL_TYPE_SKIN:
                 case self::URL_TYPE_JS:
                 case self::URL_TYPE_MEDIA:
-                    $secure = is_null($secure) ? Mage::app()->isCurrentlySecure() : (bool) $secure;
+                    $secure ??= Mage::app()->isCurrentlySecure();
                     $url = $this->getConfig('web/' . ($secure ? 'secure' : 'unsecure') . '/base_' . $type . '_url');
                     break;
 
@@ -643,7 +652,7 @@ class Mage_Core_Model_Store extends Mage_Core_Model_Abstract
      */
     public function setCurrentCurrencyCode(string $code): static
     {
-        $code = $this->_normalizeCurrencyCode((string) $code);
+        $code = $this->_normalizeCurrencyCode($code);
         if (in_array($code, $this->getAvailableCurrencyCodes())) {
             $this->setRequestedCurrencyCode($code);
             $this->_getSession()->setCurrencyCode($code);
@@ -720,7 +729,7 @@ class Mage_Core_Model_Store extends Mage_Core_Model_Abstract
 
         // take first one of allowed codes
         $codes = array_values($this->getAvailableCurrencyCodes(true));
-        if (empty($codes)) {
+        if ($codes === []) {
             // return default code, if no codes specified at all
             return $this->getDefaultCurrencyCode();
         }
@@ -749,7 +758,7 @@ class Mage_Core_Model_Store extends Mage_Core_Model_Abstract
         $baseCode = $this->getBaseCurrencyCode();
         $allowed = array_values($this->getAvailableCurrencyCodes(true));
         $needRates = array_values(array_diff($allowed, [$baseCode]));
-        $rates = $needRates ? Mage::getModel('directory/currency')->getCurrencyRates($baseCode, $needRates) : [];
+        $rates = $needRates !== [] ? Mage::getModel('directory/currency')->getCurrencyRates($baseCode, $needRates) : [];
 
         $serveable = [];
         foreach ($allowed as $code) {
@@ -1029,7 +1038,7 @@ class Mage_Core_Model_Store extends Mage_Core_Model_Abstract
         return $storeParsedUrl['scheme'] . '://' . $storeParsedUrl['host']
             . (isset($storeParsedUrl['port']) ? ':' . $storeParsedUrl['port'] : '')
             . $storeParsedUrl['path'] . $requestString
-            . ($storeParsedQuery ? '?' . http_build_query($storeParsedQuery, '', '&amp;') : '');
+            . ($storeParsedQuery !== [] ? '?' . http_build_query($storeParsedQuery, '', '&amp;') : '');
     }
 
     /**
@@ -1104,7 +1113,7 @@ class Mage_Core_Model_Store extends Mage_Core_Model_Abstract
     public function isReadOnly(?bool $value = null): bool
     {
         if ($value !== null) {
-            $this->_isReadOnly = (bool) $value;
+            $this->_isReadOnly = $value;
         }
         return $this->_isReadOnly;
     }

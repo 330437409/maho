@@ -41,7 +41,7 @@ class Mage_Core_Model_Image_Config
         foreach ($node ? $node->children() : [] as $name => $entity) {
             $source = trim((string) $entity->source, '/');
             if ($source !== '') {
-                $entities[(string) $name] = $source;
+                $entities[$name] = $source;
             }
         }
         return $entities;
@@ -179,7 +179,7 @@ class Mage_Core_Model_Image_Config
             fit: ($entityNode['fit'] ?? '') === Mage_Core_Model_Image_Settings::FIT_COVER
                 ? Mage_Core_Model_Image_Settings::FIT_COVER
                 : Mage_Core_Model_Image_Settings::FIT_CONTAIN,
-            quality: (int) Mage::getStoreConfig('system/media_storage_configuration/image_quality') ?: 85,
+            quality: Maho::getConfiguredImageQuality() ?: 85,
             background: preg_match('/^[0-9a-f]{6}$/i', $background) ? strtolower($background) : 'ffffff',
             extension: Maho::getConfiguredImageExtension(),
             watermark: $watermarkPrefix === '' ? null : $this->getWatermark($entity, $watermarkPrefix, $storeId),
@@ -270,7 +270,7 @@ class Mage_Core_Model_Image_Config
         $mount = Mage::getStorage('media');
         $baseDir = $this->getSource($entity) . '/watermark';
         $file = '/' . ltrim($file, '/');
-        $websiteId = (int) Mage::app()->getStore($storeId)->getWebsiteId();
+        $websiteId = Mage::app()->getStore($storeId)->getWebsiteId();
         foreach (["/stores/{$storeId}{$file}", "/websites/{$websiteId}{$file}", "/default{$file}", $file] as $candidate) {
             $path = \Maho\Io::getPathWithinMount($mount, $baseDir, $candidate);
             if ($path === null || !$mount->fileExists($path)) {

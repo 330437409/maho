@@ -74,9 +74,6 @@ abstract class Mage_Eav_Model_Entity_Abstract extends Mage_Core_Model_Resource_A
      */
     protected static array $_defaultAttributes    = [];
 
-    /**
-     * Entity table
-     */
     protected ?string $_entityTable = null;
 
     /**
@@ -116,11 +113,6 @@ abstract class Mage_Eav_Model_Entity_Abstract extends Mage_Core_Model_Resource_A
      * Partial save flag
      */
     protected bool $_isPartialSave = false;
-
-    /**
-     * Attribute set id which used for get sorted attributes
-     */
-    protected ?int $_sortingSetId = null;
 
     /**
      * Entity attribute values per backend table to delete
@@ -400,7 +392,7 @@ abstract class Mage_Eav_Model_Entity_Abstract extends Mage_Core_Model_Resource_A
     {
         $result = $this->_isPartialLoad;
         if ($flag !== null) {
-            $this->_isPartialLoad = (bool) $flag;
+            $this->_isPartialLoad = $flag;
         }
         return $result;
     }
@@ -412,7 +404,7 @@ abstract class Mage_Eav_Model_Entity_Abstract extends Mage_Core_Model_Resource_A
     {
         $result = $this->_isPartialSave;
         if ($flag !== null) {
-            $this->_isPartialSave = (bool) $flag;
+            $this->_isPartialSave = $flag;
         }
         return $result;
     }
@@ -460,34 +452,19 @@ abstract class Mage_Eav_Model_Entity_Abstract extends Mage_Core_Model_Resource_A
         Mage::getSingleton('eav/entity_attribute_set')
             ->addSetInfo($this->getEntityType(), $attributes, $setId);
 
+        // Calculate each position once, before the sort: a sort compares the same attribute many times
+        $positions = [];
         foreach ($attributes as $code => $attribute) {
-            /** @var Mage_Eav_Model_Entity_Attribute_Abstract $attribute */
             if (!$attribute->isInSet($setId)) {
                 unset($attributes[$code]);
+                continue;
             }
+            $setInfo = $attribute->getAttributeSetInfo()[$setId] ?? null;
+            $positions[$code] = ($setInfo['group_sort'] ?? 0) * 1000 + ($setInfo['sort'] ?? 0) * 0.0001;
         }
 
-        $this->_sortingSetId = $setId;
-        uasort($attributes, $this->attributesCompare(...));
+        uksort($attributes, fn(string $code1, string $code2): int => $positions[$code1] <=> $positions[$code2]);
         return $attributes;
-    }
-
-    public function attributesCompare(Mage_Eav_Model_Entity_Attribute_Abstract $attribute1, Mage_Eav_Model_Entity_Attribute_Abstract $attribute2): int
-    {
-        $sortPath      = sprintf('attribute_set_info/%s/sort', $this->_sortingSetId);
-        $groupSortPath = sprintf('attribute_set_info/%s/group_sort', $this->_sortingSetId);
-
-        $sort1 =  ($attribute1->getData($groupSortPath) * 1000) + ($attribute1->getData($sortPath) * 0.0001);
-        $sort2 =  ($attribute2->getData($groupSortPath) * 1000) + ($attribute2->getData($sortPath) * 0.0001);
-        if ($sort1 > $sort2) {
-            return 1;
-        }
-
-        if ($sort1 < $sort2) {
-            return -1;
-        }
-
-        return 0;
     }
 
     /**
@@ -712,7 +689,7 @@ abstract class Mage_Eav_Model_Entity_Abstract extends Mage_Core_Model_Resource_A
                 $errors[$attributeCode] = $error;
             }
         }
-        if (!$errors) {
+        if ($errors === []) {
             return true;
         }
 
@@ -1302,7 +1279,7 @@ abstract class Mage_Eav_Model_Entity_Abstract extends Mage_Core_Model_Resource_A
             $valueIds[] = $itemData['value_id'];
         }
 
-        if (empty($valueIds)) {
+        if ($valueIds === []) {
             return $this;
         }
 
@@ -1413,17 +1390,13 @@ abstract class Mage_Eav_Model_Entity_Abstract extends Mage_Core_Model_Resource_A
 
         $this->_beforeDelete($object);
 
-        try {
-            $where = [
-                $this->getEntityIdField() . '=?' => $id,
-            ];
-            $this->_getWriteAdapter()->delete($this->getEntityTable(), $where);
-            $this->loadAllAttributes($object instanceof \Maho\DataObject ? $object : null);
-            foreach (array_keys($this->getAttributesByTable()) as $table) {
-                $this->_getWriteAdapter()->delete($table, $where);
-            }
-        } catch (Exception $e) {
-            throw $e;
+        $where = [
+            $this->getEntityIdField() . '=?' => $id,
+        ];
+        $this->_getWriteAdapter()->delete($this->getEntityTable(), $where);
+        $this->loadAllAttributes($object instanceof \Maho\DataObject ? $object : null);
+        foreach (array_keys($this->getAttributesByTable()) as $table) {
+            $this->_getWriteAdapter()->delete($table, $where);
         }
 
         $this->_afterDelete($object);
@@ -1481,9 +1454,12 @@ abstract class Mage_Eav_Model_Entity_Abstract extends Mage_Core_Model_Resource_A
         return $this;
     }
 
+    /**
+     * A script that loads an attribute by code and saves it stores this model, so it must be the model of the entity type.
+     */
     protected function _getDefaultAttributeModel(): string
     {
-        return Mage_Eav_Model_Entity::DEFAULT_ATTRIBUTE_MODEL;
+        return $this->getEntityType()->getAttributeModel() ?? Mage_Eav_Model_Entity::DEFAULT_ATTRIBUTE_MODEL;
     }
 
     /**

@@ -61,14 +61,6 @@ abstract class AbstractPdoAdapter implements AdapterInterface, CommitCallbacksIn
     public const int LENGTH_FOREIGN_NAME   = 64;
 
     /**
-     * Address type constants for host parsing
-     */
-    public const string ADDRESS_TYPE_HOSTNAME     = 'hostname';
-    public const string ADDRESS_TYPE_UNIX_SOCKET  = 'unix_socket';
-    public const string ADDRESS_TYPE_IPV4_ADDRESS = 'ipv4';
-    public const string ADDRESS_TYPE_IPV6_ADDRESS = 'ipv6';
-
-    /**
      * Doctrine DBAL Connection
      */
     protected ?Connection $_connection = null;
@@ -80,9 +72,6 @@ abstract class AbstractPdoAdapter implements AdapterInterface, CommitCallbacksIn
      */
     protected array $_config = [];
 
-    /**
-     * Fetch mode
-     */
     protected int $_fetchMode = Statement::FETCH_ASSOC;
 
     /**
@@ -217,8 +206,6 @@ abstract class AbstractPdoAdapter implements AdapterInterface, CommitCallbacksIn
     protected bool $_autoQuoteIdentifiers = true;
 
     /**
-     * Constructor
-     *
      * @param ConnectionConfig $config
      */
     public function __construct(array $config)
@@ -350,6 +337,7 @@ abstract class AbstractPdoAdapter implements AdapterInterface, CommitCallbacksIn
     public function commit(): static
     {
         $callbacks = [];
+        $this->_detectLostTransaction();
         if ($this->_transactionLevel === 1) {
             if ($this->_transactionRollbackCause !== null) {
                 $cause = $this->_transactionRollbackCause;
@@ -360,9 +348,12 @@ abstract class AbstractPdoAdapter implements AdapterInterface, CommitCallbacksIn
             try {
                 $this->_connection->commit();
             } catch (\Throwable $e) {
+                if ($e instanceof \Doctrine\DBAL\Exception\ConnectionLost) {
+                    $this->_disconnect();
+                }
                 // DBAL forgets the transaction when the COMMIT fails, but the database can still hold it open.
                 try {
-                    $native = $this->_connection->getNativeConnection();
+                    $native = $this->_connection?->getNativeConnection();
                     if ($native instanceof \PDO && $native->inTransaction()) {
                         $native->rollBack();
                     }
@@ -388,13 +379,26 @@ abstract class AbstractPdoAdapter implements AdapterInterface, CommitCallbacksIn
     #[\Override]
     public function rollBack(): static
     {
+        $this->_detectLostTransaction();
         if ($this->_transactionLevel === 1) {
             if ($this->_transactionRollbackCause !== null) {
                 $this->_finishImplicitRollback();
                 return $this;
             }
             $this->_debugTimer();
-            $this->_connection->rollBack();
+            try {
+                $this->_connection->rollBack();
+            } catch (\Throwable $e) {
+                if ($this->_isNoActiveTransaction($e)) {
+                    $this->_finishImplicitRollback();
+                    throw $e;
+                }
+                // The server rolls back an open transaction when its connection closes.
+                \Mage::log('The ROLLBACK failed, closing the connection: ' . $e->getMessage(), \Mage::LOG_WARNING);
+                $this->_disconnect();
+                $this->_finishImplicitRollback();
+                return $this;
+            }
             $this->_debugStat(self::DEBUG_TRANSACTION, 'ROLLBACK');
         }
         if ($this->_transactionLevel > 0) {
@@ -416,8 +420,22 @@ abstract class AbstractPdoAdapter implements AdapterInterface, CommitCallbacksIn
         }
     }
 
+    /**
+     * DBAL closes a lost connection and forgets its transaction. The next query opens a new connection
+     * with no transaction, so the adapter must refuse it. The disconnect also clears the session state
+     * that the adapter keeps.
+     */
+    protected function _detectLostTransaction(): void
+    {
+        if ($this->_transactionLevel > 0 && !$this->_connection?->isTransactionActive()) {
+            $this->_transactionRollbackCause ??= new \RuntimeException('The database connection was lost during the transaction');
+            $this->_disconnect();
+        }
+    }
+
     protected function _assertTransactionUsable(): void
     {
+        $this->_detectLostTransaction();
         if ($this->_transactionRollbackCause !== null) {
             throw new \RuntimeException('The database rolled back the transaction. Roll back before continuing.', 0, $this->_transactionRollbackCause);
         }
@@ -575,7 +593,7 @@ abstract class AbstractPdoAdapter implements AdapterInterface, CommitCallbacksIn
                     $segments[] = $this->_quoteIdentifier($segment, $auto);
                 }
             }
-            if (empty($segments)) {
+            if ($segments === []) {
                 $quoted = '*';
             } else {
                 // Note: We intentionally do NOT strip the alias when it matches the column name.
@@ -616,7 +634,7 @@ abstract class AbstractPdoAdapter implements AdapterInterface, CommitCallbacksIn
         }
 
         if (is_array($value)) {
-            if (empty($value)) {
+            if ($value === []) {
                 return 'NULL'; // Makes IN(NULL) which is always false
             }
             foreach ($value as &$val) {
@@ -883,7 +901,7 @@ abstract class AbstractPdoAdapter implements AdapterInterface, CommitCallbacksIn
                 $term = [Select::SQL_AND => $term];
             }
             foreach ($term as $type => $cond) {
-                if ($where) {
+                if ($where !== []) {
                     $where[] = $type;
                 }
                 $where[] = $cond;
@@ -918,8 +936,8 @@ abstract class AbstractPdoAdapter implements AdapterInterface, CommitCallbacksIn
             $where[] = '(' . $selectWhere . ')';
         }
 
-        return ($fromTables ? ' FROM ' . implode(', ', $fromTables) : '')
-            . ($where ? ' WHERE ' . implode(' AND ', $where) : '');
+        return ($fromTables !== [] ? ' FROM ' . implode(', ', $fromTables) : '')
+            . ($where !== [] ? ' WHERE ' . implode(' AND ', $where) : '');
     }
 
     // =========================================================================
@@ -1298,7 +1316,7 @@ abstract class AbstractPdoAdapter implements AdapterInterface, CommitCallbacksIn
             $sql,
         );
 
-        if (!empty($bind)) {
+        if ($bind !== []) {
             $message .= 'Bind: ' . print_r($bind, true) . "\n";
         }
 
@@ -2046,7 +2064,6 @@ abstract class AbstractPdoAdapter implements AdapterInterface, CommitCallbacksIn
     }
 
     /**
-     * Parse text size
      * Returns max allowed size if value is greater than max
      */
     protected function _parseTextSize(string|int $size): int
@@ -2111,7 +2128,7 @@ abstract class AbstractPdoAdapter implements AdapterInterface, CommitCallbacksIn
             $options['unsigned'] = true;
         }
         if ($columnData['NULLABLE'] === false
-            && !($type == \Maho\Db\Ddl\Table::TYPE_TEXT && isset($columnData['DEFAULT']) && strlen((string) $columnData['DEFAULT']) != 0)
+            && !($type == \Maho\Db\Ddl\Table::TYPE_TEXT && isset($columnData['DEFAULT']) && strlen((string) $columnData['DEFAULT']) !== 0)
         ) {
             $options['nullable'] = false;
         }

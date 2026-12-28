@@ -37,14 +37,8 @@ class Mage_Api2_Model_Acl_Global_Rule_Tree extends Mage_Core_Helper_Abstract
      */
     public const string ID_SEPARATOR = '-';
 
-    /**
-     * Role
-     */
     protected ?Mage_Api2_Model_Acl_Global_Role $_role = null;
 
-    /**
-     * Resources permissions
-     */
     protected ?array $_resourcesPermissions = null;
 
     /**
@@ -52,14 +46,8 @@ class Mage_Api2_Model_Acl_Global_Rule_Tree extends Mage_Core_Helper_Abstract
      */
     protected ?\Maho\Simplexml\Element $_resourcesConfig = null;
 
-    /**
-     * Exist privileges
-     */
     protected ?array $_existPrivileges = null;
 
-    /**
-     * Exist operations
-     */
     protected ?array $_existOperations = null;
 
     /**
@@ -67,9 +55,6 @@ class Mage_Api2_Model_Acl_Global_Rule_Tree extends Mage_Core_Helper_Abstract
      */
     protected ?string $_type = null;
 
-    /**
-     * Initialized
-     */
     protected bool $_initialized = false;
 
     /**
@@ -78,8 +63,6 @@ class Mage_Api2_Model_Acl_Global_Rule_Tree extends Mage_Core_Helper_Abstract
     protected bool $_hasEntityOnlyAttributes = false;
 
     /**
-     * Constructor
-     *
      * In the constructor should be set tree type: attributes or privileges.
      * Attributes for tree with resources, operations and attributes.
      * Privileges for tree with resources and privileges.
@@ -226,10 +209,10 @@ class Mage_Api2_Model_Acl_Global_Rule_Tree extends Mage_Core_Helper_Abstract
         $isGroup    = false;
         $name       = null;
 
-        if ($level != 0) {
+        if ($level !== 0) {
             $name = $node->getName();
             if (!(int) $node->resource) {
-                if (self::NAME_RESOURCE_GROUPS != $name) {
+                if (self::NAME_RESOURCE_GROUPS !== $name) {
                     $isGroup = true;
                     $item['id'] = self::NAME_GROUP . self::ID_SEPARATOR . $name;
                 }
@@ -277,7 +260,7 @@ class Mage_Api2_Model_Acl_Global_Rule_Tree extends Mage_Core_Helper_Abstract
                     continue;
                 }
 
-                if ($level != 0) {
+                if ($level !== 0) {
                     $subNode = $this->_getTreeNode($child, $level + 1);
                     if (!$subNode) {
                         continue;

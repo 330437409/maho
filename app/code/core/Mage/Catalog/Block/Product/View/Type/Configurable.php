@@ -211,13 +211,19 @@ class Mage_Catalog_Block_Product_View_Type_Configurable extends Mage_Catalog_Blo
             'attributes'        => $attributes,
             'template'          => str_replace('%s', '#{price}', $store->getCurrentCurrency()->getOutputFormat()),
             'basePrice'         => $helper->registerJsPrice($helper->convertPrice($currentProduct->getFinalPrice())),
-            'oldPrice'          => $helper->registerJsPrice($helper->convertPrice($currentProduct->getPrice())),
+            'oldPrice'          => $helper->registerJsPrice($helper->convertPrice($currentProduct->getCrossedOutPrice() ?? $currentProduct->getFinalPrice())),
             'productId'         => $currentProduct->getId(),
             'chooseText'        => Mage::helper('catalog')->__('Choose an Option...'),
             'taxConfig'         => $taxConfig,
         ];
 
-        if ($preconfiguredFlag && !empty($defaultValues)) {
+        /** @var Mage_Catalog_Model_Product_Type_Configurable_Price $priceModel */
+        $priceModel = $currentProduct->getPriceModel();
+        foreach ($priceModel->getVariantCrossedOutPrices($currentProduct, $this->getAllowProducts()) as $productId => $price) {
+            $config['variantOldPrices'][$productId] = $price === null ? null : $helper->registerJsPrice($helper->convertPrice($price));
+        }
+
+        if ($preconfiguredFlag && $defaultValues !== []) {
             $config['defaultValues'] = $defaultValues;
         }
 

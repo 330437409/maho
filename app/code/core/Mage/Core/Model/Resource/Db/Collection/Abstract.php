@@ -87,8 +87,6 @@ abstract class Mage_Core_Model_Resource_Db_Collection_Abstract extends \Maho\Dat
     protected bool $_useAnalyticFunction         = false;
 
     /**
-     * Collection constructor
-     *
      * @param Mage_Core_Model_Resource_Db_Abstract|array<mixed>|null $resource Mage::getResourceModel() passes an array
      */
     public function __construct(Mage_Core_Model_Resource_Db_Abstract|array|null $resource = null)
@@ -492,7 +490,7 @@ abstract class Mage_Core_Model_Resource_Db_Collection_Abstract extends \Maho\Dat
      */
     public function setResetItemsDataChanged(bool $flag): static
     {
-        $this->_resetItemsDataChanged = (bool) $flag;
+        $this->_resetItemsDataChanged = $flag;
         return $this;
     }
 

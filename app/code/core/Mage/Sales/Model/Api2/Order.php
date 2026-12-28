@@ -69,7 +69,7 @@ class Mage_Sales_Model_Api2_Order extends Mage_Api2_Model_Resource
         if ($this->_isTaxRateAllowed()) {
             $taxInfoFields['tax_rate'] = 'percent';
         }
-        if ($taxInfoFields) {
+        if ($taxInfoFields !== []) {
             // Use correlated subqueries instead of JOIN+GROUP BY to avoid ONLY_FULL_GROUP_BY
             // violations. Both subqueries order by tax_id, so tax_name and tax_rate are
             // deterministically taken from the same (first) tax record of the order.
@@ -193,7 +193,8 @@ class Mage_Sales_Model_Api2_Order extends Mage_Api2_Model_Resource
                 /** @var Mage_Sales_Model_Resource_Order_Item_Collection $collection */
                 $collection = Mage::getResourceModel('sales/order_item_collection');
 
-                $collection->addAttributeToFilter('order_id', $orderIds);
+                $collection->addAttributeToFilter('order_id', $orderIds)
+                    ->addOrder('item_id', Mage_Sales_Model_Resource_Order_Item_Collection::SORT_ORDER_ASC);
 
                 foreach ($collection->getItems() as $item) {
                     $items[$item->getOrderId()][] = $itemsFilter->out($item->toArray());
@@ -263,7 +264,7 @@ class Mage_Sales_Model_Api2_Order extends Mage_Api2_Model_Resource
         foreach ($collection->getItems() as $order) {
             $ordersData[$order->getId()] = $order->toArray();
         }
-        if ($ordersData) {
+        if ($ordersData !== []) {
             foreach ($this->_getAddresses(array_keys($ordersData)) as $orderId => $addresses) {
                 $ordersData[$orderId]['addresses'] = $addresses;
             }

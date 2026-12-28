@@ -30,14 +30,8 @@ class Mage_Directory_Helper_Data extends Mage_Core_Helper_Abstract
     #[\Override]
     protected ?string $_moduleName = 'Mage_Directory';
 
-    /**
-     * Country collection
-     */
     protected ?Mage_Directory_Model_Resource_Country_Collection $_countryCollection = null;
 
-    /**
-     * Region collection
-     */
     protected ?Mage_Directory_Model_Resource_Region_Collection $_regionCollection = null;
 
     /**
@@ -113,7 +107,7 @@ class Mage_Directory_Helper_Data extends Mage_Core_Helper_Abstract
     {
         if (!$this->_regionJson) {
             $store = $this->_app->getStore($storeId);
-            $cacheKey = 'DIRECTORY_REGIONS_JSON_STORE' . (string) $store->getId();
+            $cacheKey = 'DIRECTORY_REGIONS_JSON_STORE' . $store->getId();
             if ($this->_app->useCache('config')) {
                 $json = $this->_app->loadCache($cacheKey);
             }
@@ -303,7 +297,7 @@ class Mage_Directory_Helper_Data extends Mage_Core_Helper_Abstract
     public function getPostcodeFormatsJson(Mage_Core_Model_Store|int|string|null $storeId = null): string
     {
         $store = $this->_app->getStore($storeId);
-        $cacheKey = 'DIRECTORY_POSTCODE_FORMATS_JSON_STORE' . (string) $store->getId();
+        $cacheKey = 'DIRECTORY_POSTCODE_FORMATS_JSON_STORE' . $store->getId();
         $json = $this->_app->useCache('config') ? $this->_app->loadCache($cacheKey) : false;
         if (is_string($json) && $json !== '') {
             return $json;

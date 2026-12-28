@@ -364,7 +364,6 @@ class Mage_Catalog_Model_Product_Attribute_Backend_Media extends Mage_Eav_Model_
     }
 
     /**
-     * Add images with different media attributes.
      * Image will be added only once if the same image is used with different media attributes
      *
      * @param list<array{file: string, mediaAttribute: string}> $fileAndAttributesArray the file name and the media attribute of each image
@@ -651,11 +650,11 @@ class Mage_Catalog_Model_Product_Attribute_Backend_Media extends Mage_Eav_Model_
         $fileTmpMediaName = $dispretionPath . '/'
                   . Mage_Core_Model_File_Uploader::getNewFileNameOnMount($mount, $this->_getConfig()->getTmpMediaStoragePath($fileName));
 
-        if ($fileMediaName != $fileTmpMediaName) {
-            if ($fileMediaName != $fileName) {
+        if ($fileMediaName !== $fileTmpMediaName) {
+            if ($fileMediaName !== $fileName) {
                 return $this->_getNotDuplicatedFilename($fileMediaName, $dispretionPath);
             }
-            if ($fileTmpMediaName != $fileName) {
+            if ($fileTmpMediaName !== $fileName) {
                 return $this->_getNotDuplicatedFilename($fileTmpMediaName, $dispretionPath);
             }
         }

@@ -79,6 +79,14 @@ class Kernel extends BaseKernel
                 // like 'localhost'. Failing closed (empty allowlist, no
                 // cross-origin access) is safer than trusting a fabricated one.
                 $baseUrl = (string) \Mage::getStoreConfig('web/secure/base_url');
+                // A command has no host, so {{base_url}} reads as http://localhost/
+                $node = 'stores/' . \Mage::app()->getStore()->getCode() . '/web/secure/base_url';
+                if (!isset($_SERVER['HTTP_HOST'])
+                    && str_contains((string) \Mage::getConfig()->getNode($node), '{{')
+                    && str_starts_with($baseUrl, \Mage::getConfig()->substDistroServerVars('{{base_url}}'))
+                ) {
+                    $baseUrl = '';
+                }
                 $parsed = parse_url($baseUrl);
                 $corsOrigins = empty($parsed['host'])
                     ? ''
@@ -824,14 +832,14 @@ class Kernel extends BaseKernel
      */
     private function registerModuleAutoloader(array $namespaces): void
     {
-        if (empty($namespaces) || $this->moduleAutoloaderRegistered) {
+        if ($namespaces === [] || $this->moduleAutoloaderRegistered) {
             return;
         }
 
         spl_autoload_register(function (string $class) use ($namespaces): void {
             foreach ($namespaces as $prefix => $baseDir) {
                 $prefixLen = strlen($prefix);
-                if (strncmp($prefix, $class, $prefixLen) === 0) {
+                if (str_starts_with($class, $prefix)) {
                     $relativeClass = substr($class, $prefixLen);
                     $file = $baseDir . '/' . str_replace('\\', '/', $relativeClass) . '.php';
                     if (file_exists($file)) {

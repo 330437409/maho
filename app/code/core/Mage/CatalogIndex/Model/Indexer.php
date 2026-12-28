@@ -206,9 +206,9 @@ class Mage_CatalogIndex_Model_Indexer extends Mage_Core_Model_Abstract
                 if ($this->_indexers['price']->isAttributeIndexable($attributes)) {
                     $priceAttributeCodes[] = $attributes->getAttributeId();
                 }
-            } elseif ($attributes == self::REINDEX_TYPE_PRICE) {
+            } elseif ($attributes === self::REINDEX_TYPE_PRICE) {
                 $priceAttributeCodes = $this->_indexers['price']->getIndexableAttributeCodes();
-            } elseif ($attributes == self::REINDEX_TYPE_ATTRIBUTE) {
+            } elseif ($attributes === self::REINDEX_TYPE_ATTRIBUTE) {
                 $attributeCodes = $this->_indexers['eav']->getIndexableAttributeCodes();
             } else {
                 Mage::throwException('Invalid attributes supplied for indexing');
@@ -282,7 +282,7 @@ class Mage_CatalogIndex_Model_Indexer extends Mage_Core_Model_Abstract
             }
 
             $this->_afterPlainReindex($stores, $products);
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             $flag->delete();
             throw $e;
         }
@@ -428,7 +428,7 @@ class Mage_CatalogIndex_Model_Indexer extends Mage_Core_Model_Abstract
                 } else {
                     $this->_getResource()->commit();
                 }
-            } catch (Exception $e) {
+            } catch (Throwable $e) {
                 $this->_getResource()->rollBack();
                 throw $e;
             }
@@ -489,7 +489,7 @@ class Mage_CatalogIndex_Model_Indexer extends Mage_Core_Model_Abstract
     {
         return Mage::helper('directory')->getRateOrWarn(
             Mage::app()->getStore()->getBaseCurrencyCode(),
-            (string) $code,
+            $code,
             'catalog index price filter',
         );
     }
@@ -529,7 +529,7 @@ class Mage_CatalogIndex_Model_Indexer extends Mage_Core_Model_Abstract
                     if ($indexer->isAttributeIndexable($attribute)) {
                         if ($values[$code]) {
                             if (isset($values[$code]['from']) && isset($values[$code]['to'])
-                                && (strlen($values[$code]['from']) == 0 && strlen($values[$code]['to']) == 0)
+                                && ((string) $values[$code]['from'] === '' && (string) $values[$code]['to'] === '')
                             ) {
                                 continue;
                             }

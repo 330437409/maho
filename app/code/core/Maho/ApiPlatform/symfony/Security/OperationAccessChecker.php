@@ -27,7 +27,7 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
  * {@see \Maho\ApiPlatform\State\McpDispatchProvider} applies the same rules at
  * dispatch time.
  */
-final class OperationAccessChecker
+final readonly class OperationAccessChecker
 {
     public const string RESOURCE_CONSTANT = 'ADMIN_RESOURCE';
 
@@ -38,7 +38,7 @@ final class OperationAccessChecker
     public const string OPERATION_RESOURCE_KEY = 'mahoAdminResource';
 
     public function __construct(
-        private readonly TokenStorageInterface $tokenStorage,
+        private TokenStorageInterface $tokenStorage,
     ) {}
 
     /**
@@ -50,7 +50,7 @@ final class OperationAccessChecker
     {
         $security = $operation?->getSecurity();
 
-        return $security !== null && trim((string) $security, '" ') === 'true';
+        return $security !== null && trim($security, '" ') === 'true';
     }
 
     public function isAuthenticated(): bool
@@ -80,8 +80,8 @@ final class OperationAccessChecker
             return;
         }
 
-        $aclPath = $isPublic ? null : self::resolveAdminResource($resourceClass);
-        if ($aclPath === null && !$isPublic) {
+        $aclPaths = $isPublic ? [] : self::resolveAdminResources($resourceClass);
+        if ($aclPaths === [] && !$isPublic) {
             // Default-deny: every admin-callable resource must opt in by declaring
             // ADMIN_RESOURCE, exactly like Mage_Adminhtml_Controller_Action does.
             \Mage::log(
@@ -99,13 +99,8 @@ final class OperationAccessChecker
             throw new AccessDeniedHttpException('Admin session unavailable.');
         }
 
-        foreach ([$aclPath, $operationPath] as $path) {
-            if ($path !== null && !$session->isAllowed($path)) {
-                throw new AccessDeniedHttpException(
-                    sprintf('Your admin role does not grant access to "%s".', $path),
-                );
-            }
-        }
+        AdminAcl::checkAnyPath($aclPaths);
+        AdminAcl::checkAnyPath($operationPath === null ? [] : [$operationPath]);
     }
 
     /**
@@ -122,19 +117,27 @@ final class OperationAccessChecker
      * Read the resource class's ADMIN_RESOURCE constant via reflection. The
      * constant may reference another class's constant (e.g. a backend
      * controller's ADMIN_RESOURCE), in which case PHP resolves the chain.
+     *
+     * The constant holds one ACL path, or a list of paths when the records of the
+     * resource fall under several admin pages. An admin then needs one path of the
+     * list, and the provider and the processor check the path of the record.
+     *
+     * @return list<string>
      */
-    public static function resolveAdminResource(string $resourceClass): ?string
+    public static function resolveAdminResources(string $resourceClass): array
     {
         try {
             $reflection = new \ReflectionClass($resourceClass);
             if (!$reflection->hasConstant(self::RESOURCE_CONSTANT)) {
-                return null;
+                return [];
             }
-            $value = $reflection->getConstant(self::RESOURCE_CONSTANT);
 
-            return is_string($value) && $value !== '' ? $value : null;
+            return array_values(array_filter(
+                (array) $reflection->getConstant(self::RESOURCE_CONSTANT),
+                static fn(mixed $path): bool => is_string($path) && $path !== '',
+            ));
         } catch (\ReflectionException) {
-            return null;
+            return [];
         }
     }
 }

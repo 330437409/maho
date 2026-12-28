@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Maho <https://mahocommerce.com>
 // SPDX-License-Identifier: AFL-3.0
 
-import { Editor, Node, Mark, Extension, mergeAttributes, ResizableNodeView, StarterKit, Image, TextAlign, Table, TableRow as BaseTableRow, TableCell, TableHeader, BubbleMenu, DragHandle } from '../../../../tiptap.js';
+import { Editor, Node, Mark, Extension, mergeAttributes, ResizableNodeView, StarterKit, Image, TextAlign, Table, TableRow as BaseTableRow, TableCell as BaseTableCell, TableHeader as BaseTableHeader, BubbleMenu, DragHandle } from '../../../../tiptap.js';
 import { MahoColumns, MahoColumn, COLUMN_PRESETS } from './extensions/columns.js';
 import { MahoBentoGrid, MahoBentoCell, BENTO_PRESETS } from './extensions/bento.js';
 import { MahoAccordion, MahoDetails, DetailsSummary, DetailsContent, ACCORDION_STYLES } from './extensions/details.js';
@@ -27,6 +27,26 @@ const TableRow = BaseTableRow.extend({
     },
 });
 
+// TipTap reads the `align` attribute of a cell and writes it as `text-align`, which does not center
+// a nested table and which Outlook ignores. Keep the attribute: TextAlign owns the style.
+const alignAttribute = {
+    align: {
+        default: null,
+        parseHTML: (element) => element.getAttribute('align'),
+        renderHTML: (attributes) => (attributes.align ? { align: attributes.align } : {}),
+    },
+};
+const TableCell = BaseTableCell.extend({
+    addAttributes() {
+        return { ...this.parent?.(), ...alignAttribute };
+    },
+});
+const TableHeader = BaseTableHeader.extend({
+    addAttributes() {
+        return { ...this.parent?.(), ...alignAttribute };
+    },
+});
+
 export {
     Editor, Node, Mark, Extension, StarterKit, TextAlign,
     Table, TableRow, TableCell, TableHeader, BubbleMenu, DragHandle,
@@ -46,6 +66,9 @@ const parseDirective = (directiveStr) => {
     if (directiveStr.startsWith('{{') && directiveStr.endsWith('}}')) {
         const [ type, attrStr ] = directiveStr.slice(2, -2).trim().split(/\s(.*)/);
         directiveObj.type = type;
+        // The params hold only the name="value" pairs. The source keeps the rest, such as
+        // {{depend store_phone}} or order=$order, so that a save writes the directive back as it was.
+        directiveObj.source = directiveStr;
         const trimmedAttr = (attrStr ?? '').trim();
 
         // Handle {{var variable_name}} format
@@ -65,6 +88,9 @@ const parseDirective = (directiveStr) => {
 const renderDirective = (directiveObj) => {
     if (!directiveObj?.type) {
         return '';
+    }
+    if (directiveObj.source) {
+        return directiveObj.source;
     }
     let directiveStr = '{{' + directiveObj.type;
 
@@ -282,7 +308,7 @@ export const MahoWidgetBlock = Node.create({
                 label = node.attrs.directiveObj.params.path;
                 dblclick = () => editor.commands.insertMahoVariable(node);
             }
-            else if (node.attrs.directiveObj.type === 'customvar') {
+            else if (node.attrs.directiveObj.type?.toLowerCase() === 'customvar') {
                 icon = 'variable';
                 label = node.attrs.directiveObj.params.code;
                 dblclick = () => editor.commands.insertMahoVariable(node);
@@ -292,9 +318,17 @@ export const MahoWidgetBlock = Node.create({
                 label = node.attrs.directiveObj.params.type;
                 dblclick = () => editor.commands.insertMahoWidget(node);
             }
+            else if (['htmlescape', 'store', 'layout'].includes(node.attrs.directiveObj.type)) {
+                icon = 'variable';
+                dblclick = () => editor.commands.insertMahoVariable(node);
+            }
             else if (node.attrs.directiveObj.type === 'block') {
                 icon = 'block';
                 label = node.attrs.directiveObj.params.block_id ?? node.attrs.directiveObj.params.id;
+                // A {{block type="..."}} is a template variable. A CMS block has an id.
+                if (label === undefined) {
+                    dblclick = () => editor.commands.insertMahoVariable(node);
+                }
                 // TODO: Add double-click to manage blocks
             }
 
@@ -357,19 +391,34 @@ export const MahoWidgetBlock = Node.create({
             insertMahoVariable: (node) => ({ editor, state }) => {
                 const { from, to } = state.selection;
                 const type = getWidgetTypeForSelection(state);
-
-                Variables.openDialog(this.options.variableUrl, {
+                const opts = {
                     onOpen: () => {
                         Variables.initSelected(renderDirective(node?.attrs.directiveObj));
                     },
                     onOk: (dialog) => {
                         const directiveObj = parseDirective(dialog.returnValue);
+                        // Insert with no selected variable keeps the content
+                        if (!directiveObj.type) {
+                            return;
+                        }
                         editor.commands.insertContentAt({ from, to }, {
                             type,
                             attrs: { directiveObj },
                         });
                     },
-                });
+                };
+                const variables = typeof this.options.getVariables === 'function' ? this.options.getVariables() : null;
+                if (Array.isArray(variables) && variables.length > 0) {
+                    Variables.openVariableChooser(variables, {
+                        ...opts,
+                        target_id: editor.options.wysiwygSetup?.id,
+                    });
+                    return;
+                }
+                // An editor with no list and no URL has no variables to offer
+                if (this.options.variableUrl) {
+                    Variables.openDialog(this.options.variableUrl, opts);
+                }
             },
         }
     },

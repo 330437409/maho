@@ -36,7 +36,6 @@ class FrontendLayoutDebug extends BaseMahoCommand
     private array $loadedXmlFiles = [];
 
     /**
-     * Removed blocks
      * @var array<string>
      */
     private array $removedBlocks = [];
@@ -96,13 +95,13 @@ class FrontendLayoutDebug extends BaseMahoCommand
         $this->displayBlockTree($io, $layout);
 
         // Display removed blocks
-        if (!empty($this->removedBlocks)) {
+        if ($this->removedBlocks !== []) {
             $this->displayRemovedBlocks($io);
         }
 
         // Check for warnings
         $warnings = $this->checkForWarnings($layout);
-        if (!empty($warnings)) {
+        if ($warnings !== []) {
             $this->displayWarnings($io, $warnings);
         }
 
@@ -373,7 +372,7 @@ class FrontendLayoutDebug extends BaseMahoCommand
         foreach ($files as $file => $handles) {
             // Find which handles in this file are active (deduplicated)
             $matchingHandles = array_unique(array_intersect($handles, $activeHandles));
-            if (!empty($matchingHandles)) {
+            if ($matchingHandles !== []) {
                 $activeFiles++;
                 // Extract theme and filename
                 [$filename, $theme] = $this->parseLayoutPath($file);
@@ -440,7 +439,7 @@ class FrontendLayoutDebug extends BaseMahoCommand
             }
         }
 
-        if (empty($rootBlocks)) {
+        if ($rootBlocks === []) {
             $io->text('No blocks generated');
             return;
         }
@@ -476,7 +475,7 @@ class FrontendLayoutDebug extends BaseMahoCommand
         $io->text(sprintf('Total: %d blocks, %d templates', $totalBlocks, $totalTemplates));
 
         // Display orphan blocks separately
-        if (!empty($orphanBlocks)) {
+        if ($orphanBlocks !== []) {
             $io->newLine();
             $io->writeln('<comment>Orphan Blocks (not attached to main tree):</comment>');
             foreach ($orphanBlocks as $name => $block) {

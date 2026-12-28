@@ -27,7 +27,7 @@ final class EmailTemplateProcessor extends \Maho\ApiPlatform\Processor
 
         if ($operation instanceof DeleteOperationInterface) {
             $service->delete($template);
-            $this->logApiActivity('email_template', 'delete', $oldData, null);
+            $this->logApiActivity('email_template', 'delete', $oldData, null, (int) $uriVariables['id']);
             return null;
         }
 
@@ -35,12 +35,8 @@ final class EmailTemplateProcessor extends \Maho\ApiPlatform\Processor
         $body = $this->parseRequestBody($context['request'] ?? null);
         $data->applyToModel($template, $oldData === null ? null : array_map(strval(...), array_keys($body)));
         if ($data->templateType !== null) {
-            // The service refuses the type 0, which stands for a name that is not text or html
-            $template->setTemplateType(match ($data->templateType) {
-                EmailTemplate::TYPE_TEXT => \Mage_Core_Model_Template::TYPE_TEXT,
-                EmailTemplate::TYPE_HTML => \Mage_Core_Model_Template::TYPE_HTML,
-                default => 0,
-            });
+            // The service refuses the type 0, which stands for a name that is not text, html or builder
+            $template->setTemplateType(EmailTemplate::TYPES[$data->templateType] ?? 0);
         }
 
         $service->save($template);

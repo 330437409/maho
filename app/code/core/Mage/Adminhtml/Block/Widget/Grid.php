@@ -78,9 +78,6 @@ class Mage_Adminhtml_Block_Widget_Grid extends Mage_Adminhtml_Block_Widget
      */
     protected ?string $_emptyTextCss = 'a-center';
 
-    /**
-     * Pager visibility
-     */
     protected bool $_pagerVisibility = true;
 
     /**
@@ -88,9 +85,6 @@ class Mage_Adminhtml_Block_Widget_Grid extends Mage_Adminhtml_Block_Widget
      */
     protected bool $_headersVisibility = true;
 
-    /**
-     * Filter visibility
-     */
     protected bool $_filterVisibility = true;
 
     /**
@@ -100,14 +94,8 @@ class Mage_Adminhtml_Block_Widget_Grid extends Mage_Adminhtml_Block_Widget
 
     protected bool $_saveParametersInSession = false;
 
-    /**
-     * Count totals
-     */
     protected bool $_countTotals = false;
 
-    /**
-     * Count subtotals
-     */
     protected bool $_countSubTotals = false;
 
     /**
@@ -140,9 +128,6 @@ class Mage_Adminhtml_Block_Widget_Grid extends Mage_Adminhtml_Block_Widget
      */
     protected ?string $_massactionIdFilter = null;
 
-    /**
-     * Massaction block name
-     */
     protected string $_massactionBlockName = 'adminhtml/widget_grid_massaction';
 
     /**
@@ -680,7 +665,7 @@ class Mage_Adminhtml_Block_Widget_Grid extends Mage_Adminhtml_Block_Widget
                 ? [preg_replace('/\s+(ASC|DESC)$/i', '', $term->__toString()), preg_match('/\sDESC$/i', $term->__toString()) ? 'DESC' : 'ASC']
                 : [$term[0], strtoupper($term[1]) === 'DESC' ? 'DESC' : 'ASC'];
         }
-        if (!$terms) {
+        if ($terms === []) {
             $terms[] = [$this->_entityIdField, 'DESC'];
         } elseif (!$hasIdInOrder) {
             $terms[] = [$this->_entityIdField, end($terms)[1]];
@@ -852,7 +837,7 @@ class Mage_Adminhtml_Block_Widget_Grid extends Mage_Adminhtml_Block_Widget
      */
     public function getExportTypes(): array|false
     {
-        return empty($this->_exportTypes) ? false : $this->_exportTypes;
+        return $this->_exportTypes === [] ? false : $this->_exportTypes;
     }
 
     /**
@@ -876,7 +861,7 @@ class Mage_Adminhtml_Block_Widget_Grid extends Mage_Adminhtml_Block_Widget
      */
     public function getRssLists(): array|false
     {
-        return empty($this->_rssLists) ? false : $this->_rssLists;
+        return $this->_rssLists === [] ? false : $this->_rssLists;
     }
 
     /**
@@ -1059,7 +1044,7 @@ class Mage_Adminhtml_Block_Widget_Grid extends Mage_Adminhtml_Block_Widget
             'rm'    => true, // can delete file after use
         ];
 
-        return (!empty($fileName) && ($limit != 0)) ? [str_replace('.csv', '-' . $count . '-' . Mage::app()->getLocale()->utcToStore()->format('Ymd-His') . '.csv', $fileName), $data, 'text/csv'] : $data;
+        return (!empty($fileName) && ($limit !== 0)) ? [str_replace('.csv', '-' . $count . '-' . Mage::app()->getLocale()->utcToStore()->format('Ymd-His') . '.csv', $fileName), $data, 'text/csv'] : $data;
     }
 
     /**
@@ -1260,7 +1245,7 @@ class Mage_Adminhtml_Block_Widget_Grid extends Mage_Adminhtml_Block_Widget
             'rm'    => true, // can delete file after use
         ];
 
-        return (!empty($sheetName) && ($limit != 0)) ? [str_replace('.xml', '-' . $count . '-' . Mage::app()->getLocale()->utcToStore()->format('Ymd-His') . '.xml', $sheetName), $data, 'application/vnd.ms-excel'] : $data;
+        return (!empty($sheetName) && ($limit !== 0)) ? [str_replace('.xml', '-' . $count . '-' . Mage::app()->getLocale()->utcToStore()->format('Ymd-His') . '.xml', $sheetName), $data, 'application/vnd.ms-excel'] : $data;
     }
 
     /**

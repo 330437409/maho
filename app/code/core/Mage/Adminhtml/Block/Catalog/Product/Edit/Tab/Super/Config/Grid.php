@@ -20,8 +20,6 @@ declare(strict_types=1);
 class Mage_Adminhtml_Block_Catalog_Product_Edit_Tab_Super_Config_Grid extends Mage_Adminhtml_Block_Widget_Grid
 {
     /**
-     * Config attribute codes
-     *
      * @var list<?string>|null the codes of the configurable attributes of the product
      */
     protected ?array $_configAttributeCodes = null;
@@ -55,7 +53,7 @@ class Mage_Adminhtml_Block_Catalog_Product_Edit_Tab_Super_Config_Grid extends Ma
         if ($column->getId() === 'in_products') {
             $productIds = $this->_getSelectedProducts();
 
-            if (empty($productIds)) {
+            if ($productIds === []) {
                 $productIds = 0;
             }
 
@@ -359,7 +357,7 @@ class Mage_Adminhtml_Block_Catalog_Product_Edit_Tab_Super_Config_Grid extends Ma
         parent::_afterLoadCollection();
 
         $attributeCodes = $this->_getConfigAttributeCodes();
-        if (!$attributeCodes) {
+        if ($attributeCodes === []) {
             return $this;
         }
 

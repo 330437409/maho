@@ -59,7 +59,7 @@ class Mage_Core_Model_Email_Template_Filter extends \Maho\Filter\Template
 
     public function setPlainTemplateMode(bool $plainTemplateMode): static
     {
-        $this->_plainTemplateMode = (bool) $plainTemplateMode;
+        $this->_plainTemplateMode = $plainTemplateMode;
         return $this;
     }
 
@@ -170,6 +170,11 @@ class Mage_Core_Model_Email_Template_Filter extends \Maho\Filter\Template
             foreach ($params as $k => $v) {
                 // setDataUsingMethod() ignores case and underscores, so tem_plate also calls setTemplate()
                 if (in_array($k, $skipParams) || strtolower((string) preg_replace('/[^a-z]/i', '', (string) $k)) === 'template') {
+                    continue;
+                }
+                // A variable that the template does not have, such as the order in the admin preview, is null.
+                // A typed setter of the block refuses it, and the block then renders without it.
+                if ($v === null) {
                     continue;
                 }
 
@@ -363,7 +368,7 @@ class Mage_Core_Model_Email_Template_Filter extends \Maho\Filter\Template
     #[\Override]
     public function varDirective(array $construction): string
     {
-        if (count($this->_templateVars) == 0) {
+        if (count($this->_templateVars) === 0) {
             // If template preprocessing
             return $construction[0];
         }
