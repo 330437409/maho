@@ -14,7 +14,7 @@ uses(MahoBackendTestCase::class);
 /**
  * @return array{website: int, group: int, store: int, disallowedWebsite: int, disallowedStore: int}
  */
-function phase3Scope(): array
+function adminGwsAdminRoleTestScope(): array
 {
     $helper = Mage::helper('enterprise_admingws');
     assert($helper instanceof Enterprise_AdminGws_Helper_Data);
@@ -36,7 +36,7 @@ function phase3Scope(): array
         }
     }
     if ($website === 0 || $disallowedWebsite === 0) {
-        throw new RuntimeException('AdminGws Phase 3 tests require at least two websites.');
+        throw new RuntimeException('AdminGws admin role tests require at least two websites.');
     }
     return [
         'website' => $website,
@@ -50,7 +50,7 @@ function phase3Scope(): array
 /**
  * @param array<string, mixed> $data
  */
-function phase3ActivateRole(array $data): Enterprise_AdminGws_Model_Role
+function adminGwsAdminRoleTestActivateRole(array $data): Enterprise_AdminGws_Model_Role
 {
     $adminRole = new Mage_Admin_Model_Roles();
     $adminRole->setData($data);
@@ -59,7 +59,7 @@ function phase3ActivateRole(array $data): Enterprise_AdminGws_Model_Role
     return $role;
 }
 
-function phase3AllowAll(): void
+function adminGwsAdminRoleTestAllowAll(): void
 {
     Mage::getSingleton('enterprise_admingws/role')->setAdminRole(null);
 }
@@ -67,12 +67,12 @@ function phase3AllowAll(): void
 /**
  * @param array<string, mixed> $data
  */
-function phase3CreateRole(array $data): Mage_Admin_Model_Roles
+function adminGwsAdminRoleTestCreateRole(array $data): Mage_Admin_Model_Roles
 {
-    phase3AllowAll();
+    adminGwsAdminRoleTestAllowAll();
     $role = Mage::getModel('admin/roles');
     $role->setData(array_merge([
-        'name' => 'Phase3 role ' . bin2hex(random_bytes(4)),
+        'name' => 'AdminGws role ' . bin2hex(random_bytes(4)),
         'parent_id' => 0,
         'role_type' => 'G',
         'sort_order' => 0,
@@ -84,16 +84,16 @@ function phase3CreateRole(array $data): Mage_Admin_Model_Roles
     return $role;
 }
 
-function phase3CreateAdminUser(Mage_Admin_Model_Roles $role, string $suffix): Mage_Admin_Model_User
+function adminGwsAdminRoleTestCreateAdminUser(Mage_Admin_Model_Roles $role, string $suffix): Mage_Admin_Model_User
 {
-    phase3AllowAll();
+    adminGwsAdminRoleTestAllowAll();
     $user = Mage::getModel('admin/user');
     $user->setData([
-        'username' => 'phase3_' . $suffix,
-        'firstname' => 'Phase3',
+        'username' => 'admingws_role_' . $suffix,
+        'firstname' => 'AdminGws',
         'lastname' => $suffix,
-        'email' => 'phase3_' . $suffix . '@example.com',
-        'password' => 'Phase3TestPass!1',
+        'email' => 'admingws_role_' . $suffix . '@example.com',
+        'password' => 'AdminGwsTestPass!1',
         'is_active' => 1,
     ]);
     $user->save();
@@ -103,7 +103,7 @@ function phase3CreateAdminUser(Mage_Admin_Model_Roles $role, string $suffix): Ma
     return $user;
 }
 
-function phase3CreateCatalogAttribute(string $code, bool $usedForPromoRules = false): Mage_Catalog_Model_Resource_Eav_Attribute
+function adminGwsAdminRoleTestCreateCatalogAttribute(string $code, bool $usedForPromoRules = false): Mage_Catalog_Model_Resource_Eav_Attribute
 {
     $setup = new Mage_Catalog_Model_Resource_Setup('catalog_setup');
     $attributeId = (int) $setup->getAttributeId('catalog_product', $code);
@@ -136,7 +136,7 @@ function phase3CreateCatalogAttribute(string $code, bool $usedForPromoRules = fa
  *
  * @param list<int> $attributeIds
  */
-function phase3CreateProductAttributeSet(string $name, array $attributeIds): int
+function adminGwsAdminRoleTestCreateProductAttributeSet(string $name, array $attributeIds): int
 {
     $resource = Mage::getSingleton('core/resource');
     $write = $resource->getConnection('core_write');
@@ -171,7 +171,7 @@ function phase3CreateProductAttributeSet(string $name, array $attributeIds): int
     return $setId;
 }
 
-function phase3DeleteProductAttributeSet(int $setId): void
+function adminGwsAdminRoleTestDeleteProductAttributeSet(int $setId): void
 {
     $resource = Mage::getSingleton('core/resource');
     $write = $resource->getConnection('core_write');
@@ -181,7 +181,7 @@ function phase3DeleteProductAttributeSet(int $setId): void
     Mage::getSingleton('eav/config')->clear();
 }
 
-function phase3CreateRule(string $alias, array $attributes, int $websiteId, array $extra = []): Mage_Rule_Model_Abstract
+function adminGwsAdminRoleTestCreateRule(string $alias, array $attributes, int $websiteId, array $extra = []): Mage_Rule_Model_Abstract
 {
     $rule = Mage::getModel($alias);
     $conditions = [];
@@ -192,12 +192,12 @@ function phase3CreateRule(string $alias, array $attributes, int $websiteId, arra
                 : 'salesrule/rule_condition_product',
             'attribute' => $attributeCode,
             'operator' => '==',
-            'value' => 'phase3',
+            'value' => 'admingws_role',
         ];
     }
     $rule->setData(array_merge([
-        'name' => 'Phase3 rule ' . bin2hex(random_bytes(4)),
-        'description' => 'Phase3 rule',
+        'name' => 'AdminGws rule ' . bin2hex(random_bytes(4)),
+        'description' => 'AdminGws rule',
         'website_ids' => [$websiteId],
         'customer_group_ids' => [0],
         'is_active' => 1,
@@ -218,7 +218,7 @@ function phase3CreateRule(string $alias, array $attributes, int $websiteId, arra
     return $rule;
 }
 
-function phase3Controller(string $controllerName, string $actionName, array $params = [], array $post = []): Mage_Core_Controller_Varien_Action
+function adminGwsAdminRoleTestController(string $controllerName, string $actionName, array $params = [], array $post = []): Mage_Core_Controller_Varien_Action
 {
     $request = Mage::app()->getRequest();
     $response = new Mage_Core_Controller_Response_Http();
@@ -242,13 +242,13 @@ function phase3Controller(string $controllerName, string $actionName, array $par
 beforeEach(function () {
     Mage::app()->loadAreaPart(Mage_Core_Model_App_Area::AREA_ADMINHTML, Mage_Core_Model_App_Area::PART_EVENTS);
     Mage::app()->setCurrentStore(Mage_Core_Model_App::ADMIN_STORE_ID);
-    phase3AllowAll();
+    adminGwsAdminRoleTestAllowAll();
     Mage::getSingleton('eav/config')->clear();
-    $this->gwsScope = phase3Scope();
+    $this->gwsScope = adminGwsAdminRoleTestScope();
 });
 
 afterEach(function () {
-    phase3AllowAll();
+    adminGwsAdminRoleTestAllowAll();
     Mage::getSingleton('eav/config')->clear();
     Mage::getSingleton('adminhtml/session')->getMessages(true);
     foreach (['current_role', 'current_promo_catalog_rule', 'current_promo_quote_rule'] as $key) {
@@ -262,15 +262,15 @@ it('persists admin role access and validates role access escalation', function (
     $cleanup = [];
 
     try {
-        $roleA = phase3CreateRole(['name' => 'Phase3 allowed A ' . $suffix]);
-        $roleB = phase3CreateRole(['name' => 'Phase3 allowed B ' . $suffix]);
-        $roleC = phase3CreateRole(['name' => 'Phase3 denied C ' . $suffix]);
+        $roleA = adminGwsAdminRoleTestCreateRole(['name' => 'AdminGws allowed A ' . $suffix]);
+        $roleB = adminGwsAdminRoleTestCreateRole(['name' => 'AdminGws allowed B ' . $suffix]);
+        $roleC = adminGwsAdminRoleTestCreateRole(['name' => 'AdminGws denied C ' . $suffix]);
         $cleanup[] = ['role', (int) $roleA->getId()];
         $cleanup[] = ['role', (int) $roleB->getId()];
         $cleanup[] = ['role', (int) $roleC->getId()];
 
-        $role = phase3CreateRole([
-            'name' => 'Phase3 role access ' . $suffix,
+        $role = adminGwsAdminRoleTestCreateRole([
+            'name' => 'AdminGws role access ' . $suffix,
             'gws_role_mode' => Enterprise_AdminGws_Model_Role::ROLE_MODE_SELECTED,
             'gws_allowed_roles' => [(int) $roleA->getId(), (int) $roleB->getId()],
         ]);
@@ -308,9 +308,9 @@ it('persists admin role access and validates role access escalation', function (
             ->and($runtime->canAssignAdminRole((int) $roleC->getId()))->toBeFalse();
 
         // Selected roles are assigned to users and can be checked through the role membership helpers.
-        $userA = phase3CreateAdminUser($roleA, 'a_' . $suffix);
-        $userB = phase3CreateAdminUser($roleB, 'b_' . $suffix);
-        $userC = phase3CreateAdminUser($roleC, 'c_' . $suffix);
+        $userA = adminGwsAdminRoleTestCreateAdminUser($roleA, 'a_' . $suffix);
+        $userB = adminGwsAdminRoleTestCreateAdminUser($roleB, 'b_' . $suffix);
+        $userC = adminGwsAdminRoleTestCreateAdminUser($roleC, 'c_' . $suffix);
         $cleanup[] = ['user', (int) $userA->getId()];
         $cleanup[] = ['user', (int) $userB->getId()];
         $cleanup[] = ['user', (int) $userC->getId()];
@@ -323,7 +323,7 @@ it('persists admin role access and validates role access escalation', function (
 
         // Validator rejects invalid roles and escalation.
         $validator = new Enterprise_AdminGws_Model_Role_Validator();
-        $actor = phase3ActivateRole([
+        $actor = adminGwsAdminRoleTestActivateRole([
             'gws_is_all' => 1,
             'gws_scope_mode' => Enterprise_AdminGws_Model_Role::SCOPE_ALL,
             'gws_role_mode' => Enterprise_AdminGws_Model_Role::ROLE_MODE_SELECTED,
@@ -408,17 +408,17 @@ it('persists admin role access and validates role access escalation', function (
             ->and($validated['allowed_roles'])->toBe([(int) $roleA->getId()]);
 
         // Scope-limited actors cannot grant an all-scope role.
-        $scopeRole = phase3CreateRole([
-            'name' => 'Phase3 scoped role ' . $suffix,
+        $scopeRole = adminGwsAdminRoleTestCreateRole([
+            'name' => 'AdminGws scoped role ' . $suffix,
             'gws_is_all' => 0,
             'gws_scope_mode' => Enterprise_AdminGws_Model_Role::SCOPE_WEBSITE,
             'gws_websites' => [$scope['website']],
             'gws_store_groups' => [$scope['group']],
         ]);
         $cleanup[] = ['role', (int) $scopeRole->getId()];
-        $allTarget = phase3CreateRole(['name' => 'Phase3 all target ' . $suffix]);
+        $allTarget = adminGwsAdminRoleTestCreateRole(['name' => 'AdminGws all target ' . $suffix]);
         $cleanup[] = ['role', (int) $allTarget->getId()];
-        $websiteActor = phase3ActivateRole([
+        $websiteActor = adminGwsAdminRoleTestActivateRole([
             'gws_is_all' => 0,
             'gws_scope_mode' => Enterprise_AdminGws_Model_Role::SCOPE_WEBSITE,
             'gws_websites' => [$scope['website']],
@@ -458,7 +458,7 @@ it('persists admin role access and validates role access escalation', function (
         expect($validatedScope['allowed_roles'])->toBe([(int) $scopeRole->getId()]);
 
         // UI block and template expose the fields.
-        phase3AllowAll();
+        adminGwsAdminRoleTestAllowAll();
         Mage::register('current_role', $loaded);
         $block = Mage::app()->getLayout()->createBlock('enterprise_admingws/adminhtml_permissions_tab_rolesedit_gws');
         expect($block->getRoleMode())->toBe('selected')
@@ -487,7 +487,7 @@ it('persists admin role access and validates role access escalation', function (
             ->and($formRole->getData('gws_allowed_roles'))->toBe([(int) $roleB->getId()]);
 
         // Switching to all clears relation rows.
-        phase3AllowAll();
+        adminGwsAdminRoleTestAllowAll();
         $loaded = Mage::getModel('admin/roles')->load((int) $role->getId());
         $loaded->setData('gws_role_mode', 'all')
             ->setData('gws_allowed_roles', [])
@@ -499,7 +499,7 @@ it('persists admin role access and validates role access escalation', function (
         );
         expect($allowedRows)->toBe([]);
     } finally {
-        phase3AllowAll();
+        adminGwsAdminRoleTestAllowAll();
         foreach (array_reverse($cleanup) as [$type, $id]) {
             try {
                 if ($type === 'user') {
@@ -521,16 +521,16 @@ it('filters admin users and roles and enforces role access on user and role mana
     $cleanup = [];
 
     try {
-        $roleA = phase3CreateRole(['name' => 'Phase3 user role A ' . $suffix]);
-        $roleB = phase3CreateRole(['name' => 'Phase3 user role B ' . $suffix]);
+        $roleA = adminGwsAdminRoleTestCreateRole(['name' => 'AdminGws user role A ' . $suffix]);
+        $roleB = adminGwsAdminRoleTestCreateRole(['name' => 'AdminGws user role B ' . $suffix]);
         $cleanup[] = ['role', (int) $roleA->getId()];
         $cleanup[] = ['role', (int) $roleB->getId()];
-        $userA = phase3CreateAdminUser($roleA, 'ua_' . $suffix);
-        $userB = phase3CreateAdminUser($roleB, 'ub_' . $suffix);
+        $userA = adminGwsAdminRoleTestCreateAdminUser($roleA, 'ua_' . $suffix);
+        $userB = adminGwsAdminRoleTestCreateAdminUser($roleB, 'ub_' . $suffix);
         $cleanup[] = ['user', (int) $userA->getId()];
         $cleanup[] = ['user', (int) $userB->getId()];
 
-        $actor = phase3ActivateRole([
+        $actor = adminGwsAdminRoleTestActivateRole([
             'gws_is_all' => 1,
             'gws_scope_mode' => Enterprise_AdminGws_Model_Role::SCOPE_ALL,
             'gws_role_mode' => Enterprise_AdminGws_Model_Role::ROLE_MODE_SELECTED,
@@ -559,33 +559,33 @@ it('filters admin users and roles and enforces role access on user and role mana
         $request = Mage::app()->getRequest();
 
         // User edit/save/delete control.
-        $controller = phase3Controller('permissions_user', 'edit', ['user_id' => (int) $userA->getId()]);
+        $controller = adminGwsAdminRoleTestController('permissions_user', 'edit', ['user_id' => (int) $userA->getId()]);
         expect($controllers->validateAdminUserAction($controller))->toBeTrue()
             ->and($request->getActionName())->toBe('edit');
-        $controller = phase3Controller('permissions_user', 'edit', ['user_id' => (int) $userB->getId()]);
+        $controller = adminGwsAdminRoleTestController('permissions_user', 'edit', ['user_id' => (int) $userB->getId()]);
         expect($controllers->validateAdminUserAction($controller))->toBeFalse()
             ->and($request->getActionName())->toBe('denied');
-        $controller = phase3Controller('permissions_user', 'save', ['roles' => [(int) $roleB->getId()]]);
+        $controller = adminGwsAdminRoleTestController('permissions_user', 'save', ['roles' => [(int) $roleB->getId()]]);
         expect($controllers->validateAdminUserAction($controller))->toBeFalse();
-        $controller = phase3Controller('permissions_user', 'save', ['roles' => [(int) $roleA->getId()]]);
+        $controller = adminGwsAdminRoleTestController('permissions_user', 'save', ['roles' => [(int) $roleA->getId()]]);
         expect($controllers->validateAdminUserAction($controller))->toBeTrue();
 
         // Role management control and assignment of unallowed users.
-        $controller = phase3Controller('permissions_role', 'editrole', ['rid' => (int) $roleA->getId()]);
+        $controller = adminGwsAdminRoleTestController('permissions_role', 'editrole', ['rid' => (int) $roleA->getId()]);
         expect($controllers->validateAdminRoleAction($controller))->toBeTrue();
-        $controller = phase3Controller('permissions_role', 'editrole', ['rid' => (int) $roleB->getId()]);
+        $controller = adminGwsAdminRoleTestController('permissions_role', 'editrole', ['rid' => (int) $roleB->getId()]);
         expect($controllers->validateAdminRoleAction($controller))->toBeFalse()
             ->and($request->getActionName())->toBe('denied');
-        $controller = phase3Controller('permissions_role', 'saverole', [
+        $controller = adminGwsAdminRoleTestController('permissions_role', 'saverole', [
             'role_id' => (int) $roleA->getId(),
             'in_role_user' => http_build_query([(int) $userB->getId() => 0]),
         ]);
         expect($controllers->validateAdminRoleAction($controller))->toBeFalse();
 
         // The always-on ACL dispatcher enforces role access for all-scope roles too.
-        $controller = phase3Controller('permissions_user', 'edit', ['user_id' => (int) $userB->getId()]);
+        $controller = adminGwsAdminRoleTestController('permissions_user', 'edit', ['user_id' => (int) $userB->getId()]);
         expect($controllers->validateAdminAclRequest($controller))->toBeFalse();
-        $controller = phase3Controller('permissions_user', 'edit', ['user_id' => (int) $userA->getId()]);
+        $controller = adminGwsAdminRoleTestController('permissions_user', 'edit', ['user_id' => (int) $userA->getId()]);
         expect($controllers->validateAdminAclRequest($controller))->toBeTrue();
 
         // Model callbacks enforce role access too.
@@ -600,11 +600,11 @@ it('filters admin users and roles and enforces role access on user and role mana
 
         // User model save is blocked only for users outside the allowed roles.
         expect(fn() => $loadedUserB->setFirstname('Blocked')->save())->toThrow(Mage_Core_Exception::class);
-        phase3AllowAll();
+        adminGwsAdminRoleTestAllowAll();
         expect((string) Mage::getModel('admin/user')->load((int) $userB->getId())->getFirstname())
             ->not->toBe('Blocked');
     } finally {
-        phase3AllowAll();
+        adminGwsAdminRoleTestAllowAll();
         foreach (array_reverse($cleanup) as [$type, $id]) {
             try {
                 $model = $type === 'user'
@@ -626,17 +626,17 @@ it('restricts price rule conditions, editing and deletion by product attribute p
     $attributes = [];
 
     try {
-        phase3AllowAll();
-        $allowAttr = phase3CreateCatalogAttribute('phase3_rule_allow_' . $suffix, true);
-        $denyAttr = phase3CreateCatalogAttribute('phase3_rule_deny_' . $suffix, true);
+        adminGwsAdminRoleTestAllowAll();
+        $allowAttr = adminGwsAdminRoleTestCreateCatalogAttribute('admingws_role_rule_allow_' . $suffix, true);
+        $denyAttr = adminGwsAdminRoleTestCreateCatalogAttribute('admingws_role_rule_deny_' . $suffix, true);
         $attributes[] = $allowAttr;
         $attributes[] = $denyAttr;
 
-        $rule = phase3CreateRule('catalogrule/rule', [$denyAttr->getAttributeCode()], $scope['website']);
+        $rule = adminGwsAdminRoleTestCreateRule('catalogrule/rule', [$denyAttr->getAttributeCode()], $scope['website']);
         $cleanup[] = ['rule', 'catalogrule/rule', (int) $rule->getId()];
-        $salesRule = phase3CreateRule('salesrule/rule', [$denyAttr->getAttributeCode()], $scope['website']);
+        $salesRule = adminGwsAdminRoleTestCreateRule('salesrule/rule', [$denyAttr->getAttributeCode()], $scope['website']);
         $cleanup[] = ['rule', 'salesrule/rule', (int) $salesRule->getId()];
-        $allowedRule = phase3CreateRule('catalogrule/rule', [$allowAttr->getAttributeCode()], $scope['website']);
+        $allowedRule = adminGwsAdminRoleTestCreateRule('catalogrule/rule', [$allowAttr->getAttributeCode()], $scope['website']);
         $cleanup[] = ['rule', 'catalogrule/rule', (int) $allowedRule->getId()];
 
         // Restrict product attributes to the allowed promo attribute.
@@ -646,7 +646,7 @@ it('restricts price rule conditions, editing and deletion by product attribute p
             'gws_attribute_mode' => Enterprise_AdminGws_Model_Role::ATTRIBUTE_MODE_SELECTED,
             'gws_attributes' => [(int) $allowAttr->getId()],
         ];
-        phase3ActivateRole($roleData);
+        adminGwsAdminRoleTestActivateRole($roleData);
         $helper = Mage::helper('enterprise_admingws');
         expect($helper->getRuleRestrictedAttributeCodes($rule))->toContain($denyAttr->getAttributeCode())
             ->and($helper->isRuleAllowedForRole($rule))->toBeFalse()
@@ -663,12 +663,12 @@ it('restricts price rule conditions, editing and deletion by product attribute p
         $loadedAllowed->setName('Allowed ' . $suffix)->save();
         expect((string) $loadedAllowed->getName())->toBe('Allowed ' . $suffix);
 
-        expect(fn() => phase3CreateRule('catalogrule/rule', [$denyAttr->getAttributeCode()], $scope['website']))
+        expect(fn() => adminGwsAdminRoleTestCreateRule('catalogrule/rule', [$denyAttr->getAttributeCode()], $scope['website']))
             ->toThrow(Mage_Core_Exception::class);
-        expect(fn() => phase3CreateRule('salesrule/rule', [$denyAttr->getAttributeCode()], $scope['website']))
+        expect(fn() => adminGwsAdminRoleTestCreateRule('salesrule/rule', [$denyAttr->getAttributeCode()], $scope['website']))
             ->toThrow(Mage_Core_Exception::class);
 
-        $newAllowedRule = phase3CreateRule('catalogrule/rule', [$allowAttr->getAttributeCode()], $scope['website']);
+        $newAllowedRule = adminGwsAdminRoleTestCreateRule('catalogrule/rule', [$allowAttr->getAttributeCode()], $scope['website']);
         $cleanup[] = ['rule', 'catalogrule/rule', (int) $newAllowedRule->getId()];
         expect($newAllowedRule->getId())->toBeGreaterThan(0);
 
@@ -692,7 +692,7 @@ it('restricts price rule conditions, editing and deletion by product attribute p
         // Controller blocks save/delete of restricted rules and shows a warning on edit.
         $controllers = Mage::getSingleton('enterprise_admingws/controllers');
         $request = Mage::app()->getRequest();
-        $controller = phase3Controller('promo_catalog', 'save', ['rule_id' => (int) $rule->getId()], [
+        $controller = adminGwsAdminRoleTestController('promo_catalog', 'save', ['rule_id' => (int) $rule->getId()], [
             'rule' => ['conditions' => ['1--1' => [
                 'type' => 'catalogrule/rule_condition_product',
                 'attribute' => $allowAttr->getAttributeCode(),
@@ -701,15 +701,15 @@ it('restricts price rule conditions, editing and deletion by product attribute p
         expect($controllers->validateRuleEntityAction($controller))->toBeFalse()
             ->and($request->getActionName())->toBe('denied');
 
-        $controller = phase3Controller('promo_quote', 'delete', ['id' => (int) $salesRule->getId()]);
+        $controller = adminGwsAdminRoleTestController('promo_quote', 'delete', ['id' => (int) $salesRule->getId()]);
         expect($controllers->validateRuleEntityAction($controller))->toBeFalse();
 
-        $controller = phase3Controller('promo_catalog', 'edit', ['id' => (int) $rule->getId()]);
+        $controller = adminGwsAdminRoleTestController('promo_catalog', 'edit', ['id' => (int) $rule->getId()]);
         expect($controllers->validateRuleEntityAction($controller))->toBeTrue();
         $messages = Mage::getSingleton('adminhtml/session')->getMessages(true);
         expect((string) $messages->getLastAddedMessage()?->getText())->toContain('Rule cannot be deleted or saved');
 
-        $newDeniedController = phase3Controller('promo_catalog', 'save', [], [
+        $newDeniedController = adminGwsAdminRoleTestController('promo_catalog', 'save', [], [
             'rule' => ['conditions' => ['1--1' => [
                 'type' => 'catalogrule/rule_condition_product',
                 'attribute' => $denyAttr->getAttributeCode(),
@@ -718,7 +718,7 @@ it('restricts price rule conditions, editing and deletion by product attribute p
         expect($controllers->validateRuleEntityAction($newDeniedController))->toBeFalse();
 
         // The always-on ACL dispatcher calls rule validation for all-scope roles.
-        $dispatchController = phase3Controller('promo_catalog', 'save', ['rule_id' => (int) $rule->getId()]);
+        $dispatchController = adminGwsAdminRoleTestController('promo_catalog', 'save', ['rule_id' => (int) $rule->getId()]);
         expect($controllers->validateAdminAclRequest($dispatchController))->toBeFalse();
 
         // Edit buttons are removed for restricted rules.
@@ -744,7 +744,7 @@ it('restricts price rule conditions, editing and deletion by product attribute p
         expect($container->hasButton('save'))->toBeFalse()
             ->and($container->hasButton('delete'))->toBeFalse();
     } finally {
-        phase3AllowAll();
+        adminGwsAdminRoleTestAllowAll();
         foreach (array_reverse($cleanup) as $entry) {
             try {
                 $model = Mage::getModel($entry[1])->load($entry[2]);
@@ -774,9 +774,9 @@ it('restricts product attribute sets, new product creation and product grid add 
     $attribute = null;
 
     try {
-        phase3AllowAll();
-        $attrCode = 'phase3_attr_' . $suffix;
-        $attribute = phase3CreateCatalogAttribute($attrCode);
+        adminGwsAdminRoleTestAllowAll();
+        $attrCode = 'admingws_role_attr_' . $suffix;
+        $attribute = adminGwsAdminRoleTestCreateCatalogAttribute($attrCode);
         $helper = Mage::helper('enterprise_admingws');
         assert($helper instanceof Enterprise_AdminGws_Helper_Data);
         $selectedCodes = ['name', 'description', 'url_key', 'price', 'weight', 'status', 'visibility', 'tax_class_id'];
@@ -791,10 +791,10 @@ it('restricts product attribute sets, new product creation and product grid add 
         $nameId = (int) $helper->getProductAttributeIdByCode('name');
         $selectedIds[] = (int) $attribute->getId();
         $selectedIds = array_values(array_unique($selectedIds));
-        $setId = phase3CreateProductAttributeSet('Phase3 Set ' . $suffix, $selectedIds);
+        $setId = adminGwsAdminRoleTestCreateProductAttributeSet('AdminGws Set ' . $suffix, $selectedIds);
         expect($setId)->toBeGreaterThan(0);
 
-        $role = phase3ActivateRole([
+        $role = adminGwsAdminRoleTestActivateRole([
             'gws_is_all' => 1,
             'gws_scope_mode' => Enterprise_AdminGws_Model_Role::SCOPE_ALL,
             'gws_attribute_mode' => Enterprise_AdminGws_Model_Role::ATTRIBUTE_MODE_SELECTED,
@@ -824,8 +824,8 @@ it('restricts product attribute sets, new product creation and product grid add 
         // Product creation with a restricted attribute set is rejected; allowed set succeeds.
         $newProduct = Mage::getModel('catalog/product');
         $newProduct->setStoreId(0)
-            ->setSku('phase3-denied-' . $suffix)
-            ->setName('Phase3 Denied')
+            ->setSku('admingws-role-denied-' . $suffix)
+            ->setName('AdminGws Denied')
             ->setDescription('Denied')
             ->setPrice(10)
             ->setWeight(1)
@@ -839,8 +839,8 @@ it('restricts product attribute sets, new product creation and product grid add 
 
         $allowedProduct = Mage::getModel('catalog/product');
         $allowedProduct->setStoreId(0)
-            ->setSku('phase3-allowed-' . $suffix)
-            ->setName('Phase3 Allowed')
+            ->setSku('admingws-role-allowed-' . $suffix)
+            ->setName('AdminGws Allowed')
             ->setDescription('Allowed')
             ->setPrice(10)
             ->setWeight(1)
@@ -856,10 +856,10 @@ it('restricts product attribute sets, new product creation and product grid add 
         // Controller blocks creation with a restricted set.
         $controllers = Mage::getSingleton('enterprise_admingws/controllers');
         $request = Mage::app()->getRequest();
-        $controller = phase3Controller('catalog_product', 'new', ['set' => (int) Mage::getModel('catalog/product')->getDefaultAttributeSetId()]);
+        $controller = adminGwsAdminRoleTestController('catalog_product', 'new', ['set' => (int) Mage::getModel('catalog/product')->getDefaultAttributeSetId()]);
         expect($controllers->validateCatalogProductAttributeSetAction($controller))->toBeFalse()
             ->and($request->getActionName())->toBe('denied');
-        $controller = phase3Controller('catalog_product', 'new', ['set' => $setId]);
+        $controller = adminGwsAdminRoleTestController('catalog_product', 'new', ['set' => $setId]);
         expect($controllers->validateCatalogProductAttributeSetAction($controller))->toBeTrue();
 
         // Product grid add button is removed when no attribute set is allowed.
@@ -881,7 +881,7 @@ it('restricts product attribute sets, new product creation and product grid add 
         ));
         expect($container->hasButton('add_new'))->toBeTrue();
 
-        $emptyRole = phase3ActivateRole([
+        $emptyRole = adminGwsAdminRoleTestActivateRole([
             'gws_is_all' => 1,
             'gws_scope_mode' => Enterprise_AdminGws_Model_Role::SCOPE_ALL,
             'gws_attribute_mode' => Enterprise_AdminGws_Model_Role::ATTRIBUTE_MODE_SELECTED,
@@ -905,10 +905,10 @@ it('restricts product attribute sets, new product creation and product grid add 
             ['event' => new Maho\Event(['block' => $containerForEmpty])],
         ));
         expect($containerForEmpty->hasButton('add_new'))->toBeFalse();
-        $controller = phase3Controller('catalog_product', 'new');
+        $controller = adminGwsAdminRoleTestController('catalog_product', 'new');
         expect($controllers->validateCatalogProductAttributeSetAction($controller))->toBeFalse();
     } finally {
-        phase3AllowAll();
+        adminGwsAdminRoleTestAllowAll();
         foreach (array_reverse($cleanup) as [$type, $id]) {
             try {
                 if ($type === 'product') {
@@ -922,7 +922,7 @@ it('restricts product attribute sets, new product creation and product grid add 
         }
         if ($setId > 0) {
             try {
-                phase3DeleteProductAttributeSet($setId);
+                adminGwsAdminRoleTestDeleteProductAttributeSet($setId);
             } catch (Throwable) {
             }
         }

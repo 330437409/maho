@@ -30,7 +30,7 @@ uses(MahoBackendTestCase::class);
  *     priceAttribute: int
  * }
  */
-function phase1bScope(): array
+function adminGwsCatalogTestScope(): array
 {
     $helper = Mage::helper('enterprise_admingws');
     assert($helper instanceof Enterprise_AdminGws_Helper_Data);
@@ -99,7 +99,7 @@ function phase1bScope(): array
         }
     }
     if ($selectedCategory === 0) {
-        throw new RuntimeException('AdminGws Phase 1B tests require a category tree with children.');
+        throw new RuntimeException('AdminGws catalog tests require a category tree with children.');
     }
 
     $disallowedWebsite = 0;
@@ -114,7 +114,7 @@ function phase1bScope(): array
         }
     }
     if ($disallowedWebsite === 0 || $disallowedStore === 0) {
-        throw new RuntimeException('AdminGws Phase 1B tests require at least two websites.');
+        throw new RuntimeException('AdminGws catalog tests require at least two websites.');
     }
 
     $resource = Mage::getSingleton('core/resource');
@@ -151,7 +151,7 @@ function phase1bScope(): array
             ->limit(1),
     );
     if ($productInSubtree <= 0 || $productOutsideCategory <= 0) {
-        throw new RuntimeException('AdminGws Phase 1B tests require sample products in and outside the category subtree.');
+        throw new RuntimeException('AdminGws catalog tests require sample products in and outside the category subtree.');
     }
 
     $definitions = $helper->getProductAttributeDefinitions();
@@ -182,7 +182,7 @@ function phase1bScope(): array
 /**
  * @param array<string, mixed> $data
  */
-function phase1bActivateRole(array $data): Enterprise_AdminGws_Model_Role
+function adminGwsCatalogTestActivateRole(array $data): Enterprise_AdminGws_Model_Role
 {
     $adminRole = new Mage_Admin_Model_Roles();
     $adminRole->setData($data);
@@ -191,7 +191,7 @@ function phase1bActivateRole(array $data): Enterprise_AdminGws_Model_Role
     return $role;
 }
 
-function phase1bAllowAll(): void
+function adminGwsCatalogTestAllowAll(): void
 {
     Mage::getSingleton('enterprise_admingws/role')->setAdminRole(null);
 }
@@ -199,9 +199,9 @@ function phase1bAllowAll(): void
 /**
  * @param array<string, mixed> $overrides
  */
-function phase1bActivateWebsiteRole(array $scope, array $overrides = []): Enterprise_AdminGws_Model_Role
+function adminGwsCatalogTestActivateWebsiteRole(array $scope, array $overrides = []): Enterprise_AdminGws_Model_Role
 {
-    return phase1bActivateRole(array_merge([
+    return adminGwsCatalogTestActivateRole(array_merge([
         'gws_is_all' => 0,
         'gws_scope_mode' => Enterprise_AdminGws_Model_Role::SCOPE_WEBSITE,
         'gws_websites' => [$scope['website']],
@@ -214,12 +214,12 @@ function phase1bActivateWebsiteRole(array $scope, array $overrides = []): Enterp
 /**
  * @param array<string, mixed> $data
  */
-function phase1bCreateRole(array $data): Mage_Admin_Model_Roles
+function adminGwsCatalogTestCreateRole(array $data): Mage_Admin_Model_Roles
 {
-    phase1bAllowAll();
+    adminGwsCatalogTestAllowAll();
     $role = Mage::getModel('admin/roles');
     $role->setData(array_merge([
-        'name' => 'Phase1B role ' . bin2hex(random_bytes(4)),
+        'name' => 'AdminGws catalog role ' . bin2hex(random_bytes(4)),
         'parent_id' => 0,
         'role_type' => 'G',
         'sort_order' => 0,
@@ -234,7 +234,7 @@ function phase1bCreateRole(array $data): Mage_Admin_Model_Roles
 /**
  * @return list<int>
  */
-function phase1bCategoryIds(Mage_Catalog_Model_Resource_Category_Collection $collection): array
+function adminGwsCatalogTestCategoryIds(Mage_Catalog_Model_Resource_Category_Collection $collection): array
 {
     $collection->load();
     return array_map(intval(...), array_keys($collection->getItems()));
@@ -243,7 +243,7 @@ function phase1bCategoryIds(Mage_Catalog_Model_Resource_Category_Collection $col
 /**
  * @return list<int>
  */
-function phase1bProductIds(Mage_Catalog_Model_Resource_Product_Collection $collection): array
+function adminGwsCatalogTestProductIds(Mage_Catalog_Model_Resource_Product_Collection $collection): array
 {
     $collection->load();
     return array_map(intval(...), array_keys($collection->getItems()));
@@ -252,9 +252,9 @@ function phase1bProductIds(Mage_Catalog_Model_Resource_Product_Collection $colle
 /**
  * @param list<array{0: string, 1: int|string}> $cleanup
  */
-function phase1bCleanup(array &$cleanup): void
+function adminGwsCatalogTestCleanup(array &$cleanup): void
 {
-    phase1bAllowAll();
+    adminGwsCatalogTestAllowAll();
     $eavConfig = Mage::getSingleton('eav/config');
     if ($eavConfig instanceof Enterprise_AdminGws_Model_Eav_Config) {
         $eavConfig->setCatalogAttributeFilterBypass(false);
@@ -293,8 +293,8 @@ function phase1bCleanup(array &$cleanup): void
 beforeEach(function () {
     Mage::app()->loadAreaPart(Mage_Core_Model_App_Area::AREA_ADMINHTML, Mage_Core_Model_App_Area::PART_EVENTS);
     Mage::app()->setCurrentStore(Mage_Core_Model_App::ADMIN_STORE_ID);
-    phase1bAllowAll();
-    $this->gwsScope = phase1bScope();
+    adminGwsCatalogTestAllowAll();
+    $this->gwsScope = adminGwsCatalogTestScope();
 });
 
 it('persists catalog access modes and expands selected categories with descendants and parents', function () {
@@ -302,8 +302,8 @@ it('persists catalog access modes and expands selected categories with descendan
     $cleanup = [];
 
     try {
-        $role = phase1bCreateRole([
-            'name' => 'Phase1B persist ' . bin2hex(random_bytes(4)),
+        $role = adminGwsCatalogTestCreateRole([
+            'name' => 'AdminGws catalog persist ' . bin2hex(random_bytes(4)),
             'gws_scope_mode' => Enterprise_AdminGws_Model_Role::SCOPE_WEBSITE,
             'gws_websites' => [$scope['website']],
             'gws_store_groups' => [$scope['group']],
@@ -381,7 +381,7 @@ it('persists catalog access modes and expands selected categories with descendan
             ->and($catalogAttribute->getIsVisible())->toBeTruthy();
 
         // Switching to unrestricted catalog modes clears all relation rows.
-        phase1bAllowAll();
+        adminGwsCatalogTestAllowAll();
         $loaded = Mage::getModel('admin/roles')->load((int) $role->getId());
         $loaded->setData('gws_product_mode', 'all')
             ->setData('gws_products', [])
@@ -402,7 +402,7 @@ it('persists catalog access modes and expands selected categories with descendan
         );
         expect($categoryRelations)->toBe([])->and($attributeRelations)->toBe([]);
     } finally {
-        phase1bCleanup($cleanup);
+        adminGwsCatalogTestCleanup($cleanup);
     }
 });
 
@@ -412,7 +412,7 @@ it('rejects catalog permission escalation when saving roles', function () {
     $paths = Mage::helper('enterprise_admingws')->getCategoryPaths();
 
     // Actor with selected category, selected attribute and selected product.
-    $actor = phase1bActivateWebsiteRole($scope, [
+    $actor = adminGwsCatalogTestActivateWebsiteRole($scope, [
         'gws_product_mode' => Enterprise_AdminGws_Model_Role::PRODUCT_MODE_SELECTED,
         'gws_products' => [$scope['productInSubtree']],
         'gws_category_mode' => Enterprise_AdminGws_Model_Role::CATEGORY_MODE_SELECTED,
@@ -532,7 +532,7 @@ it('rejects catalog permission escalation when saving roles', function () {
         ->and($result['attributes'])->toBe([$scope['descriptionAttribute']]);
 
     // Own/role modes must not broaden a selected or own product scope.
-    $selectedActor = phase1bActivateWebsiteRole($scope, [
+    $selectedActor = adminGwsCatalogTestActivateWebsiteRole($scope, [
         'gws_product_mode' => Enterprise_AdminGws_Model_Role::PRODUCT_MODE_SELECTED,
         'gws_products' => [$scope['productInSubtree']],
     ]);
@@ -564,7 +564,7 @@ it('rejects catalog permission escalation when saving roles', function () {
         'all',
         [],
     ))->toThrow(Mage_Core_Exception::class, 'product access mode');
-    $ownActor = phase1bActivateWebsiteRole($scope, [
+    $ownActor = adminGwsCatalogTestActivateWebsiteRole($scope, [
         'gws_product_mode' => Enterprise_AdminGws_Model_Role::PRODUCT_MODE_OWN,
     ]);
     expect(fn() => $validator->validate(
@@ -598,7 +598,7 @@ it('rejects catalog permission escalation when saving roles', function () {
     expect($ownResult['product_mode'])->toBe('own');
 
     // Invalid IDs are rejected.
-    $allActor = phase1bActivateRole(['gws_is_all' => 1]);
+    $allActor = adminGwsCatalogTestActivateRole(['gws_is_all' => 1]);
     expect(fn() => $validator->validate(
         $allActor,
         'website',
@@ -643,7 +643,7 @@ it('rejects catalog permission escalation when saving roles', function () {
     ))->toThrow(Mage_Core_Exception::class, 'Wrong product attribute ID');
 
     // A category outside the actor's allowed root scope is rejected even when actor has no selected categories.
-    $websiteActor = phase1bActivateWebsiteRole($scope);
+    $websiteActor = adminGwsCatalogTestActivateWebsiteRole($scope);
     $outsideRootCategory = 0;
     foreach ($paths as $categoryId => $path) {
         if (!str_starts_with($path, $paths[$scope['rootCategory']] . '/')
@@ -676,19 +676,19 @@ it('filters category and product collections and protects selected category edit
     $cleanup = [];
 
     try {
-        $role = phase1bActivateWebsiteRole($scope, [
+        $role = adminGwsCatalogTestActivateWebsiteRole($scope, [
             'gws_category_mode' => Enterprise_AdminGws_Model_Role::CATEGORY_MODE_SELECTED,
             'gws_categories' => [$scope['selectedCategory']],
         ]);
 
-        $categoryIds = phase1bCategoryIds(Mage::getResourceModel('catalog/category_collection'));
+        $categoryIds = adminGwsCatalogTestCategoryIds(Mage::getResourceModel('catalog/category_collection'));
         expect($categoryIds)->toContain(
             $scope['ancestorCategory'],
             $scope['selectedCategory'],
             $scope['descendantCategory'],
         )->not->toContain($scope['outsideCategory']);
 
-        $productIds = phase1bProductIds(Mage::getResourceModel('catalog/product_collection'));
+        $productIds = adminGwsCatalogTestProductIds(Mage::getResourceModel('catalog/product_collection'));
         expect($productIds)->toContain($scope['productInSubtree'])
             ->not->toContain($scope['productOutsideCategory']);
 
@@ -710,10 +710,10 @@ it('filters category and product collections and protects selected category edit
         expect((string) $outside->getName())->toBe($originalOutsideName);
 
         // Models loaded without restrictions must still be rejected by save/delete guards.
-        phase1bAllowAll();
+        adminGwsCatalogTestAllowAll();
         $ancestorWritable = Mage::getModel('catalog/category')->load($scope['ancestorCategory']);
         $outsideWritable = Mage::getModel('catalog/category')->load($scope['outsideCategory']);
-        phase1bActivateWebsiteRole($scope, [
+        adminGwsCatalogTestActivateWebsiteRole($scope, [
             'gws_category_mode' => Enterprise_AdminGws_Model_Role::CATEGORY_MODE_SELECTED,
             'gws_categories' => [$scope['selectedCategory']],
         ]);
@@ -741,7 +741,7 @@ it('filters category and product collections and protects selected category edit
         // New categories under selected parents become editable automatically.
         $newCategory = Mage::getModel('catalog/category');
         $newCategory->setStoreId(0)
-            ->setName('Phase1B child ' . bin2hex(random_bytes(4)))
+            ->setName('AdminGws catalog child ' . bin2hex(random_bytes(4)))
             ->setIsActive(1)
             ->setPath($paths[$scope['selectedCategory']] . '/')
             ->setParentId($scope['selectedCategory'])
@@ -750,7 +750,7 @@ it('filters category and product collections and protects selected category edit
         $cleanup[] = ['category', (int) $newCategory->getId()];
         expect($role->getEditableCategoryIds())->toContain((int) $newCategory->getId());
     } finally {
-        phase1bCleanup($cleanup);
+        adminGwsCatalogTestCleanup($cleanup);
     }
 });
 
@@ -760,11 +760,11 @@ it('enforces product attribute permissions through role-aware EAV config and pro
     $originalUser = Mage::getSingleton('admin/session')->getUser();
 
     try {
-        phase1bAllowAll();
+        adminGwsCatalogTestAllowAll();
         $product = Mage::getModel('catalog/product');
         $product->setStoreId(0)
-            ->setSku('phase1b-attr-' . bin2hex(random_bytes(4)))
-            ->setName('Phase1B Attribute Product')
+            ->setSku('admingws-catalog-attr-' . bin2hex(random_bytes(4)))
+            ->setName('AdminGws catalog Attribute Product')
             ->setDescription('Original description')
             ->setPrice(10)
             ->setWeight(1)
@@ -782,7 +782,7 @@ it('enforces product attribute permissions through role-aware EAV config and pro
         expect((float) $loadedFull->getPrice())->toBe(10.0);
 
         $allowed = array_flip([$scope['nameAttribute'], $scope['descriptionAttribute']]);
-        phase1bActivateWebsiteRole($scope, [
+        adminGwsCatalogTestActivateWebsiteRole($scope, [
             'gws_attribute_mode' => Enterprise_AdminGws_Model_Role::ATTRIBUTE_MODE_SELECTED,
             'gws_attributes' => array_keys($allowed),
         ]);
@@ -851,14 +851,14 @@ it('enforces product attribute permissions through role-aware EAV config and pro
             ->and((string) $storedDescription)->toBe('Allowed update');
 
         // Role-aware EAV cache must not leak into another role in the same process.
-        phase1bAllowAll();
+        adminGwsCatalogTestAllowAll();
         $allCodes = $config->getEntityAttributeCodes('catalog_product');
         expect($allCodes)->toContain('name', 'description', 'price', 'sku');
         $reloaded = Mage::getModel('catalog/product')->load((int) $product->getId());
         expect((float) $reloaded->getPrice())->toBe(10.0);
     } finally {
         Mage::getSingleton('admin/session')->setUser($originalUser);
-        phase1bCleanup($cleanup);
+        adminGwsCatalogTestCleanup($cleanup);
     }
 });
 
@@ -870,12 +870,12 @@ it('auto-assigns product owner and enforces own, role and selected product modes
     try {
         $session = Mage::getSingleton('admin/session');
         $session->setUser(Mage::getModel('admin/user')->setUserId(1));
-        phase1bAllowAll();
+        adminGwsCatalogTestAllowAll();
 
         $product = Mage::getModel('catalog/product');
         $product->setStoreId(0)
-            ->setSku('phase1b-owner-' . bin2hex(random_bytes(4)))
-            ->setName('Phase1B Owner Product')
+            ->setSku('admingws-catalog-owner-' . bin2hex(random_bytes(4)))
+            ->setName('AdminGws catalog Owner Product')
             ->setDescription('Owner product')
             ->setPrice(20)
             ->setWeight(1)
@@ -894,8 +894,8 @@ it('auto-assigns product owner and enforces own, role and selected product modes
         // Create another product owned by a different admin user.
         $otherProduct = Mage::getModel('catalog/product');
         $otherProduct->setStoreId(0)
-            ->setSku('phase1b-other-owner-' . bin2hex(random_bytes(4)))
-            ->setName('Phase1B Other Owner Product')
+            ->setSku('admingws-catalog-other-owner-' . bin2hex(random_bytes(4)))
+            ->setName('AdminGws catalog Other Owner Product')
             ->setDescription('Other owner product')
             ->setPrice(25)
             ->setWeight(1)
@@ -911,10 +911,10 @@ it('auto-assigns product owner and enforces own, role and selected product modes
         expect((int) $otherProduct->getResource()->getAttributeRawValue((int) $otherProduct->getId(), $ownerCode, 0))
             ->toBe(41);
 
-        $role = phase1bActivateWebsiteRole($scope, [
+        $role = adminGwsCatalogTestActivateWebsiteRole($scope, [
             'gws_product_mode' => Enterprise_AdminGws_Model_Role::PRODUCT_MODE_OWN,
         ]);
-        $collectionIds = phase1bProductIds(Mage::getResourceModel('catalog/product_collection'));
+        $collectionIds = adminGwsCatalogTestProductIds(Mage::getResourceModel('catalog/product_collection'));
         expect($collectionIds)->toContain((int) $product->getId())
             ->not->toContain((int) $otherProduct->getId());
         expect(Mage::getModel('catalog/product')->load((int) $product->getId())->getId())->toBe((int) $product->getId());
@@ -927,26 +927,26 @@ it('auto-assigns product owner and enforces own, role and selected product modes
         expect(fn() => $loadedOther->save())->toThrow(Mage_Core_Exception::class);
 
         // Same-role mode also includes current user's products.
-        $role = phase1bActivateWebsiteRole($scope, [
+        $role = adminGwsCatalogTestActivateWebsiteRole($scope, [
             'gws_product_mode' => Enterprise_AdminGws_Model_Role::PRODUCT_MODE_ROLE,
         ]);
-        $roleCollectionIds = phase1bProductIds(Mage::getResourceModel('catalog/product_collection'));
+        $roleCollectionIds = adminGwsCatalogTestProductIds(Mage::getResourceModel('catalog/product_collection'));
         expect($roleCollectionIds)->toContain((int) $product->getId())
             ->not->toContain((int) $otherProduct->getId());
 
         // Selected products mode restricts list, load and save to selected products.
-        $role = phase1bActivateWebsiteRole($scope, [
+        $role = adminGwsCatalogTestActivateWebsiteRole($scope, [
             'gws_product_mode' => Enterprise_AdminGws_Model_Role::PRODUCT_MODE_SELECTED,
             'gws_products' => [$scope['productInSubtree']],
         ]);
-        $selectedIds = phase1bProductIds(Mage::getResourceModel('catalog/product_collection'));
+        $selectedIds = adminGwsCatalogTestProductIds(Mage::getResourceModel('catalog/product_collection'));
         expect($selectedIds)->toContain($scope['productInSubtree'])
             ->not->toContain($scope['productOutsideCategory']);
         expect(fn() => Mage::getModel('catalog/product')->load($scope['productOutsideCategory']))
             ->toThrow(Enterprise_AdminGws_Controller_Exception::class);
 
         // Product owner grid column, filter/export value and owner attribute selection.
-        $role = phase1bActivateWebsiteRole($scope);
+        $role = adminGwsCatalogTestActivateWebsiteRole($scope);
         $grid = Mage::app()->getLayout()->createBlock('adminhtml/catalog_product_grid');
         Mage::app()->getRequest()->setControllerName('product')->setActionName('index')->setRouteName('adminhtml');
         Mage::app()->getRequest()->clearParams();
@@ -979,7 +979,7 @@ it('auto-assigns product owner and enforces own, role and selected product modes
             ->and($rows)->toContain(['id' => (int) $otherProduct->getId(), 'owner' => 41]);
     } finally {
         Mage::getSingleton('admin/session')->setUser($originalUser);
-        phase1bCleanup($cleanup);
+        adminGwsCatalogTestCleanup($cleanup);
     }
 });
 
@@ -988,8 +988,8 @@ it('saves and renders catalog restriction fields in role editor', function () {
     $cleanup = [];
 
     try {
-        $role = phase1bCreateRole([
-            'name' => 'Phase1B ui ' . bin2hex(random_bytes(4)),
+        $role = adminGwsCatalogTestCreateRole([
+            'name' => 'AdminGws catalog ui ' . bin2hex(random_bytes(4)),
             'gws_scope_mode' => Enterprise_AdminGws_Model_Role::SCOPE_WEBSITE,
             'gws_websites' => [$scope['website']],
             'gws_store_groups' => [$scope['group']],
@@ -1028,7 +1028,7 @@ it('saves and renders catalog restriction fields in role editor', function () {
             ->and($template)->toContain('name="gws_attribute_mode"')
             ->and($template)->toContain('name="gws_attributes[]"');
     } finally {
-        phase1bCleanup($cleanup);
+        adminGwsCatalogTestCleanup($cleanup);
     }
 });
 
@@ -1038,11 +1038,11 @@ it('preserves hidden product categories when a selected-category role saves a pr
     $cleanup = [];
 
     try {
-        phase1bAllowAll();
+        adminGwsCatalogTestAllowAll();
         $product = Mage::getModel('catalog/product');
         $product->setStoreId(0)
-            ->setSku('phase1b-cat-save-' . bin2hex(random_bytes(4)))
-            ->setName('Phase1B Category Save Product')
+            ->setSku('admingws-catalog-cat-save-' . bin2hex(random_bytes(4)))
+            ->setName('AdminGws catalog Category Save Product')
             ->setDescription('Category save product')
             ->setPrice(30)
             ->setWeight(1)
@@ -1056,7 +1056,7 @@ it('preserves hidden product categories when a selected-category role saves a pr
             ->save();
         $cleanup[] = ['product', (int) $product->getId()];
 
-        $role = phase1bActivateWebsiteRole($scope, [
+        $role = adminGwsCatalogTestActivateWebsiteRole($scope, [
             'gws_category_mode' => Enterprise_AdminGws_Model_Role::CATEGORY_MODE_SELECTED,
             'gws_categories' => [$scope['selectedCategory']],
         ]);
@@ -1083,7 +1083,7 @@ it('preserves hidden product categories when a selected-category role saves a pr
         expect($savedIds)->toContain($scope['outsideCategory'], $scope['descendantCategory'])
             ->not->toContain($scope['selectedCategory']);
     } finally {
-        phase1bCleanup($cleanup);
+        adminGwsCatalogTestCleanup($cleanup);
     }
 });
 
@@ -1095,15 +1095,15 @@ it('prepares product grid with owner filtering, export and restricted attribute 
     try {
         $session = Mage::getSingleton('admin/session');
         $session->setUser(Mage::getModel('admin/user')->setUserId(1));
-        phase1bAllowAll();
+        adminGwsCatalogTestAllowAll();
 
         $ownerCode = Enterprise_AdminGws_Helper_Data::OWNER_ATTRIBUTE_CODE;
         $products = [];
         foreach ([[1, 'grid-own'], [41, 'grid-other']] as [$ownerId, $label]) {
             $product = Mage::getModel('catalog/product');
             $product->setStoreId(0)
-                ->setSku('phase1b-' . $label . '-' . bin2hex(random_bytes(4)))
-                ->setName('Phase1B Grid ' . $label)
+                ->setSku('admingws-catalog-' . $label . '-' . bin2hex(random_bytes(4)))
+                ->setName('AdminGws catalog Grid ' . $label)
                 ->setDescription('Grid product')
                 ->setPrice(35)
                 ->setWeight(1)
@@ -1119,7 +1119,7 @@ it('prepares product grid with owner filtering, export and restricted attribute 
             $products[] = $product;
         }
 
-        phase1bActivateWebsiteRole($scope, [
+        adminGwsCatalogTestActivateWebsiteRole($scope, [
             'gws_attribute_mode' => Enterprise_AdminGws_Model_Role::ATTRIBUTE_MODE_SELECTED,
             'gws_attributes' => [$scope['descriptionAttribute']],
         ]);
@@ -1176,6 +1176,6 @@ it('prepares product grid with owner filtering, export and restricted attribute 
         expect($config->getAttribute('catalog_product', 'name')->getId())->toBeFalsy();
     } finally {
         Mage::getSingleton('admin/session')->setUser($originalUser);
-        phase1bCleanup($cleanup);
+        adminGwsCatalogTestCleanup($cleanup);
     }
 });

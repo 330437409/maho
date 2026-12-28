@@ -25,7 +25,7 @@ uses(MahoBackendTestCase::class);
  *     creditmemoInDisallowedStore: int
  * }
  */
-function phase2Scope(): array
+function adminGwsAccessTestScope(): array
 {
     $helper = Mage::helper('enterprise_admingws');
     assert($helper instanceof Enterprise_AdminGws_Helper_Data);
@@ -72,7 +72,7 @@ function phase2Scope(): array
         }
     }
     if ($website === 0 || $disallowedWebsite === 0) {
-        throw new RuntimeException('AdminGws Phase 2 tests require at least two websites.');
+        throw new RuntimeException('AdminGws access tests require at least two websites.');
     }
 
     $orderId = 0;
@@ -121,7 +121,7 @@ function phase2Scope(): array
 /**
  * @param array<string, mixed> $data
  */
-function phase2ActivateRole(array $data): Enterprise_AdminGws_Model_Role
+function adminGwsAccessTestActivateRole(array $data): Enterprise_AdminGws_Model_Role
 {
     $adminRole = new Mage_Admin_Model_Roles();
     $adminRole->setData($data);
@@ -130,7 +130,7 @@ function phase2ActivateRole(array $data): Enterprise_AdminGws_Model_Role
     return $role;
 }
 
-function phase2AllowAll(): void
+function adminGwsAccessTestAllowAll(): void
 {
     Mage::getSingleton('enterprise_admingws/role')->setAdminRole(null);
 }
@@ -138,9 +138,9 @@ function phase2AllowAll(): void
 /**
  * @param array<string, mixed> $overrides
  */
-function phase2ActivateWebsiteRole(array $scope, array $overrides = []): Enterprise_AdminGws_Model_Role
+function adminGwsAccessTestActivateWebsiteRole(array $scope, array $overrides = []): Enterprise_AdminGws_Model_Role
 {
-    return phase2ActivateRole(array_merge([
+    return adminGwsAccessTestActivateRole(array_merge([
         'gws_is_all' => 0,
         'gws_scope_mode' => Enterprise_AdminGws_Model_Role::SCOPE_WEBSITE,
         'gws_websites' => [$scope['website']],
@@ -153,7 +153,7 @@ function phase2ActivateWebsiteRole(array $scope, array $overrides = []): Enterpr
 /**
  * @param list<string> $resources
  */
-function phase2AclLogin(array $resources): void
+function adminGwsAccessTestAclLogin(array $resources): void
 {
     $acl = Mage::getModel('admin/acl');
     Mage::getSingleton('admin/config')->loadAclResources($acl);
@@ -195,7 +195,7 @@ function phase2AclLogin(array $resources): void
     $session->setAcl($acl);
 }
 
-function phase2AclLogout(): void
+function adminGwsAccessTestAclLogout(): void
 {
     $session = Mage::getSingleton('admin/session');
     $session->setUser(null);
@@ -205,12 +205,12 @@ function phase2AclLogout(): void
 /**
  * @param array<string, mixed> $data
  */
-function phase2CreateRole(array $data): Mage_Admin_Model_Roles
+function adminGwsAccessTestCreateRole(array $data): Mage_Admin_Model_Roles
 {
-    phase2AllowAll();
+    adminGwsAccessTestAllowAll();
     $role = Mage::getModel('admin/roles');
     $role->setData(array_merge([
-        'name' => 'Phase2 role ' . bin2hex(random_bytes(4)),
+        'name' => 'AdminGws Access role ' . bin2hex(random_bytes(4)),
         'parent_id' => 0,
         'role_type' => 'G',
         'sort_order' => 0,
@@ -225,14 +225,14 @@ function phase2CreateRole(array $data): Mage_Admin_Model_Roles
 /**
  * @param array<string, mixed> $extra
  */
-function phase2CreateProduct(array $extra = []): Mage_Catalog_Model_Product
+function adminGwsAccessTestCreateProduct(array $extra = []): Mage_Catalog_Model_Product
 {
     $site = Mage::app()->getWebsite(true);
     $product = Mage::getModel('catalog/product');
     $product->setStoreId(0)
-        ->setSku('phase2-product-' . bin2hex(random_bytes(4)))
-        ->setName('Phase2 Product')
-        ->setDescription('Phase2 Product Description')
+        ->setSku('admingws-access-product-' . bin2hex(random_bytes(4)))
+        ->setName('AdminGws Access Product')
+        ->setDescription('AdminGws Access Product Description')
         ->setPrice(15)
         ->setWeight(1)
         ->setStatus(Mage_Catalog_Model_Product_Status::STATUS_ENABLED)
@@ -246,7 +246,7 @@ function phase2CreateProduct(array $extra = []): Mage_Catalog_Model_Product
     return $product;
 }
 
-function phase2CreateCmsAttribute(string $code): Mage_Cms_Model_Attribute
+function adminGwsAccessTestCreateCmsAttribute(string $code): Mage_Cms_Model_Attribute
 {
     $type = Mage::getSingleton('eav/config')->getEntityType(Mage_Cms_Model_Page::ENTITY);
     $attribute = Mage::getModel('cms/attribute')->setData([
@@ -262,7 +262,7 @@ function phase2CreateCmsAttribute(string $code): Mage_Cms_Model_Attribute
     return $attribute;
 }
 
-function phase2CreateBlogAttribute(string $entityTypeCode, string $code): Maho_Blog_Model_Resource_Eav_Attribute
+function adminGwsAccessTestCreateBlogAttribute(string $entityTypeCode, string $code): Maho_Blog_Model_Resource_Eav_Attribute
 {
     $type = Mage::getSingleton('eav/config')->getEntityType($entityTypeCode);
     $setId = (int) $type->getDefaultAttributeSetId();
@@ -289,22 +289,22 @@ function phase2CreateBlogAttribute(string $entityTypeCode, string $code): Maho_B
 beforeEach(function () {
     Mage::app()->loadAreaPart(Mage_Core_Model_App_Area::AREA_ADMINHTML, Mage_Core_Model_App_Area::PART_EVENTS);
     Mage::app()->setCurrentStore(Mage_Core_Model_App::ADMIN_STORE_ID);
-    phase2AclLogout();
-    phase2AllowAll();
+    adminGwsAccessTestAclLogout();
+    adminGwsAccessTestAllowAll();
     Mage::getSingleton('eav/config')->clear();
-    $this->gwsScope = phase2Scope();
+    $this->gwsScope = adminGwsAccessTestScope();
 });
 
 afterEach(function () {
-    phase2AclLogout();
-    phase2AllowAll();
+    adminGwsAccessTestAclLogout();
+    adminGwsAccessTestAllowAll();
     Mage::getSingleton('eav/config')->clear();
     Mage::getSingleton('adminhtml/session')->getMessages(true);
 });
 
 it('exposes AdminGws ACL resources and enforces operation ACLs on controllers and models', function () {
     $scope = $this->gwsScope;
-    phase2AclLogin([
+    adminGwsAccessTestAclLogin([
         'enterprise_admingws/product_owner',
         'enterprise_admingws/save_products',
         'enterprise_admingws/delete_products',
@@ -322,7 +322,7 @@ it('exposes AdminGws ACL resources and enforces operation ACLs on controllers an
         ->and($helper->canSaveCustomers())->toBeTrue()
         ->and($helper->canDeleteCustomers())->toBeTrue();
 
-    phase2AclLogin([]);
+    adminGwsAccessTestAclLogin([]);
     expect($helper->isProductOwnerAllowed())->toBeFalse()
         ->and($helper->canSaveProducts())->toBeFalse()
         ->and($helper->canDeleteProducts())->toBeFalse()
@@ -350,11 +350,11 @@ it('exposes AdminGws ACL resources and enforces operation ACLs on controllers an
     );
     expect($controllers->validateAdminAclRequest($customerController))->toBeFalse();
 
-    phase2AclLogin(['enterprise_admingws/save_products']);
+    adminGwsAccessTestAclLogin(['enterprise_admingws/save_products']);
     expect($controllers->validateAdminAclRequest($productController))->toBeTrue();
     expect($controllers->validateAdminAclRequest($categoryController))->toBeFalse();
 
-    phase2AclLogin(['enterprise_admingws/delete_categories']);
+    adminGwsAccessTestAclLogin(['enterprise_admingws/delete_categories']);
     expect($controllers->validateAdminAclRequest($categoryController))->toBeTrue();
 });
 
@@ -364,19 +364,19 @@ it('allows manual product owner editing only with the product owner ACL and hide
     $originalUser = Mage::getSingleton('admin/session')->getUser();
 
     try {
-        phase2AllowAll();
-        $product = phase2CreateProduct(['admingws_owner' => 41]);
+        adminGwsAccessTestAllowAll();
+        $product = adminGwsAccessTestCreateProduct(['admingws_owner' => 41]);
         $cleanup[] = ['product', (int) $product->getId()];
         $ownerCode = Enterprise_AdminGws_Helper_Data::OWNER_ATTRIBUTE_CODE;
 
-        phase2AclLogin(['enterprise_admingws/product_owner', 'enterprise_admingws/save_products']);
+        adminGwsAccessTestAclLogin(['enterprise_admingws/product_owner', 'enterprise_admingws/save_products']);
         $session = Mage::getSingleton('admin/session');
         $loaded = Mage::getModel('catalog/product')->load((int) $product->getId());
         $loaded->setData($ownerCode, 1)->save();
         expect((int) $product->getResource()->getAttributeRawValue((int) $product->getId(), $ownerCode, 0))->toBe(1);
 
         // Product owner field is removed when the ACL is denied.
-        phase2AclLogin(['enterprise_admingws/save_products']);
+        adminGwsAccessTestAclLogin(['enterprise_admingws/save_products']);
         $form = new Maho\Data\Form();
         $fieldset = $form->addFieldset('group_fields', ['legend' => 'Test']);
         $fieldset->addField($ownerCode, 'select', ['label' => 'Owner']);
@@ -391,18 +391,18 @@ it('allows manual product owner editing only with the product owner ACL and hide
         expect((int) $product->getResource()->getAttributeRawValue((int) $product->getId(), $ownerCode, 0))->toBe(1);
 
         // New product ignores a posted owner when the ACL is denied and gets the current admin user.
-        $newProduct = phase2CreateProduct([$ownerCode => 41]);
+        $newProduct = adminGwsAccessTestCreateProduct([$ownerCode => 41]);
         $cleanup[] = ['product', (int) $newProduct->getId()];
         expect((int) $newProduct->getResource()->getAttributeRawValue((int) $newProduct->getId(), $ownerCode, 0))
             ->toBe((int) $session->getUser()->getId());
     } finally {
-        phase2AclLogin([
+        adminGwsAccessTestAclLogin([
             'enterprise_admingws/product_owner',
             'enterprise_admingws/save_products',
             'enterprise_admingws/delete_products',
         ]);
         Mage::getSingleton('admin/session')->setUser($originalUser);
-        phase2AclLogout();
+        adminGwsAccessTestAclLogout();
         foreach (array_reverse($cleanup) as [$type, $id]) {
             if ($type === 'product') {
                 try {
@@ -422,30 +422,30 @@ it('blocks product, category and customer writes and deletes with operation ACLs
     $cleanup = [];
 
     try {
-        phase2AllowAll();
-        $product = phase2CreateProduct();
+        adminGwsAccessTestAllowAll();
+        $product = adminGwsAccessTestCreateProduct();
         $cleanup[] = ['product', (int) $product->getId()];
         $customer = Mage::getModel('customer/customer')->setWebsiteId($scope['website'])
-            ->setEmail('phase2-' . bin2hex(random_bytes(4)) . '@example.com')
-            ->setFirstname('Phase2')
+            ->setEmail('admingws-access-' . bin2hex(random_bytes(4)) . '@example.com')
+            ->setFirstname('AdminGws Access')
             ->setLastname('Customer')
             ->save();
         $cleanup[] = ['customer', (int) $customer->getId()];
 
-        phase2AclLogin([]);
-        expect(fn() => phase2CreateProduct())->toThrow(Mage_Core_Exception::class);
+        adminGwsAccessTestAclLogin([]);
+        expect(fn() => adminGwsAccessTestCreateProduct())->toThrow(Mage_Core_Exception::class);
         expect(fn() => $product->delete())->toThrow(Mage_Core_Exception::class);
 
-        phase2AclLogin(['enterprise_admingws/save_products', 'enterprise_admingws/delete_products']);
-        $created = phase2CreateProduct();
+        adminGwsAccessTestAclLogin(['enterprise_admingws/save_products', 'enterprise_admingws/delete_products']);
+        $created = adminGwsAccessTestCreateProduct();
         $cleanup[] = ['product', (int) $created->getId()];
         $loaded = Mage::getModel('catalog/product')->load((int) $created->getId());
         expect($loaded->isDeleteable())->toBeTrue();
         $loaded->delete();
 
-        phase2AclLogin([]);
+        adminGwsAccessTestAclLogin([]);
         $newCategory = Mage::getModel('catalog/category')->setData([
-            'name' => 'Phase2 Category ' . bin2hex(random_bytes(4)),
+            'name' => 'AdminGws Access Category ' . bin2hex(random_bytes(4)),
             'is_active' => 1,
             'path' => '1/2',
             'parent_id' => (int) ($scope['group'] ? Mage::app()->getGroup($scope['group'])->getRootCategoryId() : 2),
@@ -458,11 +458,11 @@ it('blocks product, category and customer writes and deletes with operation ACLs
         expect(fn() => $customer->delete())->toThrow(Mage_Core_Exception::class);
         expect(fn() => $customer->setFirstname('Blocked')->save())->toThrow(Mage_Core_Exception::class);
 
-        phase2AclLogin(['enterprise_admingws/save_customers']);
+        adminGwsAccessTestAclLogin(['enterprise_admingws/save_customers']);
         $customer->setFirstname('Allowed')->save();
         expect((string) Mage::getModel('customer/customer')->load((int) $customer->getId())->getFirstname())->toBe('Allowed');
     } finally {
-        phase2AclLogin([
+        adminGwsAccessTestAclLogin([
             'enterprise_admingws/product_owner',
             'enterprise_admingws/save_products',
             'enterprise_admingws/delete_products',
@@ -482,7 +482,7 @@ it('blocks product, category and customer writes and deletes with operation ACLs
             } catch (Throwable) {
             }
         }
-        phase2AclLogout();
+        adminGwsAccessTestAclLogout();
     }
 });
 
@@ -491,19 +491,19 @@ it('persists and validates separate attribute modes, selected attribute IDs and 
     $cleanup = [];
     $cmsA = $cmsB = $postA = $catA = null;
     $suffix = bin2hex(random_bytes(4));
-    $cmsACode = 'phase2_cms_a_' . $suffix;
-    $cmsBCode = 'phase2_cms_b_' . $suffix;
-    $postACode = 'phase2_post_a_' . $suffix;
-    $catACode = 'phase2_cat_a_' . $suffix;
+    $cmsACode = 'admingws_access_cms_a_' . $suffix;
+    $cmsBCode = 'admingws_access_cms_b_' . $suffix;
+    $postACode = 'admingws_access_post_a_' . $suffix;
+    $catACode = 'admingws_access_cat_a_' . $suffix;
 
     try {
-        $cmsA = phase2CreateCmsAttribute($cmsACode);
-        $cmsB = phase2CreateCmsAttribute($cmsBCode);
-        $postA = phase2CreateBlogAttribute(Maho_Blog_Model_Post::ENTITY, $postACode);
-        $catA = phase2CreateBlogAttribute(Maho_Blog_Model_Category::ENTITY, $catACode);
+        $cmsA = adminGwsAccessTestCreateCmsAttribute($cmsACode);
+        $cmsB = adminGwsAccessTestCreateCmsAttribute($cmsBCode);
+        $postA = adminGwsAccessTestCreateBlogAttribute(Maho_Blog_Model_Post::ENTITY, $postACode);
+        $catA = adminGwsAccessTestCreateBlogAttribute(Maho_Blog_Model_Category::ENTITY, $catACode);
 
-        $role = phase2CreateRole([
-            'name' => 'Phase2 persist ' . $suffix,
+        $role = adminGwsAccessTestCreateRole([
+            'name' => 'AdminGws Access persist ' . $suffix,
             'gws_scope_mode' => Enterprise_AdminGws_Model_Role::SCOPE_WEBSITE,
             'gws_websites' => [$scope['website']],
             'gws_store_groups' => [$scope['group']],
@@ -573,7 +573,7 @@ it('persists and validates separate attribute modes, selected attribute IDs and 
 
         // Validator rejects escalation and invalid entity attribute IDs.
         $validator = new Enterprise_AdminGws_Model_Role_Validator();
-        $actor = phase2ActivateWebsiteRole($scope, [
+        $actor = adminGwsAccessTestActivateWebsiteRole($scope, [
             'gws_cms_page_attribute_mode' => Enterprise_AdminGws_Model_Role::ATTRIBUTE_MODE_SELECTED,
             'gws_cms_page_attributes' => [(int) $cmsA->getId()],
             'gws_limit_orders' => 1,
@@ -689,7 +689,7 @@ it('persists and validates separate attribute modes, selected attribute IDs and 
         Mage::unregister('current_role');
     } finally {
         Mage::unregister('current_role');
-        phase2AllowAll();
+        adminGwsAccessTestAllowAll();
         foreach (array_reverse($cleanup) as [$type, $id]) {
             try {
                 if ($type === 'role') {
@@ -715,12 +715,12 @@ it('persists and validates separate attribute modes, selected attribute IDs and 
 
 it('filters CMS page and blog custom attributes and preserves hidden values on save', function () {
     $suffix = bin2hex(random_bytes(4));
-    $cmsACode = 'phase2_cms_allow_' . $suffix;
-    $cmsBCode = 'phase2_cms_deny_' . $suffix;
-    $postACode = 'phase2_post_allow_' . $suffix;
-    $postBCode = 'phase2_post_deny_' . $suffix;
-    $catACode = 'phase2_cat_allow_' . $suffix;
-    $catBCode = 'phase2_cat_deny_' . $suffix;
+    $cmsACode = 'admingws_access_cms_allow_' . $suffix;
+    $cmsBCode = 'admingws_access_cms_deny_' . $suffix;
+    $postACode = 'admingws_access_post_allow_' . $suffix;
+    $postBCode = 'admingws_access_post_deny_' . $suffix;
+    $catACode = 'admingws_access_cat_allow_' . $suffix;
+    $catBCode = 'admingws_access_cat_deny_' . $suffix;
     $page = null;
     $post = null;
     $category = null;
@@ -728,18 +728,18 @@ it('filters CMS page and blog custom attributes and preserves hidden values on s
     $cleanupRecords = [];
 
     try {
-        phase2AllowAll();
-        $cmsA = phase2CreateCmsAttribute($cmsACode);
-        $cmsB = phase2CreateCmsAttribute($cmsBCode);
-        $postA = phase2CreateBlogAttribute(Maho_Blog_Model_Post::ENTITY, $postACode);
-        $postB = phase2CreateBlogAttribute(Maho_Blog_Model_Post::ENTITY, $postBCode);
-        $catA = phase2CreateBlogAttribute(Maho_Blog_Model_Category::ENTITY, $catACode);
-        $catB = phase2CreateBlogAttribute(Maho_Blog_Model_Category::ENTITY, $catBCode);
+        adminGwsAccessTestAllowAll();
+        $cmsA = adminGwsAccessTestCreateCmsAttribute($cmsACode);
+        $cmsB = adminGwsAccessTestCreateCmsAttribute($cmsBCode);
+        $postA = adminGwsAccessTestCreateBlogAttribute(Maho_Blog_Model_Post::ENTITY, $postACode);
+        $postB = adminGwsAccessTestCreateBlogAttribute(Maho_Blog_Model_Post::ENTITY, $postBCode);
+        $catA = adminGwsAccessTestCreateBlogAttribute(Maho_Blog_Model_Category::ENTITY, $catACode);
+        $catB = adminGwsAccessTestCreateBlogAttribute(Maho_Blog_Model_Category::ENTITY, $catBCode);
 
         $page = Mage::getModel('cms/page')->setData([
-            'identifier' => 'phase2-page-' . $suffix,
-            'title' => 'Phase2 Page',
-            'content' => '<p>Phase2</p>',
+            'identifier' => 'admingws-access-page-' . $suffix,
+            'title' => 'AdminGws Access Page',
+            'content' => '<p>AdminGws Access</p>',
             'stores' => [0],
             'is_active' => 1,
             $cmsACode => 'cms-allowed-original',
@@ -749,7 +749,7 @@ it('filters CMS page and blog custom attributes and preserves hidden values on s
         $cleanupRecords[] = ['page', (int) $page->getId()];
 
         $category = Mage::getModel('blog/category')->setData([
-            'name' => 'Phase2 Category ' . $suffix,
+            'name' => 'AdminGws Access Category ' . $suffix,
             'is_active' => 1,
             'stores' => [0],
             $catACode => 'cat-allowed-original',
@@ -759,9 +759,9 @@ it('filters CMS page and blog custom attributes and preserves hidden values on s
         $cleanupRecords[] = ['blog_category', (int) $category->getId()];
 
         $post = Mage::getModel('blog/post')->setData([
-            'title' => 'Phase2 Post ' . $suffix,
-            'url_key' => 'phase2-post-' . $suffix,
-            'content' => '<p>Phase2</p>',
+            'title' => 'AdminGws Access Post ' . $suffix,
+            'url_key' => 'admingws-access-post-' . $suffix,
+            'content' => '<p>AdminGws Access</p>',
             'is_active' => 1,
             'stores' => [0],
             $postACode => 'post-allowed-original',
@@ -770,7 +770,7 @@ it('filters CMS page and blog custom attributes and preserves hidden values on s
         $post->save();
         $cleanupRecords[] = ['blog_post', (int) $post->getId()];
 
-        phase2ActivateRole([
+        adminGwsAccessTestActivateRole([
             'gws_is_all' => 1,
             'gws_cms_page_attribute_mode' => Enterprise_AdminGws_Model_Role::ATTRIBUTE_MODE_SELECTED,
             'gws_cms_page_attributes' => [(int) $cmsA->getId()],
@@ -819,8 +819,8 @@ it('filters CMS page and blog custom attributes and preserves hidden values on s
 
         // New records ignore hidden custom attribute values posted by the request.
         $newPage = Mage::getModel('cms/page')->setData([
-            'identifier' => 'phase2-new-page-' . $suffix,
-            'title' => 'Phase2 New Page',
+            'identifier' => 'admingws-access-new-page-' . $suffix,
+            'title' => 'AdminGws Access New Page',
             'content' => '<p>New</p>',
             'stores' => [0],
             'is_active' => 1,
@@ -830,8 +830,8 @@ it('filters CMS page and blog custom attributes and preserves hidden values on s
         $newPage->save();
         $cleanupRecords[] = ['page', (int) $newPage->getId()];
         $newPost = Mage::getModel('blog/post')->setData([
-            'title' => 'Phase2 New Post ' . $suffix,
-            'url_key' => 'phase2-new-post-' . $suffix,
+            'title' => 'AdminGws Access New Post ' . $suffix,
+            'url_key' => 'admingws-access-new-post-' . $suffix,
             'content' => '<p>New</p>',
             'is_active' => 1,
             'stores' => [0],
@@ -841,7 +841,7 @@ it('filters CMS page and blog custom attributes and preserves hidden values on s
         $newPost->save();
         $cleanupRecords[] = ['blog_post', (int) $newPost->getId()];
 
-        phase2AllowAll();
+        adminGwsAccessTestAllowAll();
         $config->clear();
         expect((string) Mage::getModel('cms/page')->load((int) $page->getId())->getData($cmsACode))
             ->toBe('cms-allowed-updated')
@@ -864,7 +864,7 @@ it('filters CMS page and blog custom attributes and preserves hidden values on s
             ->and(Mage::getModel('blog/post')->load((int) $newPost->getId())->getData($postBCode))
             ->toBeNull();
     } finally {
-        phase2AllowAll();
+        adminGwsAccessTestAllowAll();
         foreach (array_reverse($cleanupRecords) as [$type, $id]) {
             try {
                 $model = match ($type) {
@@ -895,7 +895,7 @@ it('respects independent sales access switches for collections, controllers and 
     $scope = $this->gwsScope;
     $resource = Mage::getSingleton('core/resource');
 
-    $role = phase2ActivateWebsiteRole($scope, [
+    $role = adminGwsAccessTestActivateWebsiteRole($scope, [
         'gws_store_groups' => [$scope['group']],
         'gws_stores' => [$scope['store'], $scope['otherStoreInWebsite']],
         'gws_limit_orders' => 1,
@@ -933,7 +933,7 @@ it('respects independent sales access switches for collections, controllers and 
     expect(fn() => (new Enterprise_AdminGws_Model_Models(['role' => $role]))->salesOrderBeforeSave($order))
         ->toThrow(Mage_Core_Exception::class);
 
-    phase2ActivateWebsiteRole($scope, [
+    adminGwsAccessTestActivateWebsiteRole($scope, [
         'gws_store_groups' => [$scope['group']],
         'gws_stores' => [$scope['store'], $scope['otherStoreInWebsite']],
         'gws_limit_orders' => 0,
@@ -976,7 +976,7 @@ it('respects independent sales access switches for collections, controllers and 
     $models->salesOrderEntitySaveBefore($shipment);
     $models->salesOrderEntitySaveBefore($creditmemo);
 
-    phase2ActivateWebsiteRole($scope, [
+    adminGwsAccessTestActivateWebsiteRole($scope, [
         'gws_store_groups' => [$scope['group']],
         'gws_stores' => [$scope['store'], $scope['otherStoreInWebsite']],
         'gws_limit_orders' => 1,

@@ -21,7 +21,7 @@ uses(MahoBackendTestCase::class);
  *     disallowedStore: int
  * }
  */
-function phase1Scope(): array
+function adminGwsStoreViewTestScope(): array
 {
     $map = Mage::helper('enterprise_admingws')->getStoreScopeMap();
     $byGroup = [];
@@ -39,7 +39,7 @@ function phase1Scope(): array
         }
     }
     if ($groupWithSiblings === null) {
-        throw new RuntimeException('AdminGws Phase 1A tests require a store group with at least two store views.');
+        throw new RuntimeException('AdminGws store view scope tests require a store group with at least two store views.');
     }
 
     $storesInGroup = $byGroup[$groupWithSiblings];
@@ -59,7 +59,7 @@ function phase1Scope(): array
         }
     }
     if ($disallowedWebsite === 0 || $disallowedStore === 0) {
-        throw new RuntimeException('AdminGws Phase 1A tests require at least two websites.');
+        throw new RuntimeException('AdminGws store view scope tests require at least two websites.');
     }
 
     return [
@@ -75,7 +75,7 @@ function phase1Scope(): array
 /**
  * @param array<string, mixed> $data
  */
-function phase1ActivateRole(array $data): Enterprise_AdminGws_Model_Role
+function adminGwsStoreViewTestActivateRole(array $data): Enterprise_AdminGws_Model_Role
 {
     $adminRole = new Mage_Admin_Model_Roles();
     $adminRole->setData($data);
@@ -84,7 +84,7 @@ function phase1ActivateRole(array $data): Enterprise_AdminGws_Model_Role
     return $role;
 }
 
-function phase1AllowAll(): void
+function adminGwsStoreViewTestAllowAll(): void
 {
     Mage::getSingleton('enterprise_admingws/role')->setAdminRole(null);
 }
@@ -93,9 +93,9 @@ function phase1AllowAll(): void
  * @param array{website: int, group: int, store: int, siblingStore: int, disallowedWebsite: int, disallowedStore: int} $scope
  * @param array<string, mixed> $overrides
  */
-function phase1ActivateStoreViewRole(array $scope, array $overrides = []): Enterprise_AdminGws_Model_Role
+function adminGwsStoreViewTestActivateStoreViewRole(array $scope, array $overrides = []): Enterprise_AdminGws_Model_Role
 {
-    return phase1ActivateRole(array_merge([
+    return adminGwsStoreViewTestActivateRole(array_merge([
         'gws_is_all' => 0,
         'gws_scope_mode' => Enterprise_AdminGws_Model_Role::SCOPE_STORE_VIEW,
         'gws_websites' => [],
@@ -109,9 +109,9 @@ function phase1ActivateStoreViewRole(array $scope, array $overrides = []): Enter
 /**
  * @param array<string, mixed> $overrides
  */
-function phase1ActivateWebsiteRole(array $scope, array $overrides = []): Enterprise_AdminGws_Model_Role
+function adminGwsStoreViewTestActivateWebsiteRole(array $scope, array $overrides = []): Enterprise_AdminGws_Model_Role
 {
-    return phase1ActivateRole(array_merge([
+    return adminGwsStoreViewTestActivateRole(array_merge([
         'gws_is_all' => 0,
         'gws_scope_mode' => Enterprise_AdminGws_Model_Role::SCOPE_WEBSITE,
         'gws_websites' => [$scope['website']],
@@ -124,9 +124,9 @@ function phase1ActivateWebsiteRole(array $scope, array $overrides = []): Enterpr
 /**
  * @param array<string, mixed> $overrides
  */
-function phase1ActivateStoreGroupRole(array $scope, array $overrides = []): Enterprise_AdminGws_Model_Role
+function adminGwsStoreViewTestActivateStoreGroupRole(array $scope, array $overrides = []): Enterprise_AdminGws_Model_Role
 {
-    return phase1ActivateRole(array_merge([
+    return adminGwsStoreViewTestActivateRole(array_merge([
         'gws_is_all' => 0,
         'gws_scope_mode' => Enterprise_AdminGws_Model_Role::SCOPE_STORE_GROUP,
         'gws_websites' => [],
@@ -139,9 +139,9 @@ function phase1ActivateStoreGroupRole(array $scope, array $overrides = []): Ente
 /**
  * @param array{website: int, group: int, store: int, siblingStore: int, disallowedWebsite: int, disallowedStore: int} $scope
  */
-function phase1ActivateAllRole(array $scope): Enterprise_AdminGws_Model_Role
+function adminGwsStoreViewTestActivateAllRole(array $scope): Enterprise_AdminGws_Model_Role
 {
-    return phase1ActivateRole([
+    return adminGwsStoreViewTestActivateRole([
         'gws_is_all' => 1,
         'gws_scope_mode' => Enterprise_AdminGws_Model_Role::SCOPE_ALL,
         'gws_websites' => [$scope['website'], $scope['disallowedWebsite']],
@@ -152,7 +152,7 @@ function phase1ActivateAllRole(array $scope): Enterprise_AdminGws_Model_Role
     ]);
 }
 
-function phase1Controller(string $controllerName, string $actionName, array $params = []): Mage_Core_Controller_Varien_Action
+function adminGwsStoreViewTestController(string $controllerName, string $actionName, array $params = []): Mage_Core_Controller_Varien_Action
 {
     $request = Mage::app()->getRequest();
     $response = new Mage_Core_Controller_Response_Http();
@@ -175,9 +175,9 @@ function phase1Controller(string $controllerName, string $actionName, array $par
 /**
  * @param list<array{0: string, 1: int|string}> $cleanup
  */
-function phase1Cleanup(array &$cleanup): void
+function adminGwsStoreViewTestCleanup(array &$cleanup): void
 {
-    phase1AllowAll();
+    adminGwsStoreViewTestAllowAll();
     foreach (['cms_page', 'cms_block', 'blog_post', 'blog_category', 'current_giftcard', 'current_role'] as $key) {
         Mage::unregister($key);
     }
@@ -220,12 +220,12 @@ function phase1Cleanup(array &$cleanup): void
  * @param array{website: int, group: int, store: int, siblingStore: int, disallowedWebsite: int, disallowedStore: int} $scope
  * @param array<string, mixed> $data
  */
-function phase1CreateRole(array $scope, array $data): Mage_Admin_Model_Roles
+function adminGwsStoreViewTestCreateRole(array $scope, array $data): Mage_Admin_Model_Roles
 {
-    phase1AllowAll();
+    adminGwsStoreViewTestAllowAll();
     $role = Mage::getModel('admin/roles');
     $role->setData(array_merge([
-        'name' => 'Phase1A role ' . bin2hex(random_bytes(4)),
+        'name' => 'Store view role ' . bin2hex(random_bytes(4)),
         'parent_id' => 0,
         'role_type' => 'G',
         'sort_order' => 0,
@@ -243,12 +243,12 @@ function phase1CreateRole(array $scope, array $data): Mage_Admin_Model_Roles
 beforeEach(function () {
     Mage::app()->loadAreaPart(Mage_Core_Model_App_Area::AREA_ADMINHTML, Mage_Core_Model_App_Area::PART_EVENTS);
     Mage::app()->setCurrentStore(Mage_Core_Model_App::ADMIN_STORE_ID);
-    phase1AllowAll();
-    $this->gwsScope = phase1Scope();
+    adminGwsStoreViewTestAllowAll();
+    $this->gwsScope = adminGwsStoreViewTestScope();
     $this->gwsSuffix = bin2hex(random_bytes(4));
 });
 
-it('wires Phase 1A CMS, blog, gift card and store switcher callbacks', function () {
+it('wires CMS, blog, gift card and store switcher callbacks', function () {
     $observer = new Enterprise_AdminGws_Model_Observer();
 
     expect($observer->_pickCallback('collection_load_before', new Maho_Blog_Model_Resource_Post_Collection()))
@@ -305,7 +305,7 @@ it('persists store view scope roles and derives runtime scope data', function ()
     $cleanup = [];
 
     try {
-        $role = phase1CreateRole($scope, ['name' => 'Phase1A storeview ' . $suffix]);
+        $role = adminGwsStoreViewTestCreateRole($scope, ['name' => 'Store view ' . $suffix]);
         $roleId = (int) $role->getId();
         $cleanup[] = ['role', $roleId];
         expect($roleId)->toBeGreaterThan(0);
@@ -355,7 +355,7 @@ it('persists store view scope roles and derives runtime scope data', function ()
             ->and($runtime->canViewGiftcardWebsites([$scope['disallowedWebsite']]))->toBeFalse();
 
         // Switching the selected store view replaces the relation rows.
-        phase1AllowAll();
+        adminGwsStoreViewTestAllowAll();
         $loaded->setData('gws_store_views', [$scope['siblingStore']]);
         $loaded->save();
         $relationRows = $adapter->fetchCol(
@@ -382,7 +382,7 @@ it('persists store view scope roles and derives runtime scope data', function ()
         expect($reloaded->getData('gws_scope_mode'))->toBe('website')
             ->and($reloaded->getData('gws_store_views'))->toBe([]);
     } finally {
-        phase1Cleanup($cleanup);
+        adminGwsStoreViewTestCleanup($cleanup);
     }
 });
 
@@ -390,7 +390,7 @@ it('rejects role scope privilege escalation and invalid scope combinations', fun
     $scope = $this->gwsScope;
     $validator = new Enterprise_AdminGws_Model_Role_Validator();
 
-    $allRole = phase1ActivateAllRole($scope);
+    $allRole = adminGwsStoreViewTestActivateAllRole($scope);
     $all = $validator->validate($allRole, 'all', true, [], [], []);
     expect($all['scope_mode'])->toBe('all')
         ->and($all['is_all'])->toBe(1)
@@ -399,7 +399,7 @@ it('rejects role scope privilege escalation and invalid scope combinations', fun
         ->and($validator->validate($allRole, 'store_view', false, [], [], [$scope['disallowedStore']])['store_views'])
         ->toBe([$scope['disallowedStore']]);
 
-    $websiteActor = phase1ActivateWebsiteRole($scope);
+    $websiteActor = adminGwsStoreViewTestActivateWebsiteRole($scope);
     $websiteResult = $validator->validate($websiteActor, 'website', false, [$scope['website']], [], []);
     expect($websiteResult['scope_mode'])->toBe('website')
         ->and($websiteResult['store_groups'])->toBe([$scope['group']]);
@@ -416,7 +416,7 @@ it('rejects role scope privilege escalation and invalid scope combinations', fun
         ->and($validator->validate($websiteActor, 'store_view', false, [], [], [$scope['store']])['scope_mode'])
         ->toBe('store_view');
 
-    $groupActor = phase1ActivateStoreGroupRole($scope);
+    $groupActor = adminGwsStoreViewTestActivateStoreGroupRole($scope);
     expect(fn() => $validator->validate($groupActor, 'all', true, [], [], []))
         ->toThrow(Mage_Core_Exception::class);
     expect(fn() => $validator->validate($groupActor, 'website', false, [$scope['website']], [], []))
@@ -428,7 +428,7 @@ it('rejects role scope privilege escalation and invalid scope combinations', fun
         ->and($validator->validate($groupActor, 'store_view', false, [], [], [$scope['store']])['store_views'])
         ->toBe([$scope['store']]);
 
-    $storeViewActor = phase1ActivateStoreViewRole($scope);
+    $storeViewActor = adminGwsStoreViewTestActivateStoreViewRole($scope);
     expect(fn() => $validator->validate($storeViewActor, 'all', true, [], [], []))
         ->toThrow(Mage_Core_Exception::class);
     expect(fn() => $validator->validate($storeViewActor, 'website', false, [$scope['website']], [], []))
@@ -446,7 +446,7 @@ it('rejects role scope privilege escalation and invalid scope combinations', fun
         ->and($result['store_groups'])->toBe([$scope['group']]);
 
     // Bad IDs.
-    $allRole = phase1ActivateAllRole($scope);
+    $allRole = adminGwsStoreViewTestActivateAllRole($scope);
     expect(fn() => $validator->validate($allRole, 'website', false, [999999], [], []))
         ->toThrow(Mage_Core_Exception::class, 'Wrong website ID');
     expect(fn() => $validator->validate($allRole, 'store_group', false, [], [999999], []))
@@ -457,15 +457,15 @@ it('rejects role scope privilege escalation and invalid scope combinations', fun
     // Model persistence also enforces the validator.
     $allCleanup = [];
     try {
-        phase1AllowAll();
-        $target = phase1CreateRole($scope, ['name' => 'Phase1A escalate ' . $this->gwsSuffix]);
+        adminGwsStoreViewTestAllowAll();
+        $target = adminGwsStoreViewTestCreateRole($scope, ['name' => 'Store view escalate ' . $this->gwsSuffix]);
         $allCleanup[] = ['role', (int) $target->getId()];
 
-        phase1ActivateStoreViewRole($scope);
+        adminGwsStoreViewTestActivateStoreViewRole($scope);
         $target->setData('gws_scope_mode', 'all')->setData('gws_is_all', 1);
         expect(fn() => $target->save())->toThrow(Mage_Core_Exception::class, 'All Scopes');
 
-        phase1ActivateWebsiteRole($scope);
+        adminGwsStoreViewTestActivateWebsiteRole($scope);
         $target = Mage::getModel('admin/roles')->load((int) $target->getId());
         $target->setData('gws_scope_mode', 'store_view')
             ->setData('gws_is_all', 0)
@@ -474,13 +474,13 @@ it('rejects role scope privilege escalation and invalid scope combinations', fun
             ->setData('gws_store_views', [$scope['disallowedStore']]);
         expect(fn() => $target->save())->toThrow(Mage_Core_Exception::class, 'not allowed');
     } finally {
-        phase1Cleanup($allCleanup);
+        adminGwsStoreViewTestCleanup($allCleanup);
     }
 });
 
 it('limits stores, websites, groups, dropdowns and store switcher to selected store views', function () {
     $scope = $this->gwsScope;
-    $role = phase1ActivateStoreViewRole($scope);
+    $role = adminGwsStoreViewTestActivateStoreViewRole($scope);
     expect($role->getIsStoreViewLevel())->toBeTrue();
 
     $storeCollection = Mage::getResourceModel('core/store_collection');
@@ -538,8 +538,8 @@ it('limits stores, websites, groups, dropdowns and store switcher to selected st
         ->and($switcher->getStoreIds())->toBe([$scope['store']]);
 
     // Legacy roles without gws_scope_mode infer their scope from stored data.
-    phase1AllowAll();
-    $legacyWebsite = phase1ActivateRole([
+    adminGwsStoreViewTestAllowAll();
+    $legacyWebsite = adminGwsStoreViewTestActivateRole([
         'gws_is_all' => 0,
         'gws_websites' => [$scope['website']],
         'gws_store_groups' => [$scope['group']],
@@ -549,11 +549,11 @@ it('limits stores, websites, groups, dropdowns and store switcher to selected st
     expect($legacyWebsite->getScopeMode())->toBe('website')
         ->and($legacyWebsite->getIsWebsiteLevel())->toBeTrue()
         ->and($legacyWebsite->getIsStoreViewLevel())->toBeFalse();
-    $legacyGroup = phase1ActivateStoreGroupRole($scope, ['gws_scope_mode' => null]);
+    $legacyGroup = adminGwsStoreViewTestActivateStoreGroupRole($scope, ['gws_scope_mode' => null]);
     expect($legacyGroup->getScopeMode())->toBe('store_group')
         ->and($legacyGroup->getIsWebsiteLevel())->toBeFalse();
 
-    $minimalStoreView = phase1ActivateRole([
+    $minimalStoreView = adminGwsStoreViewTestActivateRole([
         'gws_is_all' => 0,
         'gws_scope_mode' => 'store_view',
         'gws_store_views' => [$scope['store']],
@@ -572,7 +572,7 @@ it('allows store view roles to manage gift cards on their relevant website only'
     $cleanup = [];
 
     try {
-        phase1AllowAll();
+        adminGwsStoreViewTestAllowAll();
         $allowedCard = Mage::getModel('giftcard/giftcard')
             ->setWebsiteIds([$scope['website']])
             ->setStatus(Maho_Giftcard_Model_Giftcard::STATUS_ACTIVE)
@@ -597,7 +597,7 @@ it('allows store view roles to manage gift cards on their relevant website only'
         $mixedCard->save();
         $cleanup[] = ['giftcard', (int) $mixedCard->getId()];
 
-        $role = phase1ActivateStoreViewRole($scope);
+        $role = adminGwsStoreViewTestActivateStoreViewRole($scope);
 
         $collectionCardIds = [];
         foreach (Mage::getResourceModel('giftcard/giftcard_collection') as $card) {
@@ -626,8 +626,8 @@ it('allows store view roles to manage gift cards on their relevant website only'
         })->toThrow(Mage_Core_Exception::class);
 
         $loadedAllowed = Mage::getModel('giftcard/giftcard')->load((int) $allowedCard->getId());
-        $loadedAllowed->setData('recipient_email', 'phase1-' . $suffix . '@example.com')->save();
-        expect($loadedAllowed->getData('recipient_email'))->toBe('phase1-' . $suffix . '@example.com');
+        $loadedAllowed->setData('recipient_email', 'storeview-' . $suffix . '@example.com')->save();
+        expect($loadedAllowed->getData('recipient_email'))->toBe('storeview-' . $suffix . '@example.com');
 
         expect(fn() => Mage::getModel('giftcard/giftcard')->load((int) $disallowedCard->getId()))
             ->toThrow(Enterprise_AdminGws_Controller_Exception::class);
@@ -659,47 +659,47 @@ it('allows store view roles to manage gift cards on their relevant website only'
         $controllers = new Enterprise_AdminGws_Model_Controllers();
         $request = Mage::app()->getRequest();
 
-        $controller = phase1Controller('giftcard', 'new');
+        $controller = adminGwsStoreViewTestController('giftcard', 'new');
         $controllers->validateGiftCard($controller);
         expect($request->getActionName())->toBe('new');
 
-        $controller = phase1Controller('giftcard', 'edit', ['id' => (int) $allowedCard->getId()]);
+        $controller = adminGwsStoreViewTestController('giftcard', 'edit', ['id' => (int) $allowedCard->getId()]);
         $controllers->validateGiftCard($controller);
         expect($request->getActionName())->toBe('edit');
 
-        $controller = phase1Controller('giftcard', 'checkbalance', ['code' => (string) $allowedCard->getCode()]);
+        $controller = adminGwsStoreViewTestController('giftcard', 'checkbalance', ['code' => (string) $allowedCard->getCode()]);
         $controllers->validateGiftCard($controller);
         expect($request->getActionName())->toBe('checkbalance');
 
-        $controller = phase1Controller('giftcard', 'checkbalance', ['code' => (string) $disallowedCard->getCode()]);
+        $controller = adminGwsStoreViewTestController('giftcard', 'checkbalance', ['code' => (string) $disallowedCard->getCode()]);
         $controllers->validateGiftCard($controller);
         expect($request->getActionName())->toBe('denied');
 
-        $controller = phase1Controller('giftcard', 'new', ['store' => $scope['disallowedStore']]);
+        $controller = adminGwsStoreViewTestController('giftcard', 'new', ['store' => $scope['disallowedStore']]);
         $controllers->validateGiftCard($controller);
         expect($request->getActionName())->toBe('denied');
 
-        $controller = phase1Controller('giftcard_print', 'pdf', ['id' => (int) $disallowedCard->getId()]);
+        $controller = adminGwsStoreViewTestController('giftcard_print', 'pdf', ['id' => (int) $disallowedCard->getId()]);
         $controllers->validateGiftCardPrint($controller);
         expect($request->getActionName())->toBe('denied');
 
-        $controller = phase1Controller('giftcard_print', 'pdf', ['id' => (int) $allowedCard->getId()]);
+        $controller = adminGwsStoreViewTestController('giftcard_print', 'pdf', ['id' => (int) $allowedCard->getId()]);
         $controllers->validateGiftCardPrint($controller);
         expect($request->getActionName())->toBe('pdf');
 
-        $controller = phase1Controller('giftcard', 'massDelete', ['giftcard' => [(int) $allowedCard->getId()]]);
+        $controller = adminGwsStoreViewTestController('giftcard', 'massDelete', ['giftcard' => [(int) $allowedCard->getId()]]);
         $controllers->validateGiftCard($controller);
         expect($request->getActionName())->toBe('massDelete');
 
-        $controller = phase1Controller('giftcard', 'massDelete', ['giftcard' => [(int) $allowedCard->getId(), (int) $disallowedCard->getId()]]);
+        $controller = adminGwsStoreViewTestController('giftcard', 'massDelete', ['giftcard' => [(int) $allowedCard->getId(), (int) $disallowedCard->getId()]]);
         $controllers->validateGiftCard($controller);
         expect($request->getActionName())->toBe('denied');
 
-        $controller = phase1Controller('giftcard', 'delete', ['id' => (int) $disallowedCard->getId()]);
+        $controller = adminGwsStoreViewTestController('giftcard', 'delete', ['id' => (int) $disallowedCard->getId()]);
         $controllers->validateGiftCard($controller);
         expect($request->getActionName())->toBe('denied');
 
-        $controller = phase1Controller('giftcard', 'delete', ['id' => (int) $allowedCard->getId()]);
+        $controller = adminGwsStoreViewTestController('giftcard', 'delete', ['id' => (int) $allowedCard->getId()]);
         $controllers->validateGiftCard($controller);
         expect($request->getActionName())->toBe('delete');
 
@@ -752,11 +752,11 @@ it('allows store view roles to manage gift cards on their relevant website only'
             ->and($container2->hasButton('delete'))->toBeFalse();
 
         // Store group roles stay read-only for gift cards.
-        $groupRole = phase1ActivateStoreGroupRole($scope);
+        $groupRole = adminGwsStoreViewTestActivateStoreGroupRole($scope);
         expect($groupRole->hasManageableGiftcardWebsites())->toBeFalse()
             ->and($groupRole->canManageGiftcardWebsites([$scope['website']]))->toBeFalse()
             ->and($groupRole->canViewGiftcardWebsites([$scope['website']]))->toBeTrue();
-        $controller = phase1Controller('giftcard', 'new');
+        $controller = adminGwsStoreViewTestController('giftcard', 'new');
         $controllers->validateGiftCard($controller);
         expect($request->getActionName())->toBe('denied');
         $loadedForGroup = Mage::getModel('giftcard/giftcard')->load((int) $allowedCard->getId());
@@ -764,7 +764,7 @@ it('allows store view roles to manage gift cards on their relevant website only'
         expect(fn() => $loadedForGroup->setData('recipient_email', 'group@example.com')->save())
             ->toThrow(Mage_Core_Exception::class);
     } finally {
-        phase1Cleanup($cleanup);
+        adminGwsStoreViewTestCleanup($cleanup);
     }
 });
 
@@ -774,11 +774,11 @@ it('scopes CMS pages, blocks and hierarchy nodes to allowed store views', functi
     $cleanup = [];
 
     try {
-        phase1AllowAll();
+        adminGwsStoreViewTestAllowAll();
         $makePage = function (string $prefix, array $stores) use ($suffix): Mage_Cms_Model_Page {
             $page = Mage::getModel('cms/page')->setData([
-                'identifier' => 'phase1-' . $prefix . '-' . $suffix,
-                'title' => 'Phase1 ' . $prefix . ' ' . $suffix,
+                'identifier' => 'storeview-' . $prefix . '-' . $suffix,
+                'title' => 'Store view ' . $prefix . ' ' . $suffix,
                 'content' => '<p>' . $prefix . '</p>',
                 'is_active' => 1,
                 'stores' => $stores,
@@ -789,8 +789,8 @@ it('scopes CMS pages, blocks and hierarchy nodes to allowed store views', functi
         };
         $makeBlock = function (string $prefix, array $stores) use ($suffix): Mage_Cms_Model_Block {
             $block = Mage::getModel('cms/block')->setData([
-                'identifier' => 'phase1-' . $prefix . '-' . $suffix,
-                'title' => 'Phase1 ' . $prefix . ' ' . $suffix,
+                'identifier' => 'storeview-' . $prefix . '-' . $suffix,
+                'title' => 'Store view ' . $prefix . ' ' . $suffix,
                 'content' => '<p>' . $prefix . '</p>',
                 'is_active' => 1,
                 'stores' => $stores,
@@ -815,7 +815,7 @@ it('scopes CMS pages, blocks and hierarchy nodes to allowed store views', functi
         $allBlock = $makeBlock('all', [0]);
         $cleanup[] = ['block', (int) $allBlock->getId()];
 
-        $role = phase1ActivateStoreViewRole($scope);
+        $role = adminGwsStoreViewTestActivateStoreViewRole($scope);
 
         $pageCollection = Mage::getResourceModel('cms/page_collection');
         $pageCollection->load();
@@ -838,10 +838,10 @@ it('scopes CMS pages, blocks and hierarchy nodes to allowed store views', functi
             ->toThrow(Enterprise_AdminGws_Controller_Exception::class);
 
         $loadedAllowed = Mage::getModel('cms/page')->load((int) $allowedPage->getId());
-        $loadedAllowed->setTitle('Phase1 allowed updated ' . $suffix)
+        $loadedAllowed->setTitle('Store view allowed updated ' . $suffix)
             ->setStores([$scope['store'], $scope['disallowedStore']])
             ->save();
-        expect($loadedAllowed->getTitle())->toBe('Phase1 allowed updated ' . $suffix)
+        expect($loadedAllowed->getTitle())->toBe('Store view allowed updated ' . $suffix)
             ->and(array_map(intval(...), $loadedAllowed->getResource()->lookupStoreIds((int) $loadedAllowed->getId())))
             ->toBe([$scope['store']]);
 
@@ -851,7 +851,7 @@ it('scopes CMS pages, blocks and hierarchy nodes to allowed store views', functi
 
         expect(function () use ($suffix, $scope): void {
             Mage::getModel('cms/block')->setData([
-                'identifier' => 'phase1-denied-' . $suffix,
+                'identifier' => 'storeview-denied-' . $suffix,
                 'title' => 'Denied',
                 'content' => '<p>No</p>',
                 'is_active' => 1,
@@ -916,7 +916,7 @@ it('scopes CMS pages, blocks and hierarchy nodes to allowed store views', functi
         $adapter->insert($nodeTable, [
             'parent_node_id' => null,
             'page_id' => (int) $allowedPage->getId(),
-            'identifier' => 'phase1-allowed-' . $suffix,
+            'identifier' => 'storeview-allowed-' . $suffix,
             'label' => 'Allowed',
             'level' => 1,
             'sort_order' => 0,
@@ -928,7 +928,7 @@ it('scopes CMS pages, blocks and hierarchy nodes to allowed store views', functi
         $adapter->insert($nodeTable, [
             'parent_node_id' => null,
             'page_id' => (int) $disallowedPage->getId(),
-            'identifier' => 'phase1-disallowed-' . $suffix,
+            'identifier' => 'storeview-disallowed-' . $suffix,
             'label' => 'Disallowed',
             'level' => 1,
             'sort_order' => 0,
@@ -940,7 +940,7 @@ it('scopes CMS pages, blocks and hierarchy nodes to allowed store views', functi
         $adapter->insert($nodeTable, [
             'parent_node_id' => null,
             'page_id' => null,
-            'identifier' => 'phase1-container-' . $suffix,
+            'identifier' => 'storeview-container-' . $suffix,
             'label' => 'Container',
             'level' => 1,
             'sort_order' => 0,
@@ -958,24 +958,24 @@ it('scopes CMS pages, blocks and hierarchy nodes to allowed store views', functi
 
         $controllers = new Enterprise_AdminGws_Model_Controllers();
         $request = Mage::app()->getRequest();
-        $controller = phase1Controller('cms_page', 'edit', ['page_id' => (int) $allowedPage->getId()]);
+        $controller = adminGwsStoreViewTestController('cms_page', 'edit', ['page_id' => (int) $allowedPage->getId()]);
         expect($controllers->validateCmsPage($controller))->toBeTrue()
             ->and($request->getActionName())->toBe('edit');
-        $controller = phase1Controller('cms_page', 'edit', ['page_id' => (int) $disallowedPage->getId()]);
+        $controller = adminGwsStoreViewTestController('cms_page', 'edit', ['page_id' => (int) $disallowedPage->getId()]);
         expect($controllers->validateCmsPage($controller))->toBeFalse()
             ->and($request->getActionName())->toBe('denied');
-        $controller = phase1Controller('cms_page', 'edit', ['page_id' => (int) $allPage->getId()]);
+        $controller = adminGwsStoreViewTestController('cms_page', 'edit', ['page_id' => (int) $allPage->getId()]);
         expect($controllers->validateCmsPage($controller))->toBeTrue();
-        $controller = phase1Controller('cms_page', 'save', ['page_id' => (int) $allPage->getId()]);
+        $controller = adminGwsStoreViewTestController('cms_page', 'save', ['page_id' => (int) $allPage->getId()]);
         expect($controllers->validateCmsPage($controller))->toBeFalse()
             ->and($request->getActionName())->toBe('denied');
-        $controller = phase1Controller('cms_page', 'save', ['page_id' => (int) $allowedPage->getId()]);
+        $controller = adminGwsStoreViewTestController('cms_page', 'save', ['page_id' => (int) $allowedPage->getId()]);
         expect($controllers->validateCmsPage($controller))->toBeTrue();
-        $controller = phase1Controller('cms_page', 'delete', ['page_id' => (int) $disallowedPage->getId()]);
+        $controller = adminGwsStoreViewTestController('cms_page', 'delete', ['page_id' => (int) $disallowedPage->getId()]);
         expect($controllers->validateCmsPage($controller))->toBeFalse();
-        $controller = phase1Controller('cms_block', 'delete', ['block_id' => (int) $allBlock->getId()]);
+        $controller = adminGwsStoreViewTestController('cms_block', 'delete', ['block_id' => (int) $allBlock->getId()]);
         expect($controllers->validateCmsBlock($controller))->toBeFalse();
-        $controller = phase1Controller('cms_block', 'edit', ['block_id' => (int) $allowedBlock->getId()]);
+        $controller = adminGwsStoreViewTestController('cms_block', 'edit', ['block_id' => (int) $allowedBlock->getId()]);
         expect($controllers->validateCmsBlock($controller))->toBeTrue();
 
         // Delete checks: allowed is deletable, all-store/mixed are not.
@@ -987,7 +987,7 @@ it('scopes CMS pages, blocks and hierarchy nodes to allowed store views', functi
                 ->where('page_id = ?', (int) $allowedPage->getId()),
         ))->toBe(0);
     } finally {
-        phase1Cleanup($cleanup);
+        adminGwsStoreViewTestCleanup($cleanup);
     }
 });
 
@@ -997,11 +997,11 @@ it('scopes blog posts and categories including stores, deletion and controllers'
     $cleanup = [];
 
     try {
-        phase1AllowAll();
+        adminGwsStoreViewTestAllowAll();
         $makePost = function (string $prefix, array $stores) use ($suffix): Maho_Blog_Model_Post {
             $post = Mage::getModel('blog/post')->setData([
-                'title' => 'Phase1 ' . $prefix . ' ' . $suffix,
-                'url_key' => 'phase1-' . $prefix . '-' . $suffix,
+                'title' => 'Store view ' . $prefix . ' ' . $suffix,
+                'url_key' => 'storeview-' . $prefix . '-' . $suffix,
                 'content' => '<p>' . $prefix . '</p>',
                 'is_active' => 1,
                 'publish_date' => '2026-01-01',
@@ -1012,8 +1012,8 @@ it('scopes blog posts and categories including stores, deletion and controllers'
         };
         $makeCategory = function (string $prefix, array $stores, int $parentId = 0) use ($suffix): Maho_Blog_Model_Category {
             $category = Mage::getModel('blog/category')->setData([
-                'name' => 'Phase1 ' . $prefix . ' ' . $suffix,
-                'url_key' => 'phase1-' . $prefix . '-' . $suffix,
+                'name' => 'Store view ' . $prefix . ' ' . $suffix,
+                'url_key' => 'storeview-' . $prefix . '-' . $suffix,
                 'parent_id' => $parentId,
                 'is_active' => 1,
                 'stores' => $stores,
@@ -1043,7 +1043,7 @@ it('scopes blog posts and categories including stores, deletion and controllers'
         $childCategory = $makeCategory('child', [$scope['disallowedStore']], (int) $parentCategory->getId());
         $cleanup[] = ['category', (int) $childCategory->getId()];
 
-        $role = phase1ActivateStoreViewRole($scope);
+        $role = adminGwsStoreViewTestActivateStoreViewRole($scope);
 
         $postCollection = Mage::getResourceModel('blog/post_collection');
         $postCollection->load();
@@ -1070,7 +1070,7 @@ it('scopes blog posts and categories including stores, deletion and controllers'
             ->toThrow(Enterprise_AdminGws_Controller_Exception::class);
 
         $loadedAllowed = Mage::getModel('blog/post')->load((int) $allowedPost->getId());
-        $loadedAllowed->setTitle('Phase1 allowed updated ' . $suffix)
+        $loadedAllowed->setTitle('Store view allowed updated ' . $suffix)
             ->setStores([$scope['store'], $scope['disallowedStore']])
             ->save();
         expect((int) $loadedAllowed->getId())->toBe((int) $allowedPost->getId());
@@ -1084,8 +1084,8 @@ it('scopes blog posts and categories including stores, deletion and controllers'
         expect(fn() => $loadedMixed->setTitle('Cannot save')->save())->toThrow(Mage_Core_Exception::class);
 
         $loadedCategory = Mage::getModel('blog/category')->load((int) $allowedCategory->getId());
-        $loadedCategory->setName('Phase1 allowed category updated ' . $suffix)->save();
-        expect($loadedCategory->getName())->toBe('Phase1 allowed category updated ' . $suffix);
+        $loadedCategory->setName('Store view allowed category updated ' . $suffix)->save();
+        expect($loadedCategory->getName())->toBe('Store view allowed category updated ' . $suffix);
         $loadedAllCategory = Mage::getModel('blog/category')->load((int) $allCategory->getId());
         expect(fn() => $loadedAllCategory->setName('Cannot save')->save())->toThrow(Mage_Core_Exception::class);
         expect(fn() => $loadedAllCategory->delete())->toThrow(Mage_Core_Exception::class);
@@ -1093,7 +1093,7 @@ it('scopes blog posts and categories including stores, deletion and controllers'
         expect(function () use ($suffix, $scope): void {
             Mage::getModel('blog/post')->setData([
                 'title' => 'Denied ' . $suffix,
-                'url_key' => 'phase1-denied-' . $suffix,
+                'url_key' => 'storeview-denied-' . $suffix,
                 'content' => '<p>No</p>',
                 'is_active' => 1,
                 'publish_date' => '2026-01-01',
@@ -1149,50 +1149,50 @@ it('scopes blog posts and categories including stores, deletion and controllers'
         $controllers = new Enterprise_AdminGws_Model_Controllers();
         $request = Mage::app()->getRequest();
 
-        $controller = phase1Controller('blog_post', 'edit', ['id' => (int) $allowedPost->getId()]);
+        $controller = adminGwsStoreViewTestController('blog_post', 'edit', ['id' => (int) $allowedPost->getId()]);
         expect($controllers->validateBlogPost($controller))->toBeTrue()
             ->and($request->getActionName())->toBe('edit');
 
-        $controller = phase1Controller('blog_post', 'edit', ['id' => (int) $disallowedPost->getId()]);
+        $controller = adminGwsStoreViewTestController('blog_post', 'edit', ['id' => (int) $disallowedPost->getId()]);
         expect($controllers->validateBlogPost($controller))->toBeFalse()
             ->and($request->getActionName())->toBe('denied');
 
-        $controller = phase1Controller('blog_post', 'edit', ['id' => (int) $allPost->getId()]);
+        $controller = adminGwsStoreViewTestController('blog_post', 'edit', ['id' => (int) $allPost->getId()]);
         expect($controllers->validateBlogPost($controller))->toBeTrue();
 
-        $controller = phase1Controller('blog_post', 'save', ['id' => (int) $allPost->getId()]);
+        $controller = adminGwsStoreViewTestController('blog_post', 'save', ['id' => (int) $allPost->getId()]);
         expect($controllers->validateBlogPost($controller))->toBeFalse()
             ->and($request->getActionName())->toBe('denied');
 
-        $controller = phase1Controller('blog_post', 'save', ['id' => (int) $allowedPost->getId()]);
+        $controller = adminGwsStoreViewTestController('blog_post', 'save', ['id' => (int) $allowedPost->getId()]);
         expect($controllers->validateBlogPost($controller))->toBeTrue();
 
-        $controller = phase1Controller('blog_post', 'massDelete', ['post' => [(int) $allowedPost->getId(), (int) $disallowedPost->getId()]]);
+        $controller = adminGwsStoreViewTestController('blog_post', 'massDelete', ['post' => [(int) $allowedPost->getId(), (int) $disallowedPost->getId()]]);
         expect($controllers->validateBlogPost($controller))->toBeFalse();
 
-        $controller = phase1Controller('blog_post', 'massDelete', ['post' => [(int) $allowedPost->getId()]]);
+        $controller = adminGwsStoreViewTestController('blog_post', 'massDelete', ['post' => [(int) $allowedPost->getId()]]);
         expect($controllers->validateBlogPost($controller))->toBeTrue();
 
-        $controller = phase1Controller('blog_category', 'edit', ['id' => (int) $disallowedCategory->getId()]);
+        $controller = adminGwsStoreViewTestController('blog_category', 'edit', ['id' => (int) $disallowedCategory->getId()]);
         expect($controllers->validateBlogCategory($controller))->toBeFalse();
-        $controller = phase1Controller('blog_category', 'posts', ['id' => (int) $allowedCategory->getId()]);
+        $controller = adminGwsStoreViewTestController('blog_category', 'posts', ['id' => (int) $allowedCategory->getId()]);
         expect($controllers->validateBlogCategory($controller))->toBeTrue();
-        $controller = phase1Controller('blog_category', 'postsgrid', ['id' => (int) $disallowedCategory->getId()]);
+        $controller = adminGwsStoreViewTestController('blog_category', 'postsgrid', ['id' => (int) $disallowedCategory->getId()]);
         expect($controllers->validateBlogCategory($controller))->toBeFalse();
-        $controller = phase1Controller('blog_category', 'massDelete', ['category' => [(int) $allowedCategory->getId(), (int) $disallowedCategory->getId()]]);
+        $controller = adminGwsStoreViewTestController('blog_category', 'massDelete', ['category' => [(int) $allowedCategory->getId(), (int) $disallowedCategory->getId()]]);
         expect($controllers->validateBlogCategory($controller))->toBeFalse();
 
         // Global request scope validation.
-        $controller = phase1Controller('blog_post', 'new', ['store' => $scope['store']]);
+        $controller = adminGwsStoreViewTestController('blog_post', 'new', ['store' => $scope['store']]);
         expect($controllers->validateRequestScope($controller))->toBeTrue();
-        $controller = phase1Controller('blog_post', 'new', ['store' => $scope['disallowedStore']]);
+        $controller = adminGwsStoreViewTestController('blog_post', 'new', ['store' => $scope['disallowedStore']]);
         expect($controllers->validateRequestScope($controller))->toBeFalse()
             ->and($request->getActionName())->toBe('denied');
-        $controller = phase1Controller('some_grid', 'index', ['website' => $scope['disallowedWebsite']]);
+        $controller = adminGwsStoreViewTestController('some_grid', 'index', ['website' => $scope['disallowedWebsite']]);
         expect($controllers->validateRequestScope($controller))->toBeFalse();
-        $controller = phase1Controller('blog_post', 'new', ['store_id' => $scope['siblingStore']]);
+        $controller = adminGwsStoreViewTestController('blog_post', 'new', ['store_id' => $scope['siblingStore']]);
         expect($controllers->validateRequestScope($controller))->toBeFalse();
-        $controller = phase1Controller('blog_post', 'new', ['store' => [$scope['store'], $scope['disallowedStore']]]);
+        $controller = adminGwsStoreViewTestController('blog_post', 'new', ['store' => [$scope['store'], $scope['disallowedStore']]]);
         expect($controllers->validateRequestScope($controller))->toBeFalse();
 
         // Content version resolution must still read entity stores for restricted roles.
@@ -1202,7 +1202,7 @@ it('scopes blog posts and categories including stores, deletion and controllers'
             ->and($helper->getContentVersionEntityStoreIds('unknown_entity', 1))->toBeNull()
             ->and($helper->getContentVersionEntityStoreIds('blog_post', 0))->toBeNull();
     } finally {
-        phase1Cleanup($cleanup);
+        adminGwsStoreViewTestCleanup($cleanup);
     }
 });
 
@@ -1212,7 +1212,7 @@ it('renders store view scope in role UI blocks and role grid renderer', function
     $cleanup = [];
 
     try {
-        $role = phase1CreateRole($scope, ['name' => 'Phase1A ui ' . $suffix]);
+        $role = adminGwsStoreViewTestCreateRole($scope, ['name' => 'Store view ui ' . $suffix]);
         $roleId = (int) $role->getId();
         $cleanup[] = ['role', $roleId];
         $loadedRole = Mage::getModel('admin/roles')->load($roleId);
@@ -1220,7 +1220,7 @@ it('renders store view scope in role UI blocks and role grid renderer', function
         $block = Mage::app()->getLayout()->createBlock('enterprise_admingws/adminhtml_permissions_tab_rolesedit_gws');
         Mage::register('current_role', $loadedRole);
 
-        phase1ActivateAllRole($scope);
+        adminGwsStoreViewTestActivateAllRole($scope);
         expect($block->getRoleScopeMode())->toBe('store_view')
             ->and(array_keys($block->getAvailableScopeModes()))->toBe(['all', 'website', 'store_group', 'store_view'])
             ->and($block->getRoleStoreViewIds())->toBe([$scope['store']])
@@ -1228,18 +1228,18 @@ it('renders store view scope in role UI blocks and role grid renderer', function
             ->and($block->getRoleStoreGroupIds())->toBe([$scope['group']])
             ->and($block->canAssignGwsAll())->toBeTrue();
 
-        phase1ActivateWebsiteRole($scope);
+        adminGwsStoreViewTestActivateWebsiteRole($scope);
         expect(array_keys($block->getAvailableScopeModes()))->toBe(['website', 'store_group', 'store_view'])
             ->and($block->canAssignGwsAll())->toBeFalse();
 
-        phase1ActivateStoreGroupRole($scope);
+        adminGwsStoreViewTestActivateStoreGroupRole($scope);
         expect(array_keys($block->getAvailableScopeModes()))->toBe(['store_group', 'store_view']);
 
-        phase1ActivateStoreViewRole($scope);
+        adminGwsStoreViewTestActivateStoreViewRole($scope);
         expect(array_keys($block->getAvailableScopeModes()))->toBe(['store_view']);
 
         $renderer = Mage::app()->getLayout()->createBlock('enterprise_admingws/adminhtml_permissions_grid_renderer_gws');
-        phase1AllowAll();
+        adminGwsStoreViewTestAllowAll();
         $row = new Maho\DataObject([
             'role_id' => $roleId,
             'gws_is_all' => 0,
@@ -1254,6 +1254,6 @@ it('renders store view scope in role UI blocks and role grid renderer', function
         $allRow = new Maho\DataObject(['role_id' => 0, 'gws_is_all' => 1]);
         expect($renderer->render($allRow))->toBe('All');
     } finally {
-        phase1Cleanup($cleanup);
+        adminGwsStoreViewTestCleanup($cleanup);
     }
 });
