@@ -18,9 +18,6 @@ class Mage_Directory_Model_Resource_Currency extends Mage_Core_Model_Resource_Db
     public const int RATE_PRECISION = 24;
     public const int RATE_SCALE = 12;
 
-    /**
-     * Currency rate table
-     */
     protected ?string $_currencyRateTable = null;
 
     /**
@@ -133,7 +130,7 @@ class Mage_Directory_Model_Resource_Currency extends Mage_Core_Model_Resource_Db
      */
     public static function isBlankRate(mixed $rate): bool
     {
-        return $rate === null || $rate === '' || (is_numeric($rate) && (float) $rate == 0.0);
+        return $rate === null || $rate === '' || (is_numeric($rate) && (float) $rate === 0.0);
     }
 
     /**
@@ -177,7 +174,7 @@ class Mage_Directory_Model_Resource_Currency extends Mage_Core_Model_Resource_Db
                     ];
                 }
             }
-            if ($data) {
+            if ($data !== []) {
                 $adapter->insertOnDuplicate($this->_currencyRateTable, array_values($data), ['rate']);
                 self::clearRateCache();
             }

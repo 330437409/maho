@@ -27,7 +27,6 @@ class Mage_Api2_Model_Config extends \Maho\Simplexml\Config
     protected bool $_resourcesGrouped = false;
 
     /**
-     * Constructor
      * Initializes XML for this configuration
      * Local cache configuration
      */
@@ -85,7 +84,7 @@ class Mage_Api2_Model_Config extends \Maho\Simplexml\Config
                     Mage_Api2_Model_Route_Abstract::PARAM_ROUTE    => (string) $route->route,
                     Mage_Api2_Model_Route_Abstract::PARAM_DEFAULTS => [
                         'model'       => (string) $resource->model,
-                        'type'        => (string) $resourceKey,
+                        'type'        => $resourceKey,
                         'action_type' => (string) $route->action_type,
                     ],
                 ];
@@ -109,7 +108,7 @@ class Mage_Api2_Model_Config extends \Maho\Simplexml\Config
         $list = [];
 
         foreach ($this->getResources() as $resourceType => $resourceCfg) {
-            $list[] = (string) $resourceType;
+            $list[] = $resourceType;
         }
         return $list;
     }
@@ -287,7 +286,7 @@ class Mage_Api2_Model_Config extends \Maho\Simplexml\Config
         }
 
         $versions = explode(',', (string) $element);
-        if (count(array_filter($versions, is_numeric(...))) != count($versions)) {
+        if (count(array_filter($versions, is_numeric(...))) !== count($versions)) {
             throw new Exception(sprintf('Invalid resource "%s" versions in config.', htmlspecialchars($node)));
         }
 

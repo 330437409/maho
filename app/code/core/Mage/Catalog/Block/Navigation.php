@@ -12,14 +12,8 @@ declare(strict_types=1);
 
 class Mage_Catalog_Block_Navigation extends Mage_Core_Block_Template
 {
-    /**
-     * Category instance
-     */
     protected ?Mage_Catalog_Model_Category $_categoryInstance = null;
 
-    /**
-     * Current category key
-     */
     protected ?string $_currentCategoryKey = null;
 
     /**
@@ -146,7 +140,7 @@ class Mage_Catalog_Block_Navigation extends Mage_Core_Block_Template
      */
     protected function _getItemPosition(int $level): string
     {
-        if ($level == 0) {
+        if ($level === 0) {
             $zeroLevelPosition = isset($this->_itemLevelPositions[$level]) ? $this->_itemLevelPositions[$level] + 1 : 1;
             $this->_itemLevelPositions = [];
             $this->_itemLevelPositions[$level] = $zeroLevelPosition;
@@ -252,8 +246,8 @@ class Mage_Catalog_Block_Navigation extends Mage_Core_Block_Template
             $htmlChildren .= $this->_renderCategoryMenuItemHtml(
                 $child,
                 ($level + 1),
-                ($j == $activeChildrenCount - 1),
-                ($j == 0),
+                ($j === $activeChildrenCount - 1),
+                ($j === 0),
                 false,
                 $outermostItemClass,
                 $childrenWrapClass,
@@ -361,8 +355,8 @@ class Mage_Catalog_Block_Navigation extends Mage_Core_Block_Template
             $html .= $this->_renderCategoryMenuItemHtml(
                 $category,
                 $level,
-                ($j == $activeCategoriesCount - 1),
-                ($j == 0),
+                ($j === $activeCategoriesCount - 1),
+                ($j === 0),
                 true,
                 $outermostItemClass,
                 $childrenWrapClass,

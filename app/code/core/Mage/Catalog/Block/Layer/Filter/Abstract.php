@@ -22,9 +22,6 @@ abstract class Mage_Catalog_Block_Layer_Filter_Abstract extends Mage_Core_Block_
      */
     protected ?Mage_Catalog_Model_Layer_Filter_Abstract $_filter = null;
 
-    /**
-     * Filter Model Name
-     */
     protected ?string $_filterModelName = null;
 
     /**
@@ -96,6 +93,14 @@ abstract class Mage_Catalog_Block_Layer_Filter_Abstract extends Mage_Core_Block_
     public function getItems(): array
     {
         return $this->_filter->getItems();
+    }
+
+    /**
+     * Label of a filter item, as HTML
+     */
+    public function getItemLabelHtml(Mage_Catalog_Model_Layer_Filter_Item $item): string
+    {
+        return (string) $this->escapeHtml($item->getLabel());
     }
 
     /**

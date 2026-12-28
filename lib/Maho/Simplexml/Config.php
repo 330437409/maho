@@ -55,8 +55,6 @@ class Config
     protected string $_xpathExtends = '//*[@extends]';
 
     /**
-     * Constructor
-     *
      * Initializes XML for this configuration
      *
      * @see self::setXml
@@ -340,7 +338,7 @@ class Config
         }
 
         $fileData = (string) file_get_contents($filePath);
-        if (strlen($fileData) == 0) {
+        if ($fileData === '') {
 
             return true;
         }

@@ -22,14 +22,8 @@ class Mage_CurrencySymbol_Model_System_Currencysymbol
      */
     protected array $_symbolsData = [];
 
-    /**
-     * Store id
-     */
     protected ?int $_storeId = null;
 
-    /**
-     * Website id
-     */
     protected ?int $_websiteId = null;
     /**
      * Cache types which should be invalidated
@@ -197,7 +191,7 @@ class Mage_CurrencySymbol_Model_System_Currencysymbol
         // No field of system.xml declares the path, so the service saves the value as it is
         /** @var Mage_Core_Service_Config $service */
         $service = Mage::getService('core/config');
-        if ($symbols) {
+        if ($symbols !== []) {
             $service->save(self::XML_PATH_CUSTOM_CURRENCY_SYMBOL, Mage::helper('core')->jsonEncode($symbols), allowUndeclared: true);
         } else {
             $service->delete(self::XML_PATH_CUSTOM_CURRENCY_SYMBOL, Mage_Adminhtml_Model_Config_Data::SCOPE_DEFAULT, 0);

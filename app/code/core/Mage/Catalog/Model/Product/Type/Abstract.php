@@ -166,24 +166,6 @@ abstract class Mage_Catalog_Model_Product_Type_Abstract
     }
 
     /**
-     * Compare attributes sorting
-     */
-    public function attributesCompare(Mage_Catalog_Model_Entity_Attribute $attribute1, Mage_Catalog_Model_Entity_Attribute $attribute2): int
-    {
-        $sort1 =  ($attribute1->getGroupSortPath() * 1000) + ($attribute1->getSortPath() * 0.0001);
-        $sort2 =  ($attribute2->getGroupSortPath() * 1000) + ($attribute2->getSortPath() * 0.0001);
-        if ($sort1 > $sort2) {
-            return 1;
-        }
-
-        if ($sort1 < $sort2) {
-            return -1;
-        }
-
-        return 0;
-    }
-
-    /**
      * Retrieve product type attributes
      *
      * @return array<string, Mage_Catalog_Model_Resource_Eav_Attribute>
@@ -194,7 +176,7 @@ abstract class Mage_Catalog_Model_Product_Type_Abstract
             $editableAttributes = [];
             foreach ($this->getSetAttributes($product) as $attributeCode => $attribute) {
                 if (!is_array($attribute->getApplyTo())
-                    || count($attribute->getApplyTo()) == 0
+                    || count($attribute->getApplyTo()) === 0
                     || in_array($this->getProduct($product)->getTypeId(), $attribute->getApplyTo())
                 ) {
                     $editableAttributes[$attributeCode] = $attribute;
@@ -281,7 +263,7 @@ abstract class Mage_Catalog_Model_Product_Type_Abstract
         $buyRequest->unsetData('_processing_params'); // One-time params only
         $product->addCustomOption('info_buyRequest', Mage::helper('core')->jsonEncode($buyRequest->getData()));
 
-        if ($options) {
+        if ($options !== []) {
             $optionIds = array_keys($options);
             $product->addCustomOption('option_ids', implode(',', $optionIds));
             foreach ($options as $optionId => $optionValue) {
@@ -369,7 +351,7 @@ abstract class Mage_Catalog_Model_Product_Type_Abstract
 
     public function processFileQueue(): Mage_Catalog_Model_Product_Type_Abstract
     {
-        if (empty($this->_fileQueue)) {
+        if ($this->_fileQueue === []) {
             return $this;
         }
 
@@ -426,7 +408,7 @@ abstract class Mage_Catalog_Model_Product_Type_Abstract
      */
     protected function _isStrictProcessMode(string $processMode): bool
     {
-        return $processMode == self::PROCESS_MODE_FULL;
+        return $processMode === self::PROCESS_MODE_FULL;
     }
 
     /**
@@ -485,7 +467,7 @@ abstract class Mage_Catalog_Model_Product_Type_Abstract
                 if ($option->getIsRequire()) {
                     $customOption = $this->getProduct($product)
                         ->getCustomOption(self::OPTION_PREFIX . $option->getId());
-                    if (!$customOption || $customOption->getValue() === null || (string) $customOption->getValue() === '') {
+                    if (!$customOption || $customOption->getValue() === null || $customOption->getValue() === '') {
                         $this->getProduct($product)->setSkipCheckRequiredOption();
                         Mage::throwException(
                             Mage::helper('catalog')->__('The product has required options'),

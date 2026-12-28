@@ -45,9 +45,6 @@ class Mage_Catalog_Model_Layer_Filter_Price extends Mage_Catalog_Model_Layer_Fil
      */
     protected ?Mage_Catalog_Model_Resource_Layer_Filter_Price $_resource = null;
 
-    /**
-     * Class constructor
-     */
     public function __construct()
     {
         parent::__construct();
@@ -150,7 +147,7 @@ class Mage_Catalog_Model_Layer_Filter_Price extends Mage_Catalog_Model_Layer_Fil
     protected function _renderRangeLabel(float|string $fromPrice, float|string $toPrice): string
     {
         $store      = Mage::app()->getStore();
-        $formattedFromPrice  = (string) $store->formatPrice($fromPrice);
+        $formattedFromPrice  = $store->formatPrice($fromPrice);
         if ($toPrice === '') {
             return Mage::helper('catalog')->__('%s and above', $formattedFromPrice);
         }
@@ -243,7 +240,7 @@ class Mage_Catalog_Model_Layer_Filter_Price extends Mage_Catalog_Model_Layer_Fil
         $dbRanges   = $this->getRangeItemCounts($range);
         $data       = [];
 
-        if (!empty($dbRanges)) {
+        if ($dbRanges !== []) {
             $lastIndex = array_keys($dbRanges);
             $lastIndex = $lastIndex[count($lastIndex) - 1];
 
@@ -279,7 +276,7 @@ class Mage_Catalog_Model_Layer_Filter_Price extends Mage_Catalog_Model_Layer_Fil
     protected function _validateFilter(string $filter): array|false
     {
         $filter = explode('-', $filter);
-        if (count($filter) != 2) {
+        if (count($filter) !== 2) {
             return false;
         }
         foreach ($filter as $v) {
@@ -353,7 +350,7 @@ class Mage_Catalog_Model_Layer_Filter_Price extends Mage_Catalog_Model_Layer_Fil
                 break;
             }
         }
-        if ($priorFilters) {
+        if ($priorFilters !== []) {
             $this->setPriorIntervals($priorFilters);
         }
 
@@ -454,7 +451,7 @@ class Mage_Catalog_Model_Layer_Filter_Price extends Mage_Catalog_Model_Layer_Fil
     public function loadPrices(float|int $limit, float|int|null $offset = null, float|int|null $lowerPrice = null, float|int|null $upperPrice = null): array
     {
         $prices = $this->_getResource()->loadPrices($this, $limit, $offset, $lowerPrice, $upperPrice);
-        if ($prices) {
+        if ($prices !== []) {
             $prices = array_map(\floatval(...), $prices);
         }
 

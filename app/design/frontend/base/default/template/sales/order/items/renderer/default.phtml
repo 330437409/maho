@@ -31,7 +31,7 @@
                 </dd>
             <?php else: ?>
                 <dd>
-                    <?= nl2br($this->escapeHtml((isset($_option['print_value']) ? $_option['print_value'] : $_option['value']))) ?>
+                    <?= nl2br($this->escapeHtml(($_option['print_value'] ?? $_option['value']))) ?>
                 </dd>
             <?php endif ?>
         <?php endforeach ?>
@@ -45,9 +45,11 @@
         <?php if ($this->canDisplayGiftmessage()): ?>
             <?php $_giftMessage = $this->helper('giftmessage/message')->getGiftMessageForEntity($_item); ?>
             <details class="gift-message">
-                <summary class="toggle">
-                    <?= $this->getIconSvg('gift') ?>
-                    <?= $this->__('Gift Message') ?>
+                <summary class="cursor-pointer">
+                    <span class="inline-flex items-center gap-2 align-middle">
+                        <?= $this->getIconSvg('gift') ?>
+                        <?= $this->__('Gift Message') ?>
+                    </span>
                 </summary>
                 <div class="content">
                     <div class="header">

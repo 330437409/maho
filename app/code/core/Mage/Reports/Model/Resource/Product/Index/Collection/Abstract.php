@@ -12,9 +12,6 @@ declare(strict_types=1);
 
 abstract class Mage_Reports_Model_Resource_Product_Index_Collection_Abstract extends Mage_Catalog_Model_Resource_Product_Collection
 {
-    /**
-     * Customer id
-     */
     protected ?int $_customerId = null;
 
     /**
@@ -82,7 +79,7 @@ abstract class Mage_Reports_Model_Resource_Product_Index_Collection_Abstract ext
      */
     public function addFilterByIds(array $ids): static
     {
-        if (empty($ids)) {
+        if ($ids === []) {
             $this->getSelect()->where('1=0');
         } else {
             $this->getSelect()->where('e.entity_id IN(?)', $ids);
@@ -117,7 +114,7 @@ abstract class Mage_Reports_Model_Resource_Product_Index_Collection_Abstract ext
      */
     public function setCustomerId(int $id): Mage_Reports_Model_Resource_Product_Index_Collection_Abstract
     {
-        $this->_customerId = (int) $id;
+        $this->_customerId = $id;
         return $this;
     }
 
@@ -148,7 +145,7 @@ abstract class Mage_Reports_Model_Resource_Product_Index_Collection_Abstract ext
      */
     protected function _sort(): Mage_Reports_Model_Resource_Product_Index_Collection_Abstract
     {
-        if (!empty($this->_sortIds)) {
+        if ($this->_sortIds !== []) {
             $orderedItems = [];
             foreach ($this->_sortIds as $id) {
                 if (isset($this->_items[$id])) {
@@ -178,7 +175,7 @@ abstract class Mage_Reports_Model_Resource_Product_Index_Collection_Abstract ext
      */
     public function excludeProductIds(array $productIds): static
     {
-        if (empty($productIds)) {
+        if ($productIds === []) {
             return $this;
         }
         $this->_joinIdxTable();

@@ -26,14 +26,13 @@ abstract class Mage_Dataflow_Model_Batch_Abstract extends Mage_Core_Model_Abstra
     }
 
     /**
-     * Set batch data
      * automatic convert to serialize data
      *
      * @param array<string, mixed> $data
      */
     public function setBatchData(array $data): static
     {
-        if ('"libiconv"' == ICONV_IMPL) {
+        if ('"libiconv"' === ICONV_IMPL) {
             foreach ($data as &$value) {
                 if (is_scalar($value) || $value === null) {
                     $value = iconv('utf-8', 'utf-8//IGNORE', (string) $value);

@@ -104,7 +104,7 @@ class Mage_Catalog_Model_Product_Type_Configurable_Price extends Mage_Catalog_Mo
         foreach ($attributesInfo as $attribute) {
             $code = (string) $attribute['attribute_code'];
             foreach ($attribute['values'] ?? [] as $value) {
-                if ((float) ($value['pricing_value'] ?? 0) == 0.0) {
+                if ((float) ($value['pricing_value'] ?? 0) === 0.0) {
                     continue;
                 }
                 $price = $this->calcSelectionPrice($value, $basePrice);
@@ -117,6 +117,25 @@ class Mage_Catalog_Model_Product_Type_Configurable_Price extends Mage_Catalog_Mo
             }
         }
         return $deltas;
+    }
+
+    /**
+     * The price that the store crosses out for each variant, as [variant ID] => price. Null means that the store
+     * announces no reduction for the variant. A variant that is not in the result crosses out the price of the parent
+     * plus its option prices.
+     *
+     * @param iterable<Mage_Catalog_Model_Product> $children
+     * @return array<int, ?float>
+     */
+    public function getVariantCrossedOutPrices(Mage_Catalog_Model_Product $product, iterable $children): array
+    {
+        $transport = new \Maho\DataObject(['prices' => []]);
+        Mage::dispatchEvent('catalog_product_variant_crossed_out_prices', [
+            'product' => $product,
+            'children' => $children,
+            'transport' => $transport,
+        ]);
+        return (array) $transport->getData('prices');
     }
 
     /**
@@ -149,7 +168,7 @@ class Mage_Catalog_Model_Product_Type_Configurable_Price extends Mage_Catalog_Mo
         // Use the total quantity to determine tier pricing
         $tierPrice = $product->getTierPrice($totalQty);
         if (is_numeric($tierPrice)) {
-            $finalPrice = min($finalPrice, (float) $tierPrice);
+            $finalPrice = min($finalPrice, $tierPrice);
         }
 
         return $finalPrice;

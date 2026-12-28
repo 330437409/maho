@@ -441,11 +441,20 @@ describe('media upload', function (): void {
 
         $requestStack = new RequestStack();
         $requestStack->push(SymfonyRequest::create('/api/rest/v2/media', 'POST', ['folder' => $this->root]));
-        $api = AdminApiParity::api($requestStack->getCurrentRequest(), fn() => new MediaProcessor(AdminApiParity::adminSecurity(), $requestStack)
+        $api = AdminApiParity::api($requestStack->getCurrentRequest(), fn(): ?Media => new MediaProcessor(AdminApiParity::adminSecurity(), $requestStack)
             ->process(new Media(), new Post(class: Media::class)));
 
         expect($admin['error'])->toBeTrue()
             ->and($api['status'])->toBe(422)
             ->and($api['errors'])->toBe([$admin['message']]);
+    });
+
+    it('saves an image when the image quality is 101', function (): void {
+        Mage::app()->getStore()->setConfig('system/media_storage_configuration/image_quality', '101');
+        $bytes = (string) Maho::getImageManager()->createImage(4, 4)->encodeUsingFileExtension('png');
+
+        $result = Mage::getService('cms/media')->saveImage($this->root, $bytes, 'cms-parity-api');
+
+        expect($result['file'])->toBe('cms-parity-api' . cmsParityImageExtension());
     });
 });

@@ -222,20 +222,18 @@ On the **Display Settings** tab of the category:
 | Available Product Listing Sort By | The sort orders that the **Sort By** list of the category offers. With **Use All Available Attributes**, it offers every attribute that is used for sorting |
 | Default Product Listing Sort By | The sort order of the category page before the customer picks one. With **Use Config Settings**, it is the value of **Product Listing Sort by** in the configuration |
 
-Both fields have the scope **[STORE VIEW]**: a store view can have its own value (see
+Both fields have the scope **Store View**: a store view can have its own value (see
 [Scope](scope.md)). If **Default Product Listing Sort By** is not in the available sort orders of
 the category, the store uses the configuration value instead.
 
 ## Anchor categories
 
 When **Is Anchor** is Yes, the category page also shows the products of its subcategories. The
-products of the category itself come first, by their positions. The products of the subcategories
-come after them. For each of these products, the store calculates a sort number from the position
-and the level of its subcategory, and from the position of the product in that subcategory. With
-positions below 10000, the products of one subcategory stay together, and among the subcategories
-of one level, a lower position comes first. A subcategory on a deeper level can come before a
-subcategory on a higher level. To move a product of a subcategory to the top, assign the product to
-the anchor category too, and give it a position there.
+products of the category itself come first, by their positions, when these positions are 10000 or
+lower. The products of the subcategories come after them, as one list: the store sorts them by the
+position that each product has in its subcategory. The order and the level of the subcategories do
+not matter. A product in more than one subcategory uses its lowest position. To move a product of a
+subcategory to the top, assign the product to the anchor category too, and give it a position there.
 
 ## Equal positions
 

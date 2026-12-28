@@ -49,9 +49,6 @@ abstract class Mage_ImportExport_Model_Import_Entity_Abstract
      */
     protected ?Mage_ImportExport_Model_Resource_Import_Data $_dataSourceModel = null;
 
-    /**
-     * Entity type id.
-     */
     protected ?int $_entityTypeId = null;
 
     /**
@@ -544,7 +541,7 @@ abstract class Mage_ImportExport_Model_Import_Entity_Abstract
             }
             $this->_uniqueAttributes[$attrCode][$rowData[$attrCode]] = true;
         }
-        return (bool) $valid;
+        return $valid;
     }
 
     /**
@@ -553,7 +550,7 @@ abstract class Mage_ImportExport_Model_Import_Entity_Abstract
     public function isDataValid(): bool
     {
         $this->validateData();
-        return $this->_errorsCount == 0;
+        return $this->_errorsCount === 0;
     }
 
     /**
@@ -627,7 +624,7 @@ abstract class Mage_ImportExport_Model_Import_Entity_Abstract
                     $invalidColumns[] = $colName;
                 }
             }
-            if ($invalidColumns) {
+            if ($invalidColumns !== []) {
                 Mage::throwException(
                     Mage::helper('importexport')->__('Column names: "%s" are invalid', implode('", "', $invalidColumns)),
                 );

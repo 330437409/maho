@@ -48,11 +48,17 @@ function catrCreate(
     return $response;
 }
 
+/**
+ * @param array{json: array{details?: array{errors?: list<array{field: string, message: string}>, ...}, ...}, ...} $response
+ */
 function catrFields(array $response): array
 {
     return array_column($response['json']['details']['errors'] ?? [], 'field');
 }
 
+/**
+ * @param array{json: array{member?: list<array{id: int, ...}>, ...}, ...} $response
+ */
 function catrMembers(array $response): array
 {
     return $response['json']['member'] ?? $response['json']['hydra:member'] ?? [];
@@ -171,7 +177,7 @@ describe('Catalog price rule fields', function (): void {
 
     it('stores a conditions tree and resets it with null', function (): void {
         $token = adminToken();
-        // The attribute set is always a condition attribute; a product attribute needs isUsedForPriceRules
+        // The attribute set is always a condition attribute; a product attribute needs isUsedForPromoRules
         $setId = (string) Mage::getSingleton('eav/config')->getEntityType(Mage_Catalog_Model_Product::ENTITY)->getDefaultAttributeSetId();
         $create = catrCreate([
             'conditions' => [

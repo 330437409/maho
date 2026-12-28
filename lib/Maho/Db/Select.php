@@ -116,7 +116,7 @@ class Select implements \Stringable
      */
     public function distinct(bool $flag = true): self
     {
-        $this->_parts[self::DISTINCT] = (bool) $flag;
+        $this->_parts[self::DISTINCT] = $flag;
         return $this;
     }
 
@@ -129,7 +129,7 @@ class Select implements \Stringable
     public function from(array|string|Expr|Select $name, array|string|Expr $cols = '*', ?string $schema = null): self
     {
         // Allow empty array for selecting expressions without a table (e.g., SELECT 1)
-        if (is_array($name) && empty($name)) {
+        if (is_array($name) && $name === []) {
             // Just add the columns without a table
             if ($cols) {
                 $this->columns($cols);
@@ -266,7 +266,7 @@ class Select implements \Stringable
         }
 
         for ($i = 2; array_key_exists((string) $name, $this->_parts[self::FROM]); ++$i) {
-            $name = $name . '_' . (string) $i;
+            $name = $name . '_' . $i;
         }
 
         return $name;
@@ -328,7 +328,7 @@ class Select implements \Stringable
             }
         }
 
-        if ($columnValues) {
+        if ($columnValues !== []) {
             if ($afterCorrelationName == null || !in_array($afterCorrelationName, $this->_tableCols)) {
                 $this->_parts[self::COLUMNS] = array_merge($this->_parts[self::COLUMNS], $columnValues);
             } else {
@@ -353,6 +353,8 @@ class Select implements \Stringable
      */
     public function where(string $cond, Select|Expr|array|int|string|float|bool|null $value = null, string|int|null $type = null): self
     {
+        // Without a value, $cond is complete: keep each "?" that it holds
+        $type = func_num_args() === 1 ? self::TYPE_CONDITION : $type;
         $this->_parts[self::WHERE][] = $this->_where($cond, $value, $type, true);
         return $this;
     }
@@ -364,6 +366,7 @@ class Select implements \Stringable
      */
     public function orWhere(string $cond, Select|Expr|array|int|string|float|bool|null $value = null, string|int|null $type = null): self
     {
+        $type = func_num_args() === 1 ? self::TYPE_CONDITION : $type;
         $this->_parts[self::WHERE][] = $this->_where($cond, $value, $type, false);
         return $this;
     }
@@ -550,13 +553,13 @@ class Select implements \Stringable
         if ($count === null) {
             $this->_parts[self::LIMIT_COUNT] = null;
         } else {
-            $this->_parts[self::LIMIT_COUNT] = (int) $count;
+            $this->_parts[self::LIMIT_COUNT] = $count;
         }
 
         if ($offset === null) {
             $this->_parts[self::LIMIT_OFFSET] = null;
         } else {
-            $this->_parts[self::LIMIT_OFFSET] = (int) $offset;
+            $this->_parts[self::LIMIT_OFFSET] = $offset;
         }
 
         return $this;
@@ -572,8 +575,8 @@ class Select implements \Stringable
     {
         $page     = ($page > 0) ? $page : 1;
         $rowCount = ($rowCount > 0) ? $rowCount : 1;
-        $this->_parts[self::LIMIT_COUNT]  = (int) $rowCount;
-        $this->_parts[self::LIMIT_OFFSET] = (int) $rowCount * ($page - 1);
+        $this->_parts[self::LIMIT_COUNT]  = $rowCount;
+        $this->_parts[self::LIMIT_OFFSET] = $rowCount * ($page - 1);
         return $this;
     }
 
@@ -584,7 +587,7 @@ class Select implements \Stringable
      */
     public function forUpdate(bool $flag = true): static
     {
-        $this->_parts[self::FOR_UPDATE] = (bool) $flag;
+        $this->_parts[self::FOR_UPDATE] = $flag;
         return $this;
     }
 
@@ -686,7 +689,7 @@ class Select implements \Stringable
      */
     public function useStraightJoin(bool $flag = true): static
     {
-        $this->_parts[self::STRAIGHT_JOIN] = (bool) $flag;
+        $this->_parts[self::STRAIGHT_JOIN] = $flag;
         return $this;
     }
 
@@ -877,12 +880,12 @@ class Select implements \Stringable
             }
         }
 
-        if (!$needle) {
+        if ($needle === []) {
             return false;
         }
 
         foreach ($needle as $position) {
-            if ($position == 0) {
+            if ($position === 0) {
                 return true;
             }
             if (!preg_match('#[a-z0-9_]#is', substr($cond, $position - 1, 1))) {
@@ -1145,7 +1148,7 @@ class Select implements \Stringable
                         $orderParts[] = $term[0] . ' ' . $term[1];
                     }
                 }
-                if ($orderParts) {
+                if ($orderParts !== []) {
                     $sql .= ' ORDER BY ' . implode(', ', $orderParts);
                 }
             }

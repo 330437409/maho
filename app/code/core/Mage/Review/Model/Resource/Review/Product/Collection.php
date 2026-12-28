@@ -16,20 +16,12 @@ declare(strict_types=1);
 class Mage_Review_Model_Resource_Review_Product_Collection extends Mage_Catalog_Model_Resource_Product_Collection
 {
     /**
-     * Entities alias
-     *
      * @var array<string, string>
      */
     protected array $_entitiesAlias = [];
 
-    /**
-     * Review store table
-     */
     protected ?string $_reviewStoreTable = null;
 
-    /**
-     * Add store data flag
-     */
     protected bool $_addStoreDataFlag     = false;
 
     /**
@@ -68,7 +60,7 @@ class Mage_Review_Model_Resource_Review_Product_Collection extends Mage_Catalog_
 
         $storeId = [$storeId];
 
-        if (!empty($this->_storesIds)) {
+        if ($this->_storesIds !== []) {
             $this->_storesIds = array_intersect($this->_storesIds, $storeId);
         } else {
             $this->_storesIds = $storeId;
@@ -92,7 +84,7 @@ class Mage_Review_Model_Resource_Review_Product_Collection extends Mage_Catalog_
             $storeId = [$storeId];
         }
 
-        if (!empty($this->_storesIds)) {
+        if ($this->_storesIds !== []) {
             $this->_storesIds = array_intersect($this->_storesIds, $storeId);
         } else {
             $this->_storesIds = $storeId;
@@ -110,11 +102,11 @@ class Mage_Review_Model_Resource_Review_Product_Collection extends Mage_Catalog_
         $storesIds = $this->_storesIds;
         $select ??= $this->getSelect();
 
-        if (count($storesIds) == 1) {
+        if (count($storesIds) === 1) {
             $storesIds = array_shift($storesIds);
         }
 
-        if (is_array($storesIds) && !empty($storesIds)) {
+        if (is_array($storesIds) && $storesIds !== []) {
             // Use a subquery instead of JOIN+GROUP BY to avoid ONLY_FULL_GROUP_BY violations.
             // The subquery filters to reviews that exist in any of the requested stores
             // without adding extra rows (no GROUP BY needed, cardinality is preserved).

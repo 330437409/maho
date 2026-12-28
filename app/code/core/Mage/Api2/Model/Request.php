@@ -35,14 +35,9 @@ class Mage_Api2_Model_Request extends Mage_Core_Controller_Request_Http
      */
     protected ?Mage_Api2_Model_Request_Interpreter_Interface $_interpreter = null;
 
-    /**
-     * Body params
-     */
     protected ?array $_bodyParams = null;
 
     /**
-     * Constructor
-     *
      * If a $uri is passed, the object will attempt to populate itself using
      * that information.
      * Override parent class to allow object instance get via Mage::getSingleton()
@@ -83,10 +78,10 @@ class Mage_Api2_Model_Request extends Mage_Core_Controller_Request_Http
             }
             $quality = '1.0'; // default value for quality
 
-            if ($typeWithQ) {
+            if ($typeWithQ !== []) {
                 $qAndValue = explode('=', $typeWithQ[0]);
 
-                if (count($qAndValue) == 2) {
+                if (count($qAndValue) === 2) {
                     $quality = $qAndValue[1];
                 }
             }
@@ -136,7 +131,7 @@ class Mage_Api2_Model_Request extends Mage_Core_Controller_Request_Http
             throw new Mage_Api2_Exception('Invalid Content-Type header', Mage_Api2_Model_Server::HTTP_BAD_REQUEST);
         }
         // request encoding check if it is specified in header
-        if (isset($matches[2]) && self::REQUEST_CHARSET != strtolower($matches[2])) {
+        if (isset($matches[2]) && self::REQUEST_CHARSET !== strtolower($matches[2])) {
             throw new Mage_Api2_Exception(
                 'UTF-8 is the only supported charset',
                 Mage_Api2_Model_Server::HTTP_BAD_REQUEST,

@@ -17,8 +17,6 @@ declare(strict_types=1);
 class Mage_Reports_Model_Resource_Event_Collection extends Mage_Core_Model_Resource_Db_Collection_Abstract
 {
     /**
-     * Store Ids
-     *
      * @var array<int|string|null>|null
      */
     protected ?array $_storeIds = null;
@@ -71,7 +69,7 @@ class Mage_Reports_Model_Resource_Event_Collection extends Mage_Core_Model_Resou
             ->where('subject_id = ?', $subjectId)
             ->where('subtype = ?', $subtype)
             ->where('store_id IN(?)', $stores);
-        if ($ignore) {
+        if ($ignore !== []) {
             $select->where('object_id NOT IN(?)', $ignore);
         }
         $select->group('object_id')

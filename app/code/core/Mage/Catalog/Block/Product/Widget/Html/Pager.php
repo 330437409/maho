@@ -24,14 +24,8 @@ class Mage_Catalog_Block_Product_Widget_Html_Pager extends Mage_Page_Block_Html_
      */
     protected ?int $_collectionSize = null;
 
-    /**
-     * Current page
-     */
     protected ?int $_currentPage = null;
 
-    /**
-     * Last page
-     */
     protected ?int $_lastPage = null;
 
     /**
@@ -159,7 +153,7 @@ class Mage_Catalog_Block_Product_Widget_Html_Pager extends Mage_Page_Block_Html_
     #[\Override]
     public function isFirstPage(): bool
     {
-        return $this->getCurrentPage() == 1;
+        return $this->getCurrentPage() === 1;
     }
 
     /**

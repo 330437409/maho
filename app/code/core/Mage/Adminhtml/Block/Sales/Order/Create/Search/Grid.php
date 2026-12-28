@@ -20,7 +20,6 @@ declare(strict_types=1);
 class Mage_Adminhtml_Block_Sales_Order_Create_Search_Grid extends Mage_Adminhtml_Block_Widget_Grid
 {
     /**
-     * Mage_Adminhtml_Block_Sales_Order_Create_Search_Grid constructor.
      * @throws Exception
      */
     public function __construct()
@@ -59,7 +58,7 @@ class Mage_Adminhtml_Block_Sales_Order_Create_Search_Grid extends Mage_Adminhtml
         // Set custom filter for in product flag
         if ($column->getId() === 'in_products') {
             $productIds = $this->_getSelectedProducts();
-            if (empty($productIds)) {
+            if ($productIds === []) {
                 $productIds = 0;
             }
             if ($column->getFilter()->getValue()) {

@@ -49,8 +49,6 @@ abstract class Mage_Eav_Model_Entity_Attribute_Abstract extends Mage_Core_Model_
     protected ?Mage_Eav_Model_Entity_Attribute_Source_Abstract $_source = null;
 
     /**
-     * Attribute id cache
-     *
      * @var array<string, ?int>
      */
     protected array $_attributeIdCache            = [];
@@ -382,7 +380,7 @@ abstract class Mage_Eav_Model_Entity_Attribute_Abstract extends Mage_Core_Model_
         if ($this->getFrontendInput() === 'boolean') {
             return 'eav/entity_attribute_source_boolean';
         }
-        return (string) $this->getEntity()->getDefaultAttributeSourceModel();
+        return $this->getEntity()->getDefaultAttributeSourceModel();
     }
 
     #[\Deprecated(message: 'since 26.1 use getDefaultSourceModel() instead')]

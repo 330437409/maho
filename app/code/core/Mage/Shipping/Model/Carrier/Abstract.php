@@ -11,8 +11,6 @@
 declare(strict_types=1);
 
 /**
- * Class Mage_Shipping_Model_Carrier_Abstract
- *
  * @package    Mage_Shipping
  *
  * @method array<int|string, string> getAllowedMethods()
@@ -79,7 +77,7 @@ abstract class Mage_Shipping_Model_Carrier_Abstract extends \Maho\DataObject
     /**
      * Rate result data
      */
-    protected Mage_Shipping_Model_Rate_Result|Mage_Shipping_Model_Tracking_Result|null $_result = null;
+    protected ?Mage_Shipping_Model_Rate_Result $_result = null;
 
     /**
      * Retrieve information from carrier configuration
@@ -187,7 +185,7 @@ abstract class Mage_Shipping_Model_Carrier_Abstract extends \Maho\DataObject
             }
         }
 
-        return empty($containersFiltered) ? $containersAll : $containersFiltered;
+        return $containersFiltered === [] ? $containersAll : $containersFiltered;
     }
 
     /**
@@ -314,7 +312,7 @@ abstract class Mage_Shipping_Model_Carrier_Abstract extends \Maho\DataObject
         }
         $freeRate = null;
 
-        if ($this->_result instanceof Mage_Shipping_Model_Rate_Result) {
+        if ($this->_result) {
             foreach ($this->_result->getAllRates() as $item) {
                 if ($item instanceof Mage_Shipping_Model_Rate_Result_Method && $item->getMethod() == $freeMethod) {
                     $freeRate = $item;
@@ -405,7 +403,7 @@ abstract class Mage_Shipping_Model_Carrier_Abstract extends \Maho\DataObject
             $handlingAction = self::HANDLING_ACTION_PERORDER;
         }
 
-        return $handlingAction == self::HANDLING_ACTION_PERPACKAGE
+        return $handlingAction === self::HANDLING_ACTION_PERPACKAGE
             ? $this->_getPerpackagePrice($cost, $handlingType, $handlingFee)
             : $this->_getPerorderPrice($cost, $handlingType, $handlingFee);
     }
@@ -415,7 +413,7 @@ abstract class Mage_Shipping_Model_Carrier_Abstract extends \Maho\DataObject
      */
     protected function _getPerpackagePrice(float $cost, string $handlingType, float $handlingFee): float
     {
-        if ($handlingType == self::HANDLING_TYPE_PERCENT) {
+        if ($handlingType === self::HANDLING_TYPE_PERCENT) {
             return ($cost + ($cost * $handlingFee / 100)) * $this->_numBoxes;
         }
 
@@ -427,7 +425,7 @@ abstract class Mage_Shipping_Model_Carrier_Abstract extends \Maho\DataObject
      */
     protected function _getPerorderPrice(float $cost, string $handlingType, float $handlingFee): float
     {
-        if ($handlingType == self::HANDLING_TYPE_PERCENT) {
+        if ($handlingType === self::HANDLING_TYPE_PERCENT) {
             return ($cost * $this->_numBoxes) + ($cost * $this->_numBoxes * $handlingFee / 100);
         }
 

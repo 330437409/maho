@@ -32,6 +32,19 @@ abstract class Mage_Core_Block_Abstract extends \Maho\DataObject
     public const string CACHE_TAGS_DATA_KEY = 'cache_tags';
 
     /**
+     * Whether the cache entry of a block around this one can hold the output of this block.
+     *
+     * Set it to false when the output depends on the visitor or the request, such as a customer
+     * group, a currency or a page number. The block can still have a cache entry of its own.
+     */
+    protected bool $_isCacheableInParent = true;
+
+    /**
+     * How many blocks with $_isCacheableInParent = false rendered in this request
+     */
+    private static int $uncacheableInParentCount = 0;
+
+    /**
      * Block name in layout
      */
     protected string $_nameInLayout = '';
@@ -99,9 +112,6 @@ abstract class Mage_Core_Block_Abstract extends \Maho\DataObject
      */
     protected bool $_isAnonymous = false;
 
-    /**
-     * Parent block
-     */
     protected ?Mage_Core_Block_Abstract $_parentBlock = null;
 
     /**
@@ -246,7 +256,7 @@ abstract class Mage_Core_Block_Abstract extends \Maho\DataObject
      */
     public function setIsAnonymous(bool $flag): static
     {
-        $this->_isAnonymous = (bool) $flag;
+        $this->_isAnonymous = $flag;
         return $this;
     }
 
@@ -534,7 +544,7 @@ abstract class Mage_Core_Block_Abstract extends \Maho\DataObject
         if ($block->getIsAnonymous()) {
             $this->setChild('', $block);
             $name = $block->getNameInLayout();
-        } elseif ($alias != '') {
+        } elseif ($alias !== '') {
             $this->setChild($alias, $block);
             $name = $block->getNameInLayout();
         } else {
@@ -568,7 +578,7 @@ abstract class Mage_Core_Block_Abstract extends \Maho\DataObject
                 }
             }
 
-            $this->_sortInstructions[$name] = [$siblingName, (bool) $after, $key !== false];
+            $this->_sortInstructions[$name] = [$siblingName, $after, $key !== false];
         }
 
         return $this;
@@ -741,9 +751,16 @@ abstract class Mage_Core_Block_Abstract extends \Maho\DataObject
             }
             $html = $this->_loadCache();
             if ($html === false) {
+                $uncacheableInParentCount = self::$uncacheableInParentCount;
                 $this->_beforeToHtml();
                 $html = $this->_toHtml();
-                $this->_saveCache($html);
+                if ($uncacheableInParentCount === self::$uncacheableInParentCount) {
+                    $this->_saveCache($html);
+                }
+            }
+            // Also when this block comes from its own cache entry
+            if (!$this->_isCacheableInParent) {
+                self::$uncacheableInParentCount++;
             }
             $html = $this->_afterToHtml($html);
 
@@ -927,7 +944,7 @@ abstract class Mage_Core_Block_Abstract extends \Maho\DataObject
     {
         $svg = $this->getIconSvg($name, $variant);
 
-        if ($attributes) {
+        if ($attributes !== []) {
             $attributesSearch = $attributesReplace = [];
             foreach ($attributes as $key => $value) {
                 $attributesSearch[] = "/$key=\".*?\"/";
@@ -1153,7 +1170,7 @@ abstract class Mage_Core_Block_Abstract extends \Maho\DataObject
         if ($tagsCache) {
             $tags = json_decode($tagsCache);
         }
-        if (!isset($tags) || !is_array($tags) || empty($tags)) {
+        if (!isset($tags) || !is_array($tags) || $tags === []) {
             $tags = $this->hasData(self::CACHE_TAGS_DATA_KEY) ? $this->getData(self::CACHE_TAGS_DATA_KEY) : [];
             if (!in_array(self::CACHE_GROUP, $tags)) {
                 $tags[] = self::CACHE_GROUP;

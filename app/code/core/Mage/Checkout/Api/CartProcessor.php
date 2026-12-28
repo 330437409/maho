@@ -28,8 +28,8 @@ use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
  */
 final class CartProcessor extends \Maho\ApiPlatform\Processor
 {
-    private CartMapper $cartMapper;
-    private \Mage_Checkout_Service_Cart $cartService;
+    private readonly CartMapper $cartMapper;
+    private readonly \Mage_Checkout_Service_Cart $cartService;
 
     public function __construct(Security $security)
     {
@@ -542,8 +542,6 @@ final class CartProcessor extends \Maho\ApiPlatform\Processor
     }
 
     /**
-     * Apply gift card to cart
-     *
      * @param CartContext $context
      * @param CartUriVariables $uriVariables
      */
@@ -559,8 +557,6 @@ final class CartProcessor extends \Maho\ApiPlatform\Processor
     }
 
     /**
-     * Remove gift card from cart
-     *
      * @param CartContext $context
      * @param CartUriVariables $uriVariables
      */

@@ -12,10 +12,10 @@ declare(strict_types=1);
 
 namespace Maho\ApiPlatform\EventListener;
 
+use Maho\ApiPlatform\Http\ErrorResponse;
 use Maho\ApiPlatform\Http\RequestPath;
 use Maho\ApiPlatform\Security\OperationAccessChecker;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
-use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
@@ -45,12 +45,12 @@ use Symfony\Component\HttpKernel\KernelEvents;
  */
 #[AsEventListener(event: KernelEvents::REQUEST, method: 'onRequest', priority: 6)]
 #[AsEventListener(event: KernelEvents::RESPONSE, method: 'onResponse')]
-final class McpAuthChallengeListener
+final readonly class McpAuthChallengeListener
 {
     /** Set by McpDispatchProvider when a tool is refused for want of a token. */
     public const string ATTRIBUTE_AUTH_REQUIRED = '_maho_mcp_auth_required';
 
-    public function __construct(private readonly OperationAccessChecker $accessChecker) {}
+    public function __construct(private OperationAccessChecker $accessChecker) {}
 
     /**
      * Runs after the firewall, so an authenticated caller is already known.
@@ -87,11 +87,12 @@ final class McpAuthChallengeListener
         $response->headers->set('WWW-Authenticate', $this->challengeHeader());
     }
 
-    private function challenge(string $message): JsonResponse
+    private function challenge(string $message): ErrorResponse
     {
-        return new JsonResponse(
-            ['error' => 'unauthorized', 'message' => $message],
+        return new ErrorResponse(
             Response::HTTP_UNAUTHORIZED,
+            'unauthorized',
+            $message,
             ['WWW-Authenticate' => $this->challengeHeader()],
         );
     }

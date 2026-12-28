@@ -164,7 +164,7 @@ class Mage_Sales_Model_Quote extends Mage_Core_Model_Abstract
      */
     public function setForcedCurrency(Mage_Directory_Model_Currency $currency): static
     {
-        $baseCode = (string) $this->getStore()->getBaseCurrencyCode();
+        $baseCode = $this->getStore()->getBaseCurrencyCode();
         $code = (string) $currency->getCode();
 
         if (Mage::helper('directory')->getRate($baseCode, $code) === null) {
@@ -271,7 +271,7 @@ class Mage_Sales_Model_Quote extends Mage_Core_Model_Abstract
         if ($customer instanceof Mage_Customer_Model_Customer) {
             $customerId = (int) $customer->getId();
         } else {
-            $customerId = (int) $customer;
+            $customerId = $customer;
         }
         // A customer with no id has no cart, and a guest cart can hold customer_id 0
         if ($customerId) {
@@ -840,7 +840,7 @@ class Mage_Sales_Model_Quote extends Mage_Core_Model_Abstract
                 }
             }
         }
-        if (!empty($errors)) {
+        if ($errors !== []) {
             Mage::throwException(implode("\n", $errors));
         }
 
@@ -883,11 +883,10 @@ class Mage_Sales_Model_Quote extends Mage_Core_Model_Abstract
             $newItem = true;
         }
 
-        /**
-         * We can't modify existing child items
-         */
+        // A saved child item keeps its qty and its product. The order shows the options of the last add
         if ($item->getId() && $product->getParentProductId()) {
-            return $item;
+            // The cart saves the options of a changed item only, and setOptions() does not mark the item as changed
+            return $item->setOptions($product->getCustomOptions())->setDataChanges(true);
         }
 
         $item->setOptions($product->getCustomOptions())
@@ -1391,11 +1390,26 @@ class Mage_Sales_Model_Quote extends Mage_Core_Model_Abstract
         } elseif (!is_string($message)) {
             return $this;
         }
-        if ($message == $text) {
+        if ($message === $text) {
             unset($messages[$type]);
             $this->setData('messages', $messages);
         }
         return $this;
+    }
+
+    /**
+     * The grand total that the page showed to the customer, or null when the flow shows none. Mage_Sales_Service_Order
+     * refuses the order when the total is a different one. This value is not saved.
+     */
+    public function getShownTotal(): ?float
+    {
+        $value = $this->getData('shown_total');
+        return $value === null ? null : (float) $value;
+    }
+
+    public function setShownTotal(?float $value): static
+    {
+        return $this->setData('shown_total', $value);
     }
 
     /**
@@ -1446,7 +1460,7 @@ class Mage_Sales_Model_Quote extends Mage_Core_Model_Abstract
                 break;
             }
         }
-        return $countItems == 0 ? false : $isVirtual;
+        return $countItems === 0 ? false : $isVirtual;
     }
 
     /**

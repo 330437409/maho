@@ -17,14 +17,14 @@ declare(strict_types=1);
  */
 class Mage_Catalog_Block_Product_List extends Mage_Catalog_Block_Product_Abstract
 {
+    #[\Override]
+    protected bool $_isCacheableInParent = false;
+
     /**
      * Default toolbar block name
      */
     protected string $_defaultToolbarBlock = 'catalog/product_list_toolbar';
 
-    /**
-     * Product Collection
-     */
     protected ?Mage_Catalog_Model_Resource_Product_Collection $_productCollection = null;
 
     /**

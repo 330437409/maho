@@ -58,14 +58,8 @@ class Template
      */
     protected array $_templateVars = [];
 
-    /**
-     * Template processor
-     */
     protected ?\Closure $_templateProcessor = null;
 
-    /**
-     * Include processor
-     */
     protected ?\Closure $_includeProcessor = null;
 
     /**
@@ -167,7 +161,7 @@ class Template
      */
     public function varDirective(array $construction): string
     {
-        if (count($this->_templateVars) == 0) {
+        if (count($this->_templateVars) === 0) {
             // If template preprocessing
             return $construction[0];
         }
@@ -229,7 +223,7 @@ class Template
      */
     public function dependDirective(array $construction): string
     {
-        if (count($this->_templateVars) == 0) {
+        if (count($this->_templateVars) === 0) {
             // If template preprocessing
             return $construction[0];
         }
@@ -245,7 +239,7 @@ class Template
      */
     public function ifDirective(array $construction): string
     {
-        if (count($this->_templateVars) == 0) {
+        if (count($this->_templateVars) === 0) {
             return $construction[0];
         }
 
@@ -294,7 +288,7 @@ class Template
             $stackVars = $tokenizer->tokenize();
             $last = 0;
             for ($i = 0; $i < count($stackVars); $i++) {
-                if ($i == 0 && isset($this->_templateVars[$stackVars[$i]['name']])) {
+                if ($i === 0 && isset($this->_templateVars[$stackVars[$i]['name']])) {
                     // Getting of template value
                     $stackVars[$i]['variable'] = & $this->_templateVars[$stackVars[$i]['name']];
                 } elseif (isset($stackVars[$i - 1]['variable']) && $stackVars[$i - 1]['variable'] instanceof DataObject) {

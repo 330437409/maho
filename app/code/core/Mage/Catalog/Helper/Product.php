@@ -61,6 +61,19 @@ class Mage_Catalog_Helper_Product extends Mage_Core_Helper_Url
     }
 
     /**
+     * The label of the price that the store crosses out. A regular price and a price of the history need different labels.
+     */
+    public function getCrossedOutPriceLabel(Mage_Catalog_Model_Product $product): string
+    {
+        $periodDays = $product->getCrossedOutPricePeriodDays();
+        return match ($periodDays) {
+            null => $this->__('Regular Price:'),
+            0 => $this->__('Lowest recorded price before the reduction:'),
+            default => $this->__('Lowest price in the %d days before the reduction:', $periodDays),
+        };
+    }
+
+    /**
      * Retrieve product view page url including provided category Id
      */
     public function getFullProductUrl(int $productId, ?int $categoryId = null): string
@@ -155,7 +168,7 @@ class Mage_Catalog_Helper_Product extends Mage_Core_Helper_Url
     public function isVisibleInStore(Mage_Catalog_Model_Product $product, int $storeId): bool
     {
         return $this->canShow($product)
-            && in_array((int) Mage::app()->getStore($storeId)->getWebsiteId(), array_map(intval(...), $product->getWebsiteIds()), true);
+            && in_array(Mage::app()->getStore($storeId)->getWebsiteId(), array_map(intval(...), $product->getWebsiteIds()), true);
     }
 
     /**

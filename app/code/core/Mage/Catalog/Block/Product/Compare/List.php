@@ -30,9 +30,6 @@ class Mage_Catalog_Block_Product_Compare_List extends Mage_Catalog_Block_Product
     #[\Override]
     protected bool $_useLinkForAsLowAs = false;
 
-    /**
-     * Customer id
-     */
     protected ?int $_customerId = null;
 
     /**
@@ -106,7 +103,7 @@ class Mage_Catalog_Block_Product_Compare_List extends Mage_Catalog_Block_Product
         } else {
             $value = $product->getData($attribute->getAttributeCode());
         }
-        return ((string) $value == '') ? Mage::helper('catalog')->__('No') : $value;
+        return ((string) $value === '') ? Mage::helper('catalog')->__('No') : $value;
     }
 
     public function getPrintUrl(): string

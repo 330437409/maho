@@ -77,9 +77,6 @@ class Mage_Tax_Model_Sales_Total_Quote_Tax extends Mage_Sales_Model_Quote_Addres
      */
     protected ?Mage_Weee_Helper_Data $_weeeHelper = null;
 
-    /**
-     * Class constructor
-     */
     public function __construct()
     {
         $this->setCode('tax');
@@ -1410,7 +1407,7 @@ class Mage_Tax_Model_Sales_Total_Quote_Tax extends Mage_Sales_Model_Quote_Addres
         $isWeeeTaxAlreadyIncluded = $this->_weeeHelper->isTaxIncluded($this->_store);
 
         $sameRateAsStore = $this->_helper->isCrossBorderTradeEnabled($this->_store)
-                || ($rate == $this->_calculator->getStoreRateForItem($item));
+                || ($rate === $this->_calculator->getStoreRateForItem($item));
         if ($sameRateAsStore && $isWeeeTaxAlreadyIncluded) {
             if (!$discountAmount || $discountAmount <= 0) {
                 //We want to skip the re calculation and return the difference
@@ -1433,7 +1430,6 @@ class Mage_Tax_Model_Sales_Total_Quote_Tax extends Mage_Sales_Model_Quote_Addres
     protected function _deltaRound(float $price, string $rate, ?bool $direction, string $type = 'regular'): float
     {
         if ($price) {
-            $rate = (string) $rate;
             $type = $type . $direction;
             // initialize the delta to a small number to avoid non-deterministic behavior with rounding of 0.5
             $delta = $this->_roundingDeltas[$type][$rate] ?? 0.000001;

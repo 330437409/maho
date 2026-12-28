@@ -25,6 +25,7 @@ jobs:
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: 8.5
+          coverage: none
           tools: phpdoc
 
       - name: Checkout code
@@ -47,6 +48,11 @@ jobs:
       # The packages list every class, and each element links to its source on GitHub
       - name: Delete the pages of the files
         run: rm -rf .github/phpdoc/files .github/phpdoc/indices
+
+      # Without a 404 page, Cloudflare Pages answers every unknown URL with the home page and a status 200.
+      # The relative links on that page then lead crawlers to an endless number of false URLs.
+      - name: Add the 404 page
+        run: cp .github/phpdoc-404.html .github/phpdoc/404.html
 
       - name: Publish to Cloudflare Pages
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3

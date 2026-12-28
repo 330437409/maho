@@ -20,7 +20,7 @@ abstract class Maho_ContentNegotiation_Model_Renderer_AbstractRenderer implement
 
     protected function __(string $text, mixed ...$args): string
     {
-        return (string) Mage::helper('contentnegotiation')->__($text, ...$args);
+        return Mage::helper('contentnegotiation')->__($text, ...$args);
     }
 
     protected function heading(string $title, string $description = ''): string
@@ -90,7 +90,7 @@ abstract class Maho_ContentNegotiation_Model_Renderer_AbstractRenderer implement
 
     protected function formatPrice(float $price): string
     {
-        return $this->text((string) Mage::app()->getStore()->formatPrice($price, false));
+        return $this->text(Mage::app()->getStore()->formatPrice($price, false));
     }
 
     /**
@@ -99,6 +99,19 @@ abstract class Maho_ContentNegotiation_Model_Renderer_AbstractRenderer implement
     protected function displayPrice(Mage_Catalog_Model_Product $product, float $price): float
     {
         return Mage::helper('structureddata')->getDisplayPrice($product, $price);
+    }
+
+    /**
+     * The message that replaces the price when the Minimum Advertised Price hides it, or an empty string.
+     */
+    protected function hiddenPriceMessage(Mage_Catalog_Model_Product $product): string
+    {
+        $helper = Mage::helper('catalog');
+        if (!$helper->canApplyMsrp($product)) {
+            return '';
+        }
+
+        return $this->text($helper->getMsrpPriceMessage($product) ?: $helper->__('Click for price'));
     }
 
     protected function availabilityLabel(Mage_Catalog_Model_Product $product): string
@@ -123,7 +136,8 @@ abstract class Maho_ContentNegotiation_Model_Renderer_AbstractRenderer implement
             $rows[] = [
                 $this->link((string) $product->getName(), $product->getProductUrl()),
                 $this->cell((string) $product->getSku()),
-                $this->formatPrice($this->displayPrice($product, (float) $product->getFinalPrice())),
+                $this->cell($this->hiddenPriceMessage($product))
+                    ?: $this->formatPrice($this->displayPrice($product, (float) $product->getFinalPrice())),
                 $this->availabilityLabel($product),
             ];
         }

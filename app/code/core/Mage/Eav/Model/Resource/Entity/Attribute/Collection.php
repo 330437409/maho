@@ -100,7 +100,7 @@ class Mage_Eav_Model_Resource_Entity_Attribute_Collection extends Mage_Core_Mode
     public function setAttributeSetFilter(array|int|string|null $setId): static
     {
         if (is_array($setId)) {
-            if (!empty($setId)) {
+            if ($setId !== []) {
                 // Use a subquery instead of JOIN+GROUP BY to avoid ONLY_FULL_GROUP_BY violations
                 $adapter = $this->getConnection();
                 $subquery = $adapter->select()
@@ -265,7 +265,7 @@ class Mage_Eav_Model_Resource_Entity_Attribute_Collection extends Mage_Core_Mode
      */
     public function addSetInfo(bool $flag = true): static
     {
-        $this->_addSetInfoFlag = (bool) $flag;
+        $this->_addSetInfoFlag = $flag;
         return $this;
     }
 
@@ -289,8 +289,8 @@ class Mage_Eav_Model_Resource_Entity_Attribute_Collection extends Mage_Core_Mode
                         ['attribute_id', 'attribute_set_id', 'attribute_group_id', 'sort_order'],
                     )
                     ->joinLeft(
-                        ['group' => $this->getTable('eav/attribute_group')],
-                        'entity.attribute_group_id = group.attribute_group_id',
+                        ['attribute_group' => $this->getTable('eav/attribute_group')],
+                        'entity.attribute_group_id = attribute_group.attribute_group_id',
                         ['group_sort_order' => 'sort_order'],
                     )
                     ->where('attribute_id IN (?)', $attributeIds);

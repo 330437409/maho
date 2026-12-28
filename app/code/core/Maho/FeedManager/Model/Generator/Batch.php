@@ -66,6 +66,8 @@ class Maho_FeedManager_Model_Generator_Batch
         $this->_platform = Maho_FeedManager_Model_Platform::getAdapter($feed->getPlatform());
         $this->_mapper = Mage::getModel('feedmanager/mapper', $feed);
         $this->_configureMapperFromBuilder();
+        // Before the lock, because a failure after it leaves a running log
+        $this->_checkDynamicRules();
 
         // Generate unique job ID
         $this->_jobId = 'feed_' . $feed->getId() . '_' . uniqid();
@@ -361,7 +363,7 @@ class Maho_FeedManager_Model_Generator_Batch
                 'file_url' => (string) Mage::helper('feedmanager')->getFeedUrl($this->_feed),
                 'product_count' => (int) $this->_state['product_count'],
                 'total_products' => (int) $this->_state['total_products'],
-                'file_size' => (int) $fileSize,
+                'file_size' => $fileSize,
                 'file_size_formatted' => (string) Mage::helper('feedmanager')->formatFileSize($fileSize),
                 'message' => "Feed generated successfully with {$this->_state['product_count']} products",
                 'errors' => array_values(array_map(strval(...), $this->_errors)),
@@ -555,7 +557,7 @@ class Maho_FeedManager_Model_Generator_Batch
             return false;
         }
 
-        return !empty($this->_state);
+        return $this->_state !== [];
     }
 
     /**

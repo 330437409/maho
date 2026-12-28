@@ -130,7 +130,7 @@ class Maho_FeedManager_Adminhtml_Feedmanager_FeedController extends Mage_Adminht
                 $conditionsArray = $this->_buildConditionsArray($conditionsData);
                 $feed->addData($data);
 
-                if (!empty($conditionsArray)) {
+                if ($conditionsArray !== []) {
                     $feed->getConditions()->setConditions([])->loadArray($conditionsArray);
                 }
             } else {
@@ -178,7 +178,7 @@ class Maho_FeedManager_Adminhtml_Feedmanager_FeedController extends Mage_Adminht
     {
         $arr = $this->_convertFlatToRecursive($conditionsData);
 
-        if (empty($arr) || !isset($arr[1])) {
+        if ($arr === [] || !isset($arr[1])) {
             return [];
         }
 
@@ -382,7 +382,7 @@ class Maho_FeedManager_Adminhtml_Feedmanager_FeedController extends Mage_Adminht
             $mapper->setMappingsFromCsvColumns($columnsData);
 
             // Get sample products
-            $collection = $this->_getPreviewCollection($previewCount);
+            $collection = $this->_getPreviewProducts($feed, $previewCount);
 
             $output = [];
 
@@ -429,34 +429,39 @@ class Maho_FeedManager_Adminhtml_Feedmanager_FeedController extends Mage_Adminht
                 $feed->load($feedId);
             }
             $structureData = $structure ? Mage::helper('core')->jsonDecode($structure) : [];
-
-            $rootKey = $feed->getJsonRootKey() ?: 'products';
-
-            if (empty($structureData)) {
-                $this->getResponse()->setBodyJson([
-                    'success' => true,
-                    'preview' => json_encode([$rootKey => []], JSON_PRETTY_PRINT),
-                    'count' => 0,
-                ]);
-                return;
+            // The format that the form shows, which can differ from the saved one
+            $format = $this->getRequest()->getParam('file_format');
+            if (in_array($format, ['json', 'jsonl'], true)) {
+                $feed->setFileFormat($format);
             }
 
             // Use Mapper for value extraction
             $mapper = Mage::getModel('feedmanager/mapper', $feed);
 
             // Get sample products
-            $collection = $this->_getPreviewCollection($previewCount);
+            $collection = $this->_getPreviewProducts($feed, $previewCount);
 
             $products = [];
             foreach ($collection as $product) {
-                $products[] = $mapper->mapProductToJsonStructure($product, $structureData);
+                // An empty builder gives the default fields, as the generation does
+                $products[] = $structureData
+                    ? $mapper->mapProductToJsonStructure($product, $structureData)
+                    : $mapper->mapProduct($product);
             }
 
-            $output = [$rootKey => $products];
+            // A JSONL file has one product on each line
+            $isJsonl = $feed->getFileFormat() === 'jsonl';
+            $preview = $isJsonl
+                ? implode("\n", array_map(
+                    static fn(array $row): string => json_encode($row, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR),
+                    $products,
+                ))
+                : json_encode([$feed->getJsonRootKey() ?: 'products' => $products], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
 
             $this->getResponse()->setBodyJson([
                 'success' => true,
-                'preview' => json_encode($output, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE),
+                'preview' => $preview,
+                'format' => $isJsonl ? 'jsonl' : 'json',
                 'count' => count($products),
             ]);
 
@@ -498,7 +503,7 @@ class Maho_FeedManager_Adminhtml_Feedmanager_FeedController extends Mage_Adminht
             $mapper = Mage::getModel('feedmanager/mapper', $feed);
 
             // Get sample products
-            $collection = $this->_getPreviewCollection($previewCount);
+            $collection = $this->_getPreviewProducts($feed, $previewCount);
 
             $xml = '';
 
@@ -534,26 +539,15 @@ class Maho_FeedManager_Adminhtml_Feedmanager_FeedController extends Mage_Adminht
     }
 
     /**
-     * Get product collection for preview with media gallery loaded
+     * @return list<Mage_Catalog_Model_Product>
      */
-    protected function _getPreviewCollection(int $limit = 3): Mage_Catalog_Model_Resource_Product_Collection
+    protected function _getPreviewProducts(Maho_FeedManager_Model_Feed $feed, int $limit): array
     {
-        $collection = Mage::getResourceModel('catalog/product_collection')
-            ->addAttributeToSelect('*')
-            ->setPageSize($limit);
-
-        // Load and attach media gallery to each product
-        $mediaGalleryAttribute = Mage::getSingleton('eav/config')
-            ->getAttribute(Mage_Catalog_Model_Product::ENTITY, 'media_gallery');
-
-        if ($mediaGalleryAttribute && $mediaGalleryAttribute->getId()) {
-            $mediaBackend = $mediaGalleryAttribute->getBackend();
-            foreach ($collection as $product) {
-                $mediaBackend->afterLoad($product);
-            }
+        if (!$feed->getStoreId()) {
+            $feed->setStoreId((int) Mage::app()->getDefaultStoreView()->getId());
         }
 
-        return $collection;
+        return Mage::getModel('feedmanager/generator')->getSampleProducts($feed, $limit);
     }
 
     /**
@@ -729,7 +723,7 @@ class Maho_FeedManager_Adminhtml_Feedmanager_FeedController extends Mage_Adminht
         $feedIds = $this->getRequest()->getParam('feed_ids');
         $status = (int) $this->getRequest()->getParam('status');
 
-        if (!is_array($feedIds) || empty($feedIds)) {
+        if (!is_array($feedIds) || $feedIds === []) {
             $this->_getSession()->addError($this->__('Please select feeds.'));
             $this->_redirect('*/*/');
             return;
@@ -758,7 +752,7 @@ class Maho_FeedManager_Adminhtml_Feedmanager_FeedController extends Mage_Adminht
     {
         $feedIds = $this->getRequest()->getParam('feed_ids');
 
-        if (!is_array($feedIds) || empty($feedIds)) {
+        if (!is_array($feedIds) || $feedIds === []) {
             $this->_getSession()->addError($this->__('Please select feeds to delete.'));
             $this->_redirect('*/*/');
             return;
@@ -787,7 +781,7 @@ class Maho_FeedManager_Adminhtml_Feedmanager_FeedController extends Mage_Adminht
     {
         $feedIds = $this->getRequest()->getParam('feed_ids');
 
-        if (!is_array($feedIds) || empty($feedIds)) {
+        if (!is_array($feedIds) || $feedIds === []) {
             $this->_getSession()->addError($this->__('Please select feeds to generate.'));
             $this->_redirect('*/*/');
             return;
@@ -1040,7 +1034,7 @@ class Maho_FeedManager_Adminhtml_Feedmanager_FeedController extends Mage_Adminht
         }
 
         $this->getResponse()->setBodyJson([
-            'success' => !empty($jobs),
+            'success' => $jobs !== [],
             'jobs' => $jobs,
             'errors' => $errors,
             'message' => $this->__('Initialized %d feed(s) for generation', count($jobs)),

@@ -30,9 +30,6 @@ class Mage_Api2_Model_Acl_Filter
      */
     protected ?Mage_Api2_Model_Resource $_resource = null;
 
-    /**
-     * Object constructor
-     */
     public function __construct(Mage_Api2_Model_Resource $resource)
     {
         $this->_resource = $resource;
@@ -119,7 +116,7 @@ class Mage_Api2_Model_Acl_Filter
             $allowedAttrs   = $this->getAllowedAttributes(Mage_Api2_Model_Resource::OPERATION_ATTRIBUTE_READ);
             $requestedAttrs = $this->_resource->getRequest()->getRequestedAttributes();
 
-            if ($requestedAttrs) {
+            if ($requestedAttrs !== []) {
                 foreach ($allowedAttrs as $allowedAttr) {
                     if (in_array($allowedAttr, $requestedAttrs)) {
                         $this->_attributesToInclude[] = $allowedAttr;

@@ -236,7 +236,7 @@ class Mage_Adminhtml_Block_Catalog_Product_Edit_Tab_Options_Option extends Mage_
                             );
                             $value['optionValues'][$i]['scopeTitleDisabled'] = is_null($optionValue->getStoreTitle())
                                 ? 'disabled' : null;
-                            if ($scope == Mage_Core_Model_Store::PRICE_SCOPE_WEBSITE) {
+                            if ($scope === Mage_Core_Model_Store::PRICE_SCOPE_WEBSITE) {
                                 $value['optionValues'][$i]['checkboxScopePrice'] = $this->getCheckboxScopeHtml(
                                     $optionValue->getOptionId(),
                                     'price',
@@ -259,7 +259,7 @@ class Mage_Adminhtml_Block_Catalog_Product_Edit_Tab_Options_Option extends Mage_
                     $value['image_size_x'] = $option->getImageSizeX();
                     $value['image_size_y'] = $option->getImageSizeY();
                     if ($this->getProduct()->getStoreId() != '0'
-                        && $scope == Mage_Core_Model_Store::PRICE_SCOPE_WEBSITE
+                        && $scope === Mage_Core_Model_Store::PRICE_SCOPE_WEBSITE
                     ) {
                         $value['checkboxScopePrice'] = $this->getCheckboxScopeHtml(
                             $option->getOptionId(),
@@ -289,13 +289,11 @@ class Mage_Adminhtml_Block_Catalog_Product_Edit_Tab_Options_Option extends Mage_
             $selectNameHtml = '[values][' . $selectId . ']';
             $selectIdHtml = 'select_' . $selectId . '_';
         }
-        $checkbox = '<input type="checkbox" id="' . $this->getFieldId() . '_' . $id . '_'
-            . $selectIdHtml . $name . '_use_default" class="product-option-scope-checkbox" name="'
+        $checkboxId = $this->getFieldId() . '_' . $id . '_' . $selectIdHtml . $name . '_use_default';
+        $checkbox = '<input type="checkbox" id="' . $checkboxId . '" class="product-option-scope-checkbox" name="'
             . $this->getFieldName() . '[' . $id . ']' . $selectNameHtml . '[scope][' . $name . ']" value="1" '
             . $checkedHtml . '>';
-        $checkbox .= '<label class="normal" for="' . $this->getFieldId() . '_' . $id . '_'
-            . $selectIdHtml . $name . '_use_default">' . $this->__('Use Default Value') . '</label>';
-        return $checkbox;
+        return Mage::helper('adminhtml')->getScopePillHtml($checkbox, checkboxId: $checkboxId);
     }
 
     public function getPriceValue(?float $value, ?string $type): ?string

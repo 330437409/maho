@@ -14,26 +14,31 @@ uses(Tests\MahoBackendTestCase::class);
 
 const NEWSLETTER_TEST_PREFIX = 'queue-send-test';
 
-function makeNewsletterCampaign(int $recipients, ?string $startAt = 'now', int $status = Mage_Newsletter_Model_Queue::STATUS_SENDING): Mage_Newsletter_Model_Queue
-{
+function makeNewsletterCampaign(
+    int $recipients,
+    ?string $startAt = 'now',
+    int $status = Mage_Newsletter_Model_Queue::STATUS_SENDING,
+    int $type = Mage_Newsletter_Model_Template::TYPE_HTML,
+    string $text = '<p>Hello</p>',
+): Mage_Newsletter_Model_Queue {
     /** @var Mage_Newsletter_Model_Template $template */
     $template = Mage::getModel('newsletter/template');
     $template->setTemplateCode(NEWSLETTER_TEST_PREFIX . ' ' . uniqid())
-        ->setTemplateType(Mage_Newsletter_Model_Template::TYPE_HTML)
+        ->setTemplateType($type)
         ->setTemplateSubject('Campaign')
         ->setTemplateSenderName('Shop')
         ->setTemplateSenderEmail('shop@example.com')
-        ->setTemplateText('<p>Hello</p>')
+        ->setTemplateText($text)
         ->save();
 
     /** @var Mage_Newsletter_Model_Queue $queue */
     $queue = Mage::getModel('newsletter/queue');
     $queue->setTemplateId($template->getId())
-        ->setNewsletterType(Mage_Newsletter_Model_Template::TYPE_HTML)
+        ->setNewsletterType($type)
         ->setNewsletterSubject('Campaign')
         ->setNewsletterSenderName('Shop')
         ->setNewsletterSenderEmail('shop@example.com')
-        ->setNewsletterText('<p>Hello</p>')
+        ->setNewsletterText($text)
         ->setQueueStatus($status)
         ->setQueueStartAt($startAt === null ? null : Mage::app()->getLocale()->formatDateForDb($startAt))
         ->save();
@@ -101,13 +106,13 @@ function newsletterLinkRows(int $queueId): array
     );
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     QueueManager::reset();
     clearQueueTable();
     Mage::app()->getStore()->setConfig(Mage_Newsletter_Helper_Data::XML_PATH_SEND_BATCH_SIZE, '2');
 });
 
-afterEach(function () {
+afterEach(function (): void {
     clearQueueTable();
     QueueManager::reset();
 
@@ -124,7 +129,7 @@ afterEach(function () {
     }
 });
 
-it('dispatches one batch onto the newsletter queue and dedupes repeat dispatches', function () {
+it('dispatches one batch onto the newsletter queue and dedupes repeat dispatches', function (): void {
     $queue = makeNewsletterCampaign(1);
 
     $queue->scheduleSending();
@@ -137,7 +142,7 @@ it('dispatches one batch onto the newsletter queue and dedupes repeat dispatches
     expect($rows[0]['dedupe_key'])->toBe('newsletter_' . $queue->getId());
 });
 
-it('queues nothing for a campaign scheduled for later', function () {
+it('queues nothing for a campaign scheduled for later', function (): void {
     $queue = makeNewsletterCampaign(1, '+1 hour', Mage_Newsletter_Model_Queue::STATUS_NEVER);
 
     $queue->scheduleSending();
@@ -146,7 +151,7 @@ it('queues nothing for a campaign scheduled for later', function () {
     expect($queue->isReadyToSend())->toBeFalse();
 });
 
-it('dispatches a scheduled campaign once its start date is moved up', function () {
+it('dispatches a scheduled campaign once its start date is moved up', function (): void {
     $queue = makeNewsletterCampaign(1, '+1 day', Mage_Newsletter_Model_Queue::STATUS_NEVER);
 
     $queue->scheduleSending();
@@ -158,7 +163,7 @@ it('dispatches a scheduled campaign once its start date is moved up', function (
     expect($rows[0]['available_at'])->toBeLessThanOrEqual(Mage_Core_Model_Locale::nowUtc());
 });
 
-it('sends a batch, marks its recipients and chains the next batch', function () {
+it('sends a batch, marks its recipients and chains the next batch', function (): void {
     $queue = makeNewsletterCampaign(3);
 
     Mage::getSingleton('newsletter/queue_sendMessageHandler')
@@ -178,7 +183,32 @@ it('sends a batch, marks its recipients and chains the next batch', function () 
     expect($queue->getUnsentSubscribersCount())->toBe(1);
 });
 
-it('keeps the cron sweep out of a campaign whose chain is still running', function () {
+it('sends a builder campaign as an email of the email builder, with the newsletter footer and a link to unsubscribe for each subscriber', function (): void {
+    $queue = makeNewsletterCampaign(
+        1,
+        type: Mage_Newsletter_Model_Template::TYPE_BUILDER,
+        text: '<h1>Sale</h1>',
+    );
+
+    Mage::getSingleton('newsletter/queue_sendMessageHandler')
+        ->__invoke(new Mage_Newsletter_Model_Queue_SendMessage((int) $queue->getId()));
+
+    $emails = newsletterEmailRows();
+    expect($emails)->toHaveCount(1);
+    $message = QueueManager::serializer()->decode([
+        'body' => (string) $emails[0]['body'],
+        'headers' => ['type' => (string) $emails[0]['message_class']],
+    ])->getMessage();
+
+    expect($message->body)->toStartWith('<!DOCTYPE html>')
+        ->and($message->body)->toContain('class="card"')
+        ->and($message->body)->toContain('Sale</h1>')
+        ->and($message->body)->toContain('subscribed to the newsletter of')
+        ->and($message->body)->toMatch('#href="[^"]*newsletter/subscriber/unsubscribe/[^"]*"#')
+        ->and($message->body)->not->toContain('{{');
+});
+
+it('keeps the cron sweep out of a campaign whose chain is still running', function (): void {
     $queue = makeNewsletterCampaign(3);
 
     Mage::getSingleton('newsletter/queue_sendMessageHandler')
@@ -193,7 +223,7 @@ it('keeps the cron sweep out of a campaign whose chain is still running', functi
     expect(newsletterQueueRows((int) $queue->getId()))->toHaveCount(1);
 });
 
-it('finishes the campaign once the last batch has gone out', function () {
+it('finishes the campaign once the last batch has gone out', function (): void {
     $queue = makeNewsletterCampaign(1);
 
     Mage::getSingleton('newsletter/queue_sendMessageHandler')
@@ -207,7 +237,7 @@ it('finishes the campaign once the last batch has gone out', function () {
     expect($queue->getQueueFinishAt())->not->toBeNull();
 });
 
-it('starts a campaign left as not sent once its batch is handled', function () {
+it('starts a campaign left as not sent once its batch is handled', function (): void {
     $queue = makeNewsletterCampaign(3, 'now', Mage_Newsletter_Model_Queue::STATUS_NEVER);
 
     Mage::getSingleton('newsletter/queue_sendMessageHandler')
@@ -217,7 +247,7 @@ it('starts a campaign left as not sent once its batch is handled', function () {
     expect((int) $queue->getQueueStatus())->toBe(Mage_Newsletter_Model_Queue::STATUS_SENDING);
 });
 
-it('sends nothing for a paused campaign', function () {
+it('sends nothing for a paused campaign', function (): void {
     $queue = makeNewsletterCampaign(2, 'now', Mage_Newsletter_Model_Queue::STATUS_PAUSE);
 
     $queue->scheduleSending();
@@ -229,7 +259,7 @@ it('sends nothing for a paused campaign', function () {
     expect($sent)->toBeEmpty();
 });
 
-it('leaves the campaign alone while another batch holds the lock', function () {
+it('leaves the campaign alone while another batch holds the lock', function (): void {
     $queue = makeNewsletterCampaign(2);
     $lock = Mage::getSingleton('core/lock');
 
@@ -244,7 +274,7 @@ it('leaves the campaign alone while another batch holds the lock', function () {
     expect(fetchQueueRows())->toHaveCount(0);
 });
 
-it('links recipients at the first batch, not at save', function () {
+it('links recipients at the first batch, not at save', function (): void {
     $queue = makeNewsletterCampaign(0, 'now', Mage_Newsletter_Model_Queue::STATUS_NEVER);
     $subscriber = makeNewsletterSubscriber();
 
@@ -254,11 +284,11 @@ it('links recipients at the first batch, not at save', function () {
     Mage::getSingleton('newsletter/queue_sendMessageHandler')
         ->__invoke(new Mage_Newsletter_Model_Queue_SendMessage((int) $queue->getId()));
 
-    $linked = array_map('intval', array_column(newsletterLinkRows((int) $queue->getId()), 'subscriber_id'));
+    $linked = array_map(intval(...), array_column(newsletterLinkRows((int) $queue->getId()), 'subscriber_id'));
     expect($linked)->toContain((int) $subscriber->getId());
 });
 
-it('links recipients for a campaign flipped to sending before its first batch', function () {
+it('links recipients for a campaign flipped to sending before its first batch', function (): void {
     $queue = makeNewsletterCampaign(0, 'now', Mage_Newsletter_Model_Queue::STATUS_NEVER);
     $subscriber = makeNewsletterSubscriber();
 
@@ -268,11 +298,11 @@ it('links recipients for a campaign flipped to sending before its first batch', 
     Mage::getSingleton('newsletter/queue_sendMessageHandler')
         ->__invoke(new Mage_Newsletter_Model_Queue_SendMessage((int) $queue->getId()));
 
-    $linked = array_map('intval', array_column(newsletterLinkRows((int) $queue->getId()), 'subscriber_id'));
+    $linked = array_map(intval(...), array_column(newsletterLinkRows((int) $queue->getId()), 'subscriber_id'));
     expect($linked)->toContain((int) $subscriber->getId());
 });
 
-it('keeps the stores and the unsent audience of a campaign that has started', function () {
+it('keeps the stores and the unsent audience of a campaign that has started', function (): void {
     $queue = makeNewsletterCampaign(0, 'now', Mage_Newsletter_Model_Queue::STATUS_NEVER);
     $queue->setStores([1])->save();
 
@@ -282,11 +312,11 @@ it('keeps the stores and the unsent audience of a campaign that has started', fu
     $queue->setStores([])->save();
 
     $reloaded = Mage::getModel('newsletter/queue')->load($queue->getId());
-    expect(array_map('intval', $reloaded->getStores()))->toBe([1]);
+    expect(array_map(intval(...), $reloaded->getStores()))->toBe([1]);
     expect(newsletterLinkRows((int) $queue->getId()))->toHaveCount(1);
 });
 
-it('drops a not-yet-sent audience when the campaign stores change', function () {
+it('drops a not-yet-sent audience when the campaign stores change', function (): void {
     $queue = makeNewsletterCampaign(2, 'now', Mage_Newsletter_Model_Queue::STATUS_NEVER);
     expect(newsletterLinkRows((int) $queue->getId()))->toHaveCount(2);
 
@@ -295,7 +325,7 @@ it('drops a not-yet-sent audience when the campaign stores change', function () 
     expect(newsletterLinkRows((int) $queue->getId()))->toHaveCount(0);
 });
 
-it('filters by the recipient count the grid shows for a campaign that has not started', function () {
+it('filters by the recipient count the grid shows for a campaign that has not started', function (): void {
     $queue = makeNewsletterCampaign(0, 'now', Mage_Newsletter_Model_Queue::STATUS_NEVER);
     $queue->setStores([1])->save();
     makeNewsletterSubscriber();
@@ -312,10 +342,10 @@ it('filters by the recipient count the grid shows for a campaign that has not st
 
     $filtered = Mage::getResourceModel('newsletter/queue_collection')
         ->addFieldToFilter('subscribers_total', ['eq' => $displayed]);
-    expect(array_map('intval', array_keys($filtered->getItems())))->toContain((int) $queue->getId());
+    expect(array_map(intval(...), array_keys($filtered->getItems())))->toContain((int) $queue->getId());
 });
 
-it('refuses any model-layer content change once the campaign has started', function () {
+it('refuses any model-layer content change once the campaign has started', function (): void {
     $queue = makeNewsletterCampaign(1);
 
     $loaded = Mage::getModel('newsletter/queue')->load($queue->getId());
@@ -327,7 +357,7 @@ it('refuses any model-layer content change once the campaign has started', funct
     expect($reloaded->getNewsletterSubject())->toBe('Campaign');
 });
 
-it('still lets the send flow change status and finish date of a started campaign', function () {
+it('still lets the send flow change status and finish date of a started campaign', function (): void {
     $queue = makeNewsletterCampaign(1);
 
     $loaded = Mage::getModel('newsletter/queue')->load($queue->getId());
@@ -337,7 +367,7 @@ it('still lets the send flow change status and finish date of a started campaign
     expect((int) $reloaded->getQueueStatus())->toBe(Mage_Newsletter_Model_Queue::STATUS_PAUSE);
 });
 
-it('schedules due campaigns only', function () {
+it('schedules due campaigns only', function (): void {
     $due = makeNewsletterCampaign(1);
     $future = makeNewsletterCampaign(1, '+1 day', Mage_Newsletter_Model_Queue::STATUS_NEVER);
 

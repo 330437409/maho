@@ -34,7 +34,7 @@ class Mage_Catalog_Model_Rule_Condition_Product extends Mage_Rule_Model_Conditio
         $result = $this->_validateProduct($object);
         $this->_restoreOldAttrValue($object, $oldAttrValue);
 
-        return (bool) $result;
+        return $result;
     }
 
     protected function _validateProduct(\Maho\DataObject $object): bool
@@ -74,7 +74,8 @@ class Mage_Catalog_Model_Rule_Condition_Product extends Mage_Rule_Model_Conditio
             if (!$value) {
                 return null;
             }
-            $value = strtotime((string) $value);
+            // A date condition holds 'Y-m-d' text, so compare the day of the product as text too
+            $value = $this->getInputType() === 'date' ? substr((string) $value, 0, 10) : strtotime((string) $value);
         }
         return $value;
     }

@@ -118,7 +118,7 @@ class Mage_Shipping_Model_Shipping
             if (!$result instanceof Mage_Shipping_Model_Rate_Result_Error) {
                 if ($carrier->getConfigData('shipment_requesttype')) {
                     $packages = $this->composePackagesForCarrier($carrier, $request);
-                    $result = empty($packages)
+                    $result = $packages === []
                         ? $carrier->collectRates($request)
                         : $this->collectPackageRates($carrier, $request, $packages);
                 } else {
@@ -213,7 +213,6 @@ class Mage_Shipping_Model_Shipping
     }
 
     /**
-     * Compose Packages For Carrier.
      * Divides order into items and items into parts if it's necessary
      *
      * @return array<int|string, int> The count of packages, keyed by the weight of one package
@@ -290,7 +289,7 @@ class Mage_Shipping_Model_Shipping
                 $qty = 1;
             }
 
-            if (!empty($decimalItems)) {
+            if ($decimalItems !== []) {
                 foreach ($decimalItems as $decimalItem) {
                     $fullItems = array_merge(
                         $fullItems,
@@ -307,7 +306,6 @@ class Mage_Shipping_Model_Shipping
     }
 
     /**
-     * Make pieces
      * Compose packeges list based on given items, so that each package is as heavy as possible
      *
      * @param list<float|int|null> $items The weight of each item, in ascending order

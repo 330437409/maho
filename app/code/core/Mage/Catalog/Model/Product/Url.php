@@ -61,7 +61,7 @@ class Mage_Catalog_Model_Product_Url extends \Maho\DataObject
      */
     protected function _validImage(string $image): ?string
     {
-        if ($image == 'no_selection') {
+        if ($image === 'no_selection') {
             $image = null;
         }
         return $image;
@@ -178,6 +178,7 @@ class Mage_Catalog_Model_Product_Url extends \Maho\DataObject
         if ($categoryId) {
             $routeParams['category'] = $categoryId;
         }
+        unset($routeParams['_ignore_category']);
         return $this->getUrlInstance()->getUrl('catalog/product/view', $routeParams);
     }
 
