@@ -197,6 +197,37 @@ class Enterprise_AdminGws_Model_Controllers extends Enterprise_AdminGws_Model_Ob
     }
 
     /**
+     * Validate Maho gift card actions
+     */
+    public function validateGiftCard(Mage_Core_Controller_Varien_Action $controller): void
+    {
+        $request = $controller->getRequest();
+        if (!$request) {
+            return;
+        }
+        $actionName = strtolower((string) $request->getActionName());
+        if (!$this->_role->getIsWebsiteLevel()
+            && ($actionName === 'new' || ($actionName === 'edit' && !$request->getParam('id')))
+        ) {
+            $this->_forward();
+            return;
+        }
+
+        if ($actionName === 'checkbalance') {
+            $code = $request->getParam('code');
+            if (is_string($code) && $code !== '') {
+                $giftcard = Mage::getModel('giftcard/giftcard');
+                if ($giftcard instanceof Maho_Giftcard_Model_Giftcard) {
+                    $giftcard->loadByCode($code);
+                    if ($giftcard->getId() && !$this->_role->hasWebsiteAccess($giftcard->getWebsiteIds())) {
+                        $this->_forward();
+                    }
+                }
+            }
+        }
+    }
+
+    /**
      * Prevent viewing wrong categories and creation pages
      */
     public function validateCatalogCategories(Mage_Core_Controller_Varien_Action $controller): void
@@ -1072,6 +1103,219 @@ class Enterprise_AdminGws_Model_Controllers extends Enterprise_AdminGws_Model_Ob
     }
 
     /**
+     * Validate Maho_CustomerSegmentation actions against website scope
+     */
+    public function validateCustomerSegmentationAction(Mage_Core_Controller_Varien_Action $controller): bool
+    {
+        $request = $controller->getRequest();
+        if (!$request) {
+            return true;
+        }
+
+        $actionName = strtolower((string) $request->getActionName());
+        $segmentReadActions = [
+            'edit',
+            'customerstab',
+            'customersgrid',
+            'sequencesgrid',
+            'sequencesgridenter',
+            'sequencesgridexit',
+        ];
+        $segmentWriteActions = ['new', 'delete', 'save', 'refresh', 'massdelete', 'massstatus'];
+        $sequenceActions = ['newsequence', 'editsequence', 'savesequence', 'deletesequence'];
+
+        if (!in_array($actionName, [...$segmentReadActions, ...$segmentWriteActions, ...$sequenceActions], true)) {
+            return true;
+        }
+
+        if (!$this->_role->getWebsiteIds()) {
+            $this->_forward();
+            return false;
+        }
+
+        if (in_array($actionName, $segmentReadActions, true)) {
+            $rawSegmentId = $request->getParam('id');
+            $segmentId = is_numeric($rawSegmentId) ? (int) $rawSegmentId : null;
+            if (!$segmentId) {
+                return true;
+            }
+            $segment = $this->_loadCustomerSegment($segmentId);
+            if (!$segment) {
+                return true;
+            }
+            $websiteIds = array_map(intval(...), $segment->getWebsiteIds());
+            if ($websiteIds === [] || !$this->_role->hasWebsiteAccess($websiteIds)) {
+                $this->_forward();
+                return false;
+            }
+            return true;
+        }
+
+        if ($actionName === 'new') {
+            return true;
+        }
+
+        if (in_array($actionName, ['massdelete', 'massstatus'], true)) {
+            $segmentIds = $request->getParam('segment');
+            if (!is_array($segmentIds)) {
+                return true;
+            }
+            foreach ($segmentIds as $segmentId) {
+                if (!is_numeric($segmentId)) {
+                    $this->_forward();
+                    return false;
+                }
+                $segment = $this->_loadCustomerSegment((int) $segmentId);
+                if (!$segment) {
+                    $this->_forward();
+                    return false;
+                }
+                if (!$this->_canChangeCustomerSegment($segment)) {
+                    $this->_forward();
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        if (in_array($actionName, $sequenceActions, true)) {
+            $segmentIds = [];
+            $rawSequenceId = $request->getParam('id');
+            if (is_numeric($rawSequenceId)) {
+                $sequence = Mage::getModel('customersegmentation/emailSequence');
+                if ($sequence instanceof Maho_CustomerSegmentation_Model_EmailSequence) {
+                    $sequence->load((int) $rawSequenceId);
+                    if ($sequence->getId()) {
+                        $segmentIds[] = (int) $sequence->getSegmentId();
+                    }
+                }
+            }
+            $postedSegmentId = $request->getParam('segment_id');
+            if (is_numeric($postedSegmentId)) {
+                $segmentIds[] = (int) $postedSegmentId;
+            }
+            $segmentIds = array_values(array_unique(array_filter(
+                $segmentIds,
+                static fn(int $segmentId): bool => $segmentId > 0,
+            )));
+            if ($segmentIds === []) {
+                $this->_forward();
+                return false;
+            }
+            foreach ($segmentIds as $segmentId) {
+                $segment = $this->_loadCustomerSegment($segmentId);
+                if (!$segment || !$this->_canChangeCustomerSegment($segment)) {
+                    $this->_forward();
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        $rawSegmentId = $request->getParam('id');
+        if (!is_numeric($rawSegmentId)) {
+            $rawSegmentId = $request->getParam('segment_id');
+        }
+        $segmentId = is_numeric($rawSegmentId) ? (int) $rawSegmentId : null;
+        $postedWebsiteIds = $this->_getCustomerSegmentWebsiteIdsFromRequest($request);
+
+        if ($actionName === 'save') {
+            if ($segmentId) {
+                $segment = $this->_loadCustomerSegment($segmentId);
+                if (!$segment) {
+                    $this->_forward();
+                    return false;
+                }
+                $websiteIds = array_values(array_unique(array_merge(
+                    array_map(intval(...), $segment->getWebsiteIds()),
+                    $postedWebsiteIds,
+                )));
+            } else {
+                $websiteIds = $postedWebsiteIds;
+            }
+            if ($websiteIds === []
+                || !$this->_role->hasExclusiveAccess($websiteIds)
+                || !$this->_role->hasWebsiteAccess($websiteIds)
+            ) {
+                $this->_forward();
+                return false;
+            }
+            return true;
+        }
+
+        if (!$segmentId) {
+            return true;
+        }
+        $segment = $this->_loadCustomerSegment($segmentId);
+        if (!$segment) {
+            $this->_forward();
+            return false;
+        }
+        $websiteIds = array_map(intval(...), $segment->getWebsiteIds());
+        if ($websiteIds === [] || !$this->_role->hasWebsiteAccess($websiteIds)) {
+            $this->_forward();
+            return false;
+        }
+        if (!$this->_role->hasExclusiveAccess($websiteIds)) {
+            $this->_forward();
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * Validate Maho_ContentVersion preview and restore actions
+     */
+    public function validateContentVersionAction(Mage_Core_Controller_Varien_Action $controller): bool
+    {
+        $request = $controller->getRequest();
+        if (!$request) {
+            return true;
+        }
+        $actionName = strtolower((string) $request->getActionName());
+        if (!in_array($actionName, ['restore', 'preview'], true)) {
+            return true;
+        }
+
+        $rawVersionId = $request->getParam('version_id');
+        if (!is_numeric($rawVersionId)) {
+            return true;
+        }
+
+        $version = Mage::getModel('contentversion/version');
+        if (!$version instanceof Maho_ContentVersion_Model_Version) {
+            $this->_forward();
+            return false;
+        }
+        $version->load((int) $rawVersionId);
+        if (!$version->getId()) {
+            $this->_forward();
+            return false;
+        }
+
+        $helper = Mage::helper('enterprise_admingws');
+        $storeIds = $helper instanceof Enterprise_AdminGws_Helper_Data
+            ? $helper->getContentVersionEntityStoreIds(
+                (string) $version->getData('entity_type'),
+                (int) $version->getData('entity_id'),
+            )
+            : null;
+        if ($storeIds === null) {
+            $this->_forward();
+            return false;
+        }
+
+        $allowed = $actionName === 'restore'
+            ? $this->_role->hasExclusiveStoreAccess($storeIds)
+            : $this->_role->hasStoreAccess($storeIds);
+        if (!$allowed) {
+            $this->_forward();
+            return false;
+        }
+        return true;
+    }
+
+    /**
      * Validate applying catalog rules action
      */
     public function validatePromoCatalogApplyRules(Mage_Core_Controller_Varien_Action $controller): bool
@@ -1290,6 +1534,64 @@ class Enterprise_AdminGws_Model_Controllers extends Enterprise_AdminGws_Model_Ob
         }
 
         return true;
+    }
+
+    private function _loadCustomerSegment(int $segmentId): ?Maho_CustomerSegmentation_Model_Segment
+    {
+        if ($segmentId <= 0) {
+            return null;
+        }
+        $segment = Mage::getModel('customersegmentation/segment');
+        if (!$segment instanceof Maho_CustomerSegmentation_Model_Segment) {
+            return null;
+        }
+        $segment->load($segmentId);
+        return $segment->getId() ? $segment : null;
+    }
+
+    private function _canChangeCustomerSegment(Maho_CustomerSegmentation_Model_Segment $segment): bool
+    {
+        $websiteIds = array_map(intval(...), $segment->getWebsiteIds());
+        return $websiteIds !== []
+            && $this->_role->hasExclusiveAccess($websiteIds)
+            && $this->_role->hasWebsiteAccess($websiteIds);
+    }
+
+    /**
+     * Read the website IDs posted by the Maho customer segment form.
+     *
+     * @return list<int>
+     */
+    private function _getCustomerSegmentWebsiteIdsFromRequest(Mage_Core_Controller_Request_Http $request): array
+    {
+        $raw = [];
+        $topLevel = $request->getParam('website_ids');
+        if (is_array($topLevel)) {
+            $raw = array_merge($raw, $topLevel);
+        } elseif (is_string($topLevel) || is_int($topLevel)) {
+            $raw[] = $topLevel;
+        }
+
+        $segment = $request->getParam('segment');
+        if (is_array($segment) && array_key_exists('website_ids', $segment)) {
+            $nested = $segment['website_ids'];
+            if (is_array($nested)) {
+                $raw = array_merge($raw, $nested);
+            } elseif (is_string($nested) || is_int($nested)) {
+                $raw[] = $nested;
+            }
+        }
+
+        $websiteIds = [];
+        foreach ($raw as $value) {
+            $parts = is_string($value) ? explode(',', $value) : [$value];
+            foreach ($parts as $part) {
+                if (is_numeric($part) && (int) $part > 0) {
+                    $websiteIds[] = (int) $part;
+                }
+            }
+        }
+        return array_values(array_unique($websiteIds));
     }
 
     private function getParamString(string $key): ?string

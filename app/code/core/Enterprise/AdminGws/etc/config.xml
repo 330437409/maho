@@ -70,6 +70,8 @@ SPDX-License-Identifier: OSL-3.0
                     <enterprise_invitation__invitation_collection>addStoreFilter</enterprise_invitation__invitation_collection>
                     <log__visitor_online_collection>limitOnlineCustomers</log__visitor_online_collection>
                     <enterprise_giftcardaccount__giftcardaccount_collection>limitGiftCardAccounts</enterprise_giftcardaccount__giftcardaccount_collection>
+                    <giftcard__giftcard_collection>limitGiftCards</giftcard__giftcard_collection>
+                    <giftcard__history_collection>limitGiftCardHistory</giftcard__history_collection>
                     <enterprise_catalogevent__event_collection>limitCatalogEvents</enterprise_catalogevent__event_collection>
                     <enterprise_cms__hierarchy_node_collection>addStoreFilter</enterprise_cms__hierarchy_node_collection>
                     <catalog__category_collection>limitCatalogCategories</catalog__category_collection>
@@ -105,6 +107,7 @@ SPDX-License-Identifier: OSL-3.0
                     <salesrule__rule_collection>limitRuleEntityCollection</salesrule__rule_collection>
                     <enterprise_reminder__rule_collection>limitRuleEntityCollection</enterprise_reminder__rule_collection>
                     <enterprise_customersegment__segment_collection>limitRuleEntityCollection</enterprise_customersegment__segment_collection>
+                    <customersegmentation__segment_collection>limitRuleEntityCollection</customersegmentation__segment_collection>
                 </collection_load_before>
                 <model_save_before>
                     <cms__page>cmsPageSaveBefore</cms__page>
@@ -133,6 +136,8 @@ SPDX-License-Identifier: OSL-3.0
                     <widget__widget_instance>widgetInstanceSaveBefore</widget__widget_instance>
                     <enterprise_banner__banner>bannerSaveBefore</enterprise_banner__banner>
                     <enterprise_giftcardaccount__giftcardaccount>giftCardAccountSaveBefore</enterprise_giftcardaccount__giftcardaccount>
+                    <giftcard__giftcard>giftCardSaveBefore</giftcard__giftcard>
+                    <customersegmentation__segment>customerSegmentSaveBefore</customersegmentation__segment>
                     <enterprise_giftregistry__type>giftRegistryTypeSaveBefore</enterprise_giftregistry__type>
                     <enterprise_giftwrapping__wrapping>giftWrappingSaveBefore</enterprise_giftwrapping__wrapping>
                     <enterprise_reward__reward_rate>rewardRateSaveBefore</enterprise_reward__reward_rate>
@@ -160,6 +165,8 @@ SPDX-License-Identifier: OSL-3.0
                     <widget__widget_instance>widgetInstanceDeleteBefore</widget__widget_instance>
                     <enterprise_banner__banner>bannerDeleteBefore</enterprise_banner__banner>
                     <enterprise_giftcardaccount__giftcardaccount>giftCardAccountDeleteBefore</enterprise_giftcardaccount__giftcardaccount>
+                    <giftcard__giftcard>giftCardDeleteBefore</giftcard__giftcard>
+                    <customersegmentation__segment>customerSegmentDeleteBefore</customersegmentation__segment>
                     <enterprise_giftregistry__type>giftRegistryTypeDeleteBefore</enterprise_giftregistry__type>
                     <review__review>catalogProductReviewDeleteBefore</review__review>
                     <enterprise_reward__reward_rate>rewardRateDeleteBefore</enterprise_reward__reward_rate>
@@ -180,6 +187,8 @@ SPDX-License-Identifier: OSL-3.0
                     <enterprise_banner__banner>bannerLoadAfter</enterprise_banner__banner>
                     <widget__widget_instance>widgetInstanceLoadAfter</widget__widget_instance>
                     <enterprise_giftcardaccount__giftcardaccount>giftCardAccountLoadAfter</enterprise_giftcardaccount__giftcardaccount>
+                    <giftcard__giftcard>giftCardLoadAfter</giftcard__giftcard>
+                    <customersegmentation__segment>customerSegmentLoadAfter</customersegmentation__segment>
                 </model_load_after>
                 <controller_predispatch>
                     <adminhtml__system_config__>validateSystemConfig</adminhtml__system_config__>
@@ -192,11 +201,14 @@ SPDX-License-Identifier: OSL-3.0
                     <adminhtml__promo_catalog__applyRules>validatePromoCatalogApplyRules</adminhtml__promo_catalog__applyRules>
                     <adminhtml__promo_quote__>validateRuleEntityAction</adminhtml__promo_quote__>
                     <adminhtml__customersegment__>validateRuleEntityAction</adminhtml__customersegment__>
+                    <adminhtml__customersegmentation_index__>validateCustomerSegmentationAction</adminhtml__customersegmentation_index__>
                     <adminhtml__reminder__>validateRuleEntityAction</adminhtml__reminder__>
                     <adminhtml__customer__>validateNoWebsiteGeneric</adminhtml__customer__>
                     <adminhtml__customer__edit>validateCustomerEdit</adminhtml__customer__edit>
                     <adminhtml__customerbalance__>validateCustomerbalance</adminhtml__customerbalance__>
                     <adminhtml__giftcardaccount__>validateGiftCardAccount</adminhtml__giftcardaccount__>
+                    <adminhtml__giftcard__>validateGiftCard</adminhtml__giftcard__>
+                    <adminhtml__contentversion__>validateContentVersionAction</adminhtml__contentversion__>
                     <adminhtml__catalog_category__>validateCatalogCategories</adminhtml__catalog_category__>
                     <adminhtml__catalog_event__>validateCatalogEvents</adminhtml__catalog_event__>
                     <adminhtml__catalog_event__edit>validateCatalogEventEdit</adminhtml__catalog_event__edit>
@@ -330,6 +342,8 @@ SPDX-License-Identifier: OSL-3.0
                     <enterprise_cms__adminhtml_cms_page_preview_buttons>removePreviewPublishButton</enterprise_cms__adminhtml_cms_page_preview_buttons>
                     <enterprise_giftcardaccount__adminhtml_giftcardaccount>removeGiftCardAccountAddButton</enterprise_giftcardaccount__adminhtml_giftcardaccount>
                     <enterprise_giftcardaccount__adminhtml_giftcardaccount_edit>removeGiftCardAccountControlButtons</enterprise_giftcardaccount__adminhtml_giftcardaccount_edit>
+                    <giftcard__adminhtml_giftcard>removeGiftCardAccountAddButton</giftcard__adminhtml_giftcard>
+                    <giftcard__adminhtml_giftcard_edit>removeGiftCardAccountControlButtons</giftcard__adminhtml_giftcard_edit>
                     <adminhtml__system_currency>removeManageCurrencyRatesButtons</adminhtml__system_currency>
                     <adminhtml__system_email_template>removeEmailTemplateGridButtons</adminhtml__system_email_template>
                     <adminhtml__system_email_template_edit>removeTransactionalEmailsEditButtons</adminhtml__system_email_template_edit>
@@ -359,11 +373,14 @@ SPDX-License-Identifier: OSL-3.0
                     <adminhtml__promo_catalog>removeRuleEntityGridButtons</adminhtml__promo_catalog>
                     <adminhtml__promo_quote>removeRuleEntityGridButtons</adminhtml__promo_quote>
                     <enterprise_customersegment__adminhtml_customersegment>removeRuleEntityGridButtons</enterprise_customersegment__adminhtml_customersegment>
+                    <customersegmentation__adminhtml_segment>removeRuleEntityGridButtons</customersegmentation__adminhtml_segment>
+                    <contentversion__adminhtml_version_grid>removeContentVersionRestoreAction</contentversion__adminhtml_version_grid>
                     <enterprise_reminder__adminhtml_reminder>removeRuleEntityGridButtons</enterprise_reminder__adminhtml_reminder>
                     <adminhtml__promo_catalog_edit>removeRuleEntityEditButtons</adminhtml__promo_catalog_edit>
                     <adminhtml__promo_quote_edit>removeRuleEntityEditButtons</adminhtml__promo_quote_edit>
                     <adminhtml__rating_edit>removeRatingEditButtons</adminhtml__rating_edit>
                     <enterprise_customersegment__adminhtml_customersegment_edit>removeRuleEntityEditButtons</enterprise_customersegment__adminhtml_customersegment_edit>
+                    <customersegmentation__adminhtml_segment_edit>removeRuleEntityEditButtons</customersegmentation__adminhtml_segment_edit>
                     <enterprise_reminder__adminhtml_reminder_edit>removeRuleEntityEditButtons</enterprise_reminder__adminhtml_reminder_edit>
                     <enterprise_rma__adminhtml_rma_item_attribute_edit>removeRmaDeleteAttributeButton</enterprise_rma__adminhtml_rma_item_attribute_edit>
                     <enterprise_rma__adminhtml_rma_item_attribute_edit_tab_options>disableRmaAttributeDeleteOptionButton</enterprise_rma__adminhtml_rma_item_attribute_edit_tab_options>

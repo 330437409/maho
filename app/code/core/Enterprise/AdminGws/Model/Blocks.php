@@ -782,12 +782,24 @@ class Enterprise_AdminGws_Model_Blocks extends Enterprise_AdminGws_Model_Observe
      */
     public function removeGiftCardAccountControlButtons(Maho\Event\Observer $observer): void
     {
-        if (!$this->_role->getIsWebsiteLevel()) {
+        $restricted = !$this->_role->getIsWebsiteLevel();
+        if (!$restricted) {
+            $model = Mage::registry('current_giftcard');
+            if ($model instanceof Maho\DataObject && $model->getId() && is_callable([$model, 'getWebsiteIds'])) {
+                $websiteIds = $model->getWebsiteIds();
+                if (is_array($websiteIds)
+                    && !$this->_role->hasExclusiveAccess(array_map(intval(...), $websiteIds))
+                ) {
+                    $restricted = true;
+                }
+            }
+        }
+        if ($restricted) {
             $block = $this->getEventBlock($observer);
             if ($block) {
-                $block->removeButton('delete');
-                $block->removeButton('save');
-                $block->removeButton('send');
+                foreach (['delete', 'save', 'saveandcontinue', 'send', 'send_email', 'print_pdf'] as $buttonName) {
+                    $block->removeButton($buttonName);
+                }
             }
         }
     }
@@ -1260,7 +1272,7 @@ class Enterprise_AdminGws_Model_Blocks extends Enterprise_AdminGws_Model_Observe
             'promo_catalog' => 'current_promo_catalog_rule',
             'promo_quote' => 'current_promo_quote_rule',
             'reminder' => 'current_reminder_rule',
-            'customersegment' => 'current_customer_segment',
+            'customersegment', 'customersegmentation_index' => 'current_customer_segment',
             default => null,
         };
 
@@ -1273,11 +1285,16 @@ class Enterprise_AdminGws_Model_Blocks extends Enterprise_AdminGws_Model_Observe
             $websiteIds = $model->getWebsiteIds();
             $block->removeButton('save_apply');
             if ($model->getId() && !$this->_role->hasExclusiveAccess((array) $websiteIds)) {
-                $block->removeButton('save');
-                $block->removeButton('save_and_continue_edit');
-                $block->removeButton('run_now');
-                $block->removeButton('match_customers');
-                $block->removeButton('delete');
+                foreach ([
+                    'save',
+                    'saveandcontinue',
+                    'save_and_continue_edit',
+                    'run_now',
+                    'match_customers',
+                    'delete',
+                ] as $buttonName) {
+                    $block->removeButton($buttonName);
+                }
             }
         }
 
@@ -1355,6 +1372,33 @@ class Enterprise_AdminGws_Model_Blocks extends Enterprise_AdminGws_Model_Observe
     {
         $this->removeRuleEntityGridButtons($observer);
         return $this;
+    }
+
+    /**
+     * Remove the Restore action when the role has no exclusive access to the versioned entity
+     */
+    public function removeContentVersionRestoreAction(Maho\Event\Observer $observer): void
+    {
+        $block = $observer->getEvent()?->getBlock();
+        if (!$block instanceof Maho_ContentVersion_Block_Adminhtml_Version_Grid) {
+            return;
+        }
+
+        $storeIds = null;
+        foreach (['cms_page' => 'cms_page', 'cms_block' => 'cms_block', 'blog_post' => 'blog_post'] as $registryKey => $entityType) {
+            $model = Mage::registry($registryKey);
+            if ($model instanceof Maho\DataObject && $model->getId()) {
+                $helper = Mage::helper('enterprise_admingws');
+                if ($helper instanceof Enterprise_AdminGws_Helper_Data) {
+                    $storeIds = $helper->getContentVersionEntityStoreIds($entityType, (int) $model->getId());
+                }
+                break;
+            }
+        }
+
+        if ($storeIds !== null && !$this->_role->hasExclusiveStoreAccess($storeIds)) {
+            $block->removeColumn('action');
+        }
     }
 
     private function getEventBlock(Maho\Event\Observer $observer): ?Mage_Adminhtml_Block_Widget_Container

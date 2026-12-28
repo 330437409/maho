@@ -100,7 +100,10 @@ class Enterprise_AdminGws_Model_Models extends Enterprise_AdminGws_Model_Observe
             $this->_throwSave();
         }
 
-        $websiteIds = (array) $model->getOrigData('website_ids');
+        $websiteIds = array_map(
+            intval(...),
+            Mage::helper('enterprise_admingws')->explodeIds($model->getOrigData('website_ids')),
+        );
         // Deny saving rule entity if role has no exclusive access to assigned to rule entity websites
         // Check if original websites list is empty implemented to deny saving target rules for all GWS limited users
         if ($model->getId() && (!$this->_role->hasExclusiveAccess($websiteIds) || empty($websiteIds))) {
@@ -147,7 +150,10 @@ class Enterprise_AdminGws_Model_Models extends Enterprise_AdminGws_Model_Observe
      */
     public function ruleDeleteBefore(Mage_Rule_Model_Abstract $model): void
     {
-        $originalWebsiteIds = (array) $model->getOrigData('website_ids');
+        $originalWebsiteIds = array_map(
+            intval(...),
+            Mage::helper('enterprise_admingws')->explodeIds($model->getOrigData('website_ids')),
+        );
 
         // Deny deleting rule entity if role has no exclusive access to assigned to rule entity websites
         // Check if original websites list is empty implemented to deny deleting target rules for all GWS limited users
@@ -161,7 +167,10 @@ class Enterprise_AdminGws_Model_Models extends Enterprise_AdminGws_Model_Observe
      */
     public function ruleLoadAfter(Mage_Rule_Model_Abstract $model): void
     {
-        $websiteIds = (array) $model->getData('website_ids');
+        $websiteIds = array_map(
+            intval(...),
+            Mage::helper('enterprise_admingws')->explodeIds($model->getData('website_ids')),
+        );
 
         // Set rule entity model as non-deletable if role has no exclusive access to assigned to rule entity websites
         if (!$this->_role->hasExclusiveAccess($websiteIds)) {
@@ -1276,6 +1285,53 @@ class Enterprise_AdminGws_Model_Models extends Enterprise_AdminGws_Model_Observe
     }
 
     /**
+     * Validate Maho gift card website scope before save
+     */
+    public function giftCardSaveBefore(Maho_Giftcard_Model_Giftcard $model): void
+    {
+        $websiteIds = array_map(intval(...), $model->getWebsiteIds());
+        if ($model->getId()) {
+            $resource = $model->getResource();
+            $originalWebsiteIds = $resource instanceof Maho_Giftcard_Model_Resource_Giftcard
+                ? $resource->getWebsiteIds((int) $model->getId())
+                : [];
+            if ($originalWebsiteIds === [] || !$this->_role->hasExclusiveAccess($originalWebsiteIds)) {
+                $this->_throwSave();
+            }
+        }
+        if ($websiteIds === [] || !$this->_role->hasExclusiveAccess($websiteIds)) {
+            $this->_throwSave();
+        }
+    }
+
+    /**
+     * Validate Maho gift card website scope before delete
+     */
+    public function giftCardDeleteBefore(Maho_Giftcard_Model_Giftcard $model): void
+    {
+        $websiteIds = array_map(intval(...), $model->getWebsiteIds());
+        if ($websiteIds === [] && $model->getId()) {
+            $resource = $model->getResource();
+            if ($resource instanceof Maho_Giftcard_Model_Resource_Giftcard) {
+                $websiteIds = $resource->getWebsiteIds((int) $model->getId());
+            }
+        }
+        if ($websiteIds === [] || !$this->_role->hasExclusiveAccess($websiteIds)) {
+            $this->_throwDelete();
+        }
+    }
+
+    /**
+     * Validate Maho gift card website scope after load
+     */
+    public function giftCardLoadAfter(Maho_Giftcard_Model_Giftcard $model): void
+    {
+        if ($model->getId() && !$this->_role->hasWebsiteAccess($model->getWebsiteIds())) {
+            $this->_throwLoad();
+        }
+    }
+
+    /**
      * Validate Gift Card Account before save
      */
     public function giftCardAccountSaveBefore(Maho\DataObject $model): void
@@ -1337,6 +1393,18 @@ class Enterprise_AdminGws_Model_Models extends Enterprise_AdminGws_Model_Observe
     public function customerSegmentSaveBefore(Mage_Rule_Model_Abstract $model): void
     {
         $this->ruleSaveBefore($model);
+
+        $websiteIds = $this->invokeMethod($model, 'getWebsiteIds');
+        if (!is_array($websiteIds)) {
+            $websiteIds = Mage::helper('enterprise_admingws')->explodeIds($model->getData('website_ids'));
+        }
+        $websiteIds = array_map(intval(...), $websiteIds);
+        if ($websiteIds === []
+            || !$this->_role->hasExclusiveAccess($websiteIds)
+            || !$this->_role->hasWebsiteAccess($websiteIds)
+        ) {
+            $this->_throwSave();
+        }
     }
 
     /**

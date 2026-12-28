@@ -147,6 +147,53 @@ class Enterprise_AdminGws_Model_Collections extends Enterprise_AdminGws_Model_Ob
     }
 
     /**
+     * Limit Maho gift cards collection by allowed websites
+     */
+    public function limitGiftCards(Maho\Data\Collection\Db $collection): void
+    {
+        $websiteIds = array_map(intval(...), $this->_role->getRelevantWebsiteIds());
+        if ($websiteIds === []) {
+            $collection->getSelect()?->where('1 = 0');
+            return;
+        }
+        if (is_callable([$collection, 'addWebsiteIdsFilter'])) {
+            $this->invokeMethod($collection, 'addWebsiteIdsFilter', $websiteIds);
+            return;
+        }
+        $this->invokeMethod($collection, 'addWebsiteFilter', $websiteIds);
+    }
+
+    /**
+     * Limit Maho gift card history collection by allowed websites
+     */
+    public function limitGiftCardHistory(Maho\Data\Collection\Db $collection): void
+    {
+        $select = $collection->getSelect();
+        if (!$select) {
+            return;
+        }
+
+        $websiteIds = array_map(intval(...), $this->_role->getRelevantWebsiteIds());
+        if ($websiteIds === []) {
+            $select->where('1 = 0');
+            return;
+        }
+
+        $resource = Mage::getSingleton('core/resource');
+        if (!$resource instanceof Mage_Core_Model_Resource) {
+            $select->where('1 = 0');
+            return;
+        }
+
+        $select->where(
+            'main_table.giftcard_id IN (SELECT giftcard_id FROM '
+            . $resource->getTableName('giftcard/website')
+            . ' WHERE website_id IN (?))',
+            $websiteIds,
+        );
+    }
+
+    /**
      * Limit Reward Points history collection
      */
     public function limitRewardHistoryWebsites(object $collection): void
@@ -414,7 +461,11 @@ class Enterprise_AdminGws_Model_Collections extends Enterprise_AdminGws_Model_Ob
      */
     public function limitRuleEntityCollection(Maho\Data\Collection\Db $collection): void
     {
-        $websiteIds = $this->_role->getRelevantWebsiteIds();
+        $websiteIds = array_map(intval(...), $this->_role->getRelevantWebsiteIds());
+        if ($websiteIds === []) {
+            $collection->getSelect()?->where('1 = 0');
+            return;
+        }
         if ($collection instanceof Mage_Rule_Model_Resource_Rule_Collection_Abstract) {
             $collection->addWebsiteFilter($websiteIds);
             return;
