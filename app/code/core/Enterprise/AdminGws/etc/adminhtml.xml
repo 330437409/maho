@@ -1,0 +1,42 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: 2026 Maho <https://mahocommerce.com>
+SPDX-License-Identifier: OSL-3.0
+-->
+<config>
+    <acl>
+        <resources>
+            <admin>
+                <children>
+                    <enterprise_admingws translate="title" module="enterprise_admingws">
+                        <title>AdminGws Permissions</title>
+                        <sort_order>100</sort_order>
+                        <children>
+                            <product_owner translate="title" module="enterprise_admingws">
+                                <title>Allow to View/Edit Product Owner</title>
+                            </product_owner>
+                            <save_products translate="title" module="enterprise_admingws">
+                                <title>Allow to Create and Edit Products</title>
+                            </save_products>
+                            <delete_products translate="title" module="enterprise_admingws">
+                                <title>Allow to Delete Products</title>
+                            </delete_products>
+                            <create_categories translate="title" module="enterprise_admingws">
+                                <title>Allow to Create Categories</title>
+                            </create_categories>
+                            <delete_categories translate="title" module="enterprise_admingws">
+                                <title>Allow to Delete Categories</title>
+                            </delete_categories>
+                            <save_customers translate="title" module="enterprise_admingws">
+                                <title>Allow to Create and Edit Customers</title>
+                            </save_customers>
+                            <delete_customers translate="title" module="enterprise_admingws">
+                                <title>Allow to Delete Customers</title>
+                            </delete_customers>
+                        </children>
+                    </enterprise_admingws>
+                </children>
+            </admin>
+        </resources>
+    </acl>
+</config>

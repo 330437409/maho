@@ -8,151 +8,415 @@
  */
 
 /** @var Enterprise_AdminGws_Block_Adminhtml_Permissions_Tab_Rolesedit_Gws $this */
-$role = $this->getRole();
-$roleWebsites = [];
-$roleStoreGroups = [];
-if ($role) {
-    $rawWebsites = $role->getData('gws_websites');
-    if (is_array($rawWebsites)) {
-        $roleWebsites = array_map(intval(...), $rawWebsites);
-    } elseif (is_string($rawWebsites) && $rawWebsites !== '') {
-        $roleWebsites = array_map(intval(...), explode(',', $rawWebsites));
-    }
-    $rawStoreGroups = $role->getData('gws_store_groups');
-    if (is_array($rawStoreGroups)) {
-        $roleStoreGroups = array_map(intval(...), $rawStoreGroups);
-    } elseif (is_string($rawStoreGroups) && $rawStoreGroups !== '') {
-        $roleStoreGroups = array_map(intval(...), explode(',', $rawStoreGroups));
-    }
-}
-$gwsIsAll = $this->getGwsIsAll();
+$scopeMode = $this->getRoleScopeMode();
+$availableModes = $this->getAvailableScopeModes();
+$roleWebsites = $this->getRoleWebsiteIds();
+$roleStoreGroups = $this->getRoleStoreGroupIds();
+$roleStoreViews = $this->getRoleStoreViewIds();
+$productMode = $this->getProductMode();
+$productModes = $this->getProductModes();
+$roleProducts = $this->getRoleProductIds();
+$categoryMode = $this->getCategoryMode();
+$categoryModes = $this->getCategoryModes();
+$roleCategories = $this->getRoleCategoryIds();
+$assignableCategories = $this->getAssignableCategories();
+$attributeMode = $this->getAttributeMode();
+$attributeModes = $this->getAttributeModes();
+$roleAttributes = $this->getRoleAttributeIds();
+$assignableAttributes = $this->getAssignableAttributes();
+$contentAttributeModes = $this->getContentAttributeModes();
+$cmsPageAttributeMode = $this->getCmsPageAttributeMode();
+$roleCmsPageAttributes = $this->getRoleCmsPageAttributeIds();
+$assignableCmsPageAttributes = $this->getAssignableCmsPageAttributes();
+$blogPostAttributeMode = $this->getBlogPostAttributeMode();
+$roleBlogPostAttributes = $this->getRoleBlogPostAttributeIds();
+$assignableBlogPostAttributes = $this->getAssignableBlogPostAttributes();
+$blogCategoryAttributeMode = $this->getBlogCategoryAttributeMode();
+$roleBlogCategoryAttributes = $this->getRoleBlogCategoryAttributeIds();
+$assignableBlogCategoryAttributes = $this->getAssignableBlogCategoryAttributes();
+$roleMode = $this->getRoleMode();
+$roleModes = $this->getAvailableRoleModes();
+$roleAllowedRoleIds = $this->getRoleAllowedRoleIds();
+$assignableAdminRoles = $this->getAssignableAdminRoles();
+$websites = Mage::app()->getWebsites();
 ?>
 <div class="entry-edit">
     <div class="entry-edit-head">
         <h4 class="icon-head head-edit-form fieldset-legend"><?= $this->__('Role Scopes') ?></h4>
     </div>
     <fieldset>
+        <input type="hidden" id="gws_is_all" name="gws_is_all" value="<?= $scopeMode === Enterprise_AdminGws_Model_Role::SCOPE_ALL ? '1' : '0' ?>"/>
         <span class="field-row">
-            <label for="gws_is_all"><?= $this->__('Role Scopes') ?></label>
-            <select id="gws_is_all" name="gws_is_all" class="select">
-                <option value="0"><?= $this->__('Custom') ?></option>
-                <?php if ($this->canAssignGwsAll()): ?>
-                    <option value="1"<?= $gwsIsAll ? ' selected="selected"' : '' ?>><?= $this->__('All') ?></option>
-                <?php endif; ?>
+            <label for="gws_scope_mode"><?= $this->__('Role Scopes') ?></label>
+            <select id="gws_scope_mode" name="gws_scope_mode" class="select">
+                <?php foreach ($availableModes as $mode => $label): ?>
+                    <option value="<?= $this->escapeHtml($mode) ?>"<?= $scopeMode === $mode ? ' selected="selected"' : '' ?>><?= $this->escapeHtml($label) ?></option>
+                <?php endforeach; ?>
             </select>
         </span>
 
-        <div id="gws_container"<?= $gwsIsAll ? ' class="no-display"' : '' ?>>
-            <ul>
-            <?php foreach (Mage::app()->getWebsites() as $websiteId => $website): ?>
-                <li>
-                    <input class="gws_website" type="checkbox" name="gws_websites[]" value="<?= (int) $websiteId ?>" id="gws_website_<?= (int) $websiteId ?>"<?= in_array((int) $websiteId, $roleWebsites) ? ' checked="checked"' : '' ?>/>
-                    <label for="gws_website_<?= (int) $websiteId ?>">
-                        <?= $this->escapeHtml($website->getName()) ?>
-                    </label>
-                    <?php $groups = $website->getGroups(); ?>
-                    <?php if (is_array($groups) && count($groups)): ?>
-                        <ul id="gws_website_<?= (int) $websiteId ?>_groups" style="margin-left:1.5em">
-                        <?php foreach ($groups as $group): ?>
-                            <?php $groupId = (int) $group->getId(); ?>
-                            <li>
-                                <input class="gws_store_group validate-one-gws-store" type="checkbox" name="gws_store_groups[]" value="<?= $groupId ?>" id="gws_store_group_<?= $groupId ?>"<?= in_array($groupId, $roleStoreGroups) ? ' checked="checked"' : '' ?>/>
-                                <label for="gws_store_group_<?= $groupId ?>">
-                                    <?= $this->escapeHtml($group->getName()) ?>
-                                </label>
-                            </li>
-                        <?php endforeach; ?>
-                        </ul>
-                    <?php endif; ?>
-                </li>
-            <?php endforeach; ?>
-            </ul>
-            <span id="gws_validation_container"></span>
+        <div data-gws-scope-container="all"<?= $scopeMode !== Enterprise_AdminGws_Model_Role::SCOPE_ALL ? ' class="no-display"' : '' ?>>
+            <p><?= $this->__('All websites and store views are allowed.') ?></p>
+        </div>
+
+        <div data-gws-scope-container="<?= Enterprise_AdminGws_Model_Role::SCOPE_WEBSITE ?>"<?= $scopeMode !== Enterprise_AdminGws_Model_Role::SCOPE_WEBSITE ? ' class="no-display"' : '' ?>>
+            <span class="field-row">
+                <label for="gws_websites"><?= $this->__('Websites') ?></label>
+                <select id="gws_websites" name="gws_websites[]" multiple="multiple" size="8" class="select">
+                    <?php foreach ($websites as $websiteId => $website): ?>
+                        <?php if ((int) $websiteId <= 0): ?>
+                            <?php continue; ?>
+                        <?php endif; ?>
+                        <option value="<?= (int) $websiteId ?>"<?= in_array((int) $websiteId, $roleWebsites, true) ? ' selected="selected"' : '' ?>><?= $this->escapeHtml($website->getName()) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </span>
+        </div>
+
+        <div data-gws-scope-container="<?= Enterprise_AdminGws_Model_Role::SCOPE_STORE_GROUP ?>"<?= $scopeMode !== Enterprise_AdminGws_Model_Role::SCOPE_STORE_GROUP ? ' class="no-display"' : '' ?>>
+            <span class="field-row">
+                <label for="gws_store_groups"><?= $this->__('Store Groups') ?></label>
+                <select id="gws_store_groups" name="gws_store_groups[]" multiple="multiple" size="8" class="select">
+                    <?php foreach ($websites as $websiteId => $website): ?>
+                        <?php if ((int) $websiteId <= 0): ?>
+                            <?php continue; ?>
+                        <?php endif; ?>
+                        <?php $groups = $website->getGroups(); ?>
+                        <?php if (is_array($groups) && count($groups)): ?>
+                            <optgroup label="<?= $this->escapeHtml($website->getName()) ?>">
+                                <?php foreach ($groups as $group): ?>
+                                    <?php $groupId = (int) $group->getId(); ?>
+                                    <?php if ($groupId <= 0): ?>
+                                        <?php continue; ?>
+                                    <?php endif; ?>
+                                    <option value="<?= $groupId ?>"<?= in_array($groupId, $roleStoreGroups, true) ? ' selected="selected"' : '' ?>><?= $this->escapeHtml($group->getName()) ?></option>
+                                <?php endforeach; ?>
+                            </optgroup>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+                </select>
+            </span>
+        </div>
+
+        <div data-gws-scope-container="<?= Enterprise_AdminGws_Model_Role::SCOPE_STORE_VIEW ?>"<?= $scopeMode !== Enterprise_AdminGws_Model_Role::SCOPE_STORE_VIEW ? ' class="no-display"' : '' ?>>
+            <span class="field-row">
+                <label for="gws_store_views"><?= $this->__('Store Views') ?></label>
+                <select id="gws_store_views" name="gws_store_views[]" multiple="multiple" size="12" class="select">
+                    <?php foreach ($websites as $websiteId => $website): ?>
+                        <?php if ((int) $websiteId <= 0): ?>
+                            <?php continue; ?>
+                        <?php endif; ?>
+                        <?php $groups = $website->getGroups(); ?>
+                        <?php if (is_array($groups) && count($groups)): ?>
+                            <?php foreach ($groups as $group): ?>
+                                <?php $stores = $group->getStores(); ?>
+                                <?php if (is_array($stores) && count($stores)): ?>
+                                    <optgroup label="<?= $this->escapeHtml($website->getName() . ' / ' . $group->getName()) ?>">
+                                        <?php foreach ($stores as $store): ?>
+                                            <?php $storeId = (int) $store->getId(); ?>
+                                            <?php if ($storeId > 0): ?>
+                                                <option value="<?= $storeId ?>"<?= in_array($storeId, $roleStoreViews, true) ? ' selected="selected"' : '' ?>><?= $this->escapeHtml($store->getName()) ?></option>
+                                            <?php endif; ?>
+                                        <?php endforeach; ?>
+                                    </optgroup>
+                                <?php endif; ?>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+                </select>
+            </span>
+        </div>
+        <div class="field-row">
+            <label for="gws_limit_orders"><?= $this->__('Limit Access To Orders') ?></label>
+            <select id="gws_limit_orders" name="gws_limit_orders" class="select">
+                <option value="1"<?= $this->getLimitOrders() ? ' selected="selected"' : '' ?>><?= $this->__('Yes') ?></option>
+                <option value="0"<?= !$this->getLimitOrders() ? ' selected="selected"' : '' ?>><?= $this->__('No') ?></option>
+            </select>
+        </div>
+        <div class="field-row">
+            <label for="gws_limit_invoices"><?= $this->__('Limit Access To Invoices And Transactions') ?></label>
+            <select id="gws_limit_invoices" name="gws_limit_invoices" class="select">
+                <option value="1"<?= $this->getLimitInvoices() ? ' selected="selected"' : '' ?>><?= $this->__('Yes') ?></option>
+                <option value="0"<?= !$this->getLimitInvoices() ? ' selected="selected"' : '' ?>><?= $this->__('No') ?></option>
+            </select>
+        </div>
+        <div class="field-row">
+            <label for="gws_limit_shipments"><?= $this->__('Limit Access To Shipments') ?></label>
+            <select id="gws_limit_shipments" name="gws_limit_shipments" class="select">
+                <option value="1"<?= $this->getLimitShipments() ? ' selected="selected"' : '' ?>><?= $this->__('Yes') ?></option>
+                <option value="0"<?= !$this->getLimitShipments() ? ' selected="selected"' : '' ?>><?= $this->__('No') ?></option>
+            </select>
+        </div>
+        <div class="field-row">
+            <label for="gws_limit_memos"><?= $this->__('Limit Access To Credit Memos') ?></label>
+            <select id="gws_limit_memos" name="gws_limit_memos" class="select">
+                <option value="1"<?= $this->getLimitMemos() ? ' selected="selected"' : '' ?>><?= $this->__('Yes') ?></option>
+                <option value="0"<?= !$this->getLimitMemos() ? ' selected="selected"' : '' ?>><?= $this->__('No') ?></option>
+            </select>
         </div>
         <script>
             //<![CDATA[
             (function () {
-                const isAllSelect = document.getElementById('gws_is_all');
-                const container = document.getElementById('gws_container');
-                const validationContainer = document.getElementById('gws_validation_container');
-                const websiteInputs = Array.from(container.querySelectorAll('input.gws_website'));
-                const storeInputs = Array.from(container.querySelectorAll('input.gws_store_group'));
-                const storeWebsites = new WeakMap();
-                const disallowedStores = <?= $this->getDisallowedStoreGroupsJson() ?>;
-                let validationResult = null;
-                let isClick = true;
+                const modeSelect = document.getElementById('gws_scope_mode');
+                const allInput = document.getElementById('gws_is_all');
+                const containers = document.querySelectorAll('[data-gws-scope-container]');
+                if (!modeSelect || !allInput) {
+                    return;
+                }
+                function updateScopeVisibility() {
+                    const mode = modeSelect.value;
+                    containers.forEach(function (container) {
+                        container.classList.toggle('no-display', container.dataset.gwsScopeContainer !== mode);
+                    });
+                    allInput.value = mode === '<?= Enterprise_AdminGws_Model_Role::SCOPE_ALL ?>' ? '1' : '0';
+                }
+                modeSelect.addEventListener('change', updateScopeVisibility);
+                updateScopeVisibility();
+            })();
+            //]]>
+        </script>
+    </fieldset>
+</div>
 
-                storeInputs.forEach(function (input) {
-                    input.adviceContainer = validationContainer;
-                });
+<div class="entry-edit">
+    <div class="entry-edit-head">
+        <h4 class="icon-head head-edit-form fieldset-legend"><?= $this->__('Catalog Permissions') ?></h4>
+    </div>
+    <fieldset>
+        <span class="field-row">
+            <label for="gws_product_mode"><?= $this->__('Product Access') ?></label>
+            <select id="gws_product_mode" name="gws_product_mode" class="select">
+                <?php foreach ($productModes as $mode => $label): ?>
+                    <option value="<?= $this->escapeHtml($mode) ?>"<?= $productMode === $mode ? ' selected="selected"' : '' ?>><?= $this->escapeHtml($label) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </span>
+        <div data-gws-product-container="<?= Enterprise_AdminGws_Model_Role::PRODUCT_MODE_SELECTED ?>"<?= $productMode !== Enterprise_AdminGws_Model_Role::PRODUCT_MODE_SELECTED ? ' class="no-display"' : '' ?>>
+            <span class="field-row">
+                <label for="gws_products"><?= $this->__('Selected Product IDs (comma-separated)') ?></label>
+                <input type="text" id="gws_products" name="gws_products" class="input-text" value="<?= $this->escapeHtml(implode(',', $roleProducts)) ?>"/>
+            </span>
+        </div>
 
-                websiteInputs.forEach(function (websiteInput) {
-                    websiteInput.adviceContainer = validationContainer;
-                    const groups = document.getElementById(websiteInput.id + '_groups');
-                    if (groups) {
-                        groups.querySelectorAll('input.gws_store_group').forEach(function (storeInput) {
-                            storeWebsites.set(storeInput, websiteInput);
+        <span class="field-row">
+            <label for="gws_category_mode"><?= $this->__('Category Access') ?></label>
+            <select id="gws_category_mode" name="gws_category_mode" class="select">
+                <?php foreach ($categoryModes as $mode => $label): ?>
+                    <option value="<?= $this->escapeHtml($mode) ?>"<?= $categoryMode === $mode ? ' selected="selected"' : '' ?>><?= $this->escapeHtml($label) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </span>
+        <div data-gws-category-container="<?= Enterprise_AdminGws_Model_Role::CATEGORY_MODE_SELECTED ?>"<?= $categoryMode !== Enterprise_AdminGws_Model_Role::CATEGORY_MODE_SELECTED ? ' class="no-display"' : '' ?>>
+            <span class="field-row">
+                <label for="gws_categories"><?= $this->__('Categories') ?></label>
+                <select id="gws_categories" name="gws_categories[]" multiple="multiple" size="12" class="select">
+                    <?php foreach ($assignableCategories as $categoryId => $categoryLabel): ?>
+                        <option value="<?= (int) $categoryId ?>"<?= in_array((int) $categoryId, $roleCategories, true) ? ' selected="selected"' : '' ?>><?= $this->escapeHtml($categoryLabel) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <p class="note"><?= $this->__('Selected categories include all subcategories by default. Parent categories are added automatically for navigation.') ?></p>
+            </span>
+        </div>
+
+        <span class="field-row">
+            <label for="gws_attribute_mode"><?= $this->__('Product Attributes Access') ?></label>
+            <select id="gws_attribute_mode" name="gws_attribute_mode" class="select">
+                <?php foreach ($attributeModes as $mode => $label): ?>
+                    <option value="<?= $this->escapeHtml($mode) ?>"<?= $attributeMode === $mode ? ' selected="selected"' : '' ?>><?= $this->escapeHtml($label) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </span>
+        <div data-gws-attribute-container="<?= Enterprise_AdminGws_Model_Role::ATTRIBUTE_MODE_SELECTED ?>"<?= $attributeMode !== Enterprise_AdminGws_Model_Role::ATTRIBUTE_MODE_SELECTED ? ' class="no-display"' : '' ?>>
+            <span class="field-row">
+                <label for="gws_attributes"><?= $this->__('Product Attributes') ?></label>
+                <select id="gws_attributes" name="gws_attributes[]" multiple="multiple" size="12" class="select">
+                    <?php foreach ($assignableAttributes as $attributeId => $attributeLabel): ?>
+                        <option value="<?= (int) $attributeId ?>"<?= in_array((int) $attributeId, $roleAttributes, true) ? ' selected="selected"' : '' ?>><?= $this->escapeHtml($attributeLabel) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </span>
+        </div>
+        <script>
+            //<![CDATA[
+            (function () {
+                const toggles = [
+                    ['gws_product_mode', 'data-gws-product-container'],
+                    ['gws_category_mode', 'data-gws-category-container'],
+                    ['gws_attribute_mode', 'data-gws-attribute-container']
+                ];
+                toggles.forEach(function (pair) {
+                    const select = document.getElementById(pair[0]);
+                    if (!select) {
+                        return;
+                    }
+                    const containers = document.querySelectorAll('[' + pair[1] + ']');
+                    function update() {
+                        containers.forEach(function (container) {
+                            const selected = container.getAttribute(pair[1]);
+                            container.classList.toggle('no-display', select.value !== selected);
                         });
                     }
-                    websiteInput.addEventListener('click', isWebsiteChecked);
+                    select.addEventListener('change', update);
+                    update();
                 });
+            })();
+            //]]>
+        </script>
+    </fieldset>
+</div>
 
-                storeInputs.forEach(function (storeInput) {
-                    storeInput.addEventListener('click', forceRevalidate);
-                });
 
-                isAllSelect.addEventListener('change', function () {
-                    container.classList.toggle('no-display', isAllSelect.value === '1');
-                });
+<div class="entry-edit">
+    <div class="entry-edit-head">
+        <h4 class="icon-head head-edit-form fieldset-legend"><?= $this->__('Content Attributes Permissions') ?></h4>
+    </div>
+    <fieldset>
+        <span class="field-row">
+            <label for="gws_cms_page_attribute_mode"><?= $this->__('CMS Page Attributes Access') ?></label>
+            <select id="gws_cms_page_attribute_mode" name="gws_cms_page_attribute_mode" class="select">
+                <?php foreach ($contentAttributeModes as $mode => $label): ?>
+                    <option value="<?= $this->escapeHtml($mode) ?>"<?= $cmsPageAttributeMode === $mode ? ' selected="selected"' : '' ?>><?= $this->escapeHtml($label) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </span>
+        <div data-gws-cms-page-attribute-container="<?= Enterprise_AdminGws_Model_Role::ATTRIBUTE_MODE_SELECTED ?>"<?= $cmsPageAttributeMode !== Enterprise_AdminGws_Model_Role::ATTRIBUTE_MODE_SELECTED ? ' class="no-display"' : '' ?>>
+            <span class="field-row">
+                <label for="gws_cms_page_attributes"><?= $this->__('CMS Page Attributes') ?></label>
+                <select id="gws_cms_page_attributes" name="gws_cms_page_attributes[]" multiple="multiple" size="8" class="select"<?= $assignableCmsPageAttributes === [] ? ' disabled="disabled"' : '' ?>>
+                    <?php if ($assignableCmsPageAttributes === []): ?>
+                        <option value="" disabled="disabled" selected="selected"><?= $this->__('No custom attributes available') ?></option>
+                    <?php else: ?>
+                        <?php foreach ($assignableCmsPageAttributes as $attributeId => $attributeLabel): ?>
+                            <option value="<?= (int) $attributeId ?>"<?= in_array((int) $attributeId, $roleCmsPageAttributes, true) ? ' selected="selected"' : '' ?>><?= $this->escapeHtml($attributeLabel) ?></option>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </select>
+                <?php if ($assignableCmsPageAttributes === []): ?>
+                    <p class="note"><?= $this->__('No custom attributes are available for this entity type.') ?></p>
+                <?php endif; ?>
+            </span>
+        </div>
 
-                function disableStores(isDisabled) {
-                    storeInputs.forEach(function (storeCheckbox) {
-                        if (disallowedStores[storeCheckbox.value]) {
-                            storeCheckbox.disabled = true;
-                            storeCheckbox.checked = false;
-                        } else {
-                            storeCheckbox.disabled = isDisabled;
-                            if (isDisabled) {
-                                const websiteInput = storeWebsites.get(storeCheckbox);
-                                storeCheckbox.checked = websiteInput ? websiteInput.checked : false;
-                            } else if (isClick) {
-                                storeCheckbox.checked = false;
-                            }
-                        }
-                    });
-                }
+        <span class="field-row">
+            <label for="gws_blog_post_attribute_mode"><?= $this->__('Blog Post Attributes Access') ?></label>
+            <select id="gws_blog_post_attribute_mode" name="gws_blog_post_attribute_mode" class="select">
+                <?php foreach ($contentAttributeModes as $mode => $label): ?>
+                    <option value="<?= $this->escapeHtml($mode) ?>"<?= $blogPostAttributeMode === $mode ? ' selected="selected"' : '' ?>><?= $this->escapeHtml($label) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </span>
+        <div data-gws-blog-post-attribute-container="<?= Enterprise_AdminGws_Model_Role::ATTRIBUTE_MODE_SELECTED ?>"<?= $blogPostAttributeMode !== Enterprise_AdminGws_Model_Role::ATTRIBUTE_MODE_SELECTED ? ' class="no-display"' : '' ?>>
+            <span class="field-row">
+                <label for="gws_blog_post_attributes"><?= $this->__('Blog Post Attributes') ?></label>
+                <select id="gws_blog_post_attributes" name="gws_blog_post_attributes[]" multiple="multiple" size="8" class="select"<?= $assignableBlogPostAttributes === [] ? ' disabled="disabled"' : '' ?>>
+                    <?php if ($assignableBlogPostAttributes === []): ?>
+                        <option value="" disabled="disabled" selected="selected"><?= $this->__('No custom attributes available') ?></option>
+                    <?php else: ?>
+                        <?php foreach ($assignableBlogPostAttributes as $attributeId => $attributeLabel): ?>
+                            <option value="<?= (int) $attributeId ?>"<?= in_array((int) $attributeId, $roleBlogPostAttributes, true) ? ' selected="selected"' : '' ?>><?= $this->escapeHtml($attributeLabel) ?></option>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </select>
+                <?php if ($assignableBlogPostAttributes === []): ?>
+                    <p class="note"><?= $this->__('No custom attributes are available for this entity type.') ?></p>
+                <?php endif; ?>
+            </span>
+        </div>
 
-                function isWebsiteChecked() {
-                    forceRevalidate();
-                    // disable checkboxes of all stores if any of a website is checked
-                    const anyChecked = websiteInputs.some(function (websiteInput) {
-                        return websiteInput.checked;
-                    });
-                    disableStores(anyChecked);
-                    return anyChecked;
-                }
-
-                function forceRevalidate() {
-                    validationResult = null;
-                }
-
-                Validation.add('validate-one-gws-store', '<?= $this->jsQuoteEscape($this->__('Please select one of the options.')) ?>', function (v, elm) {
-                    if (isAllSelect.value === '1') {
-                        return true; // not touching validationResult intentionally
+        <span class="field-row">
+            <label for="gws_blog_category_attribute_mode"><?= $this->__('Blog Category Attributes Access') ?></label>
+            <select id="gws_blog_category_attribute_mode" name="gws_blog_category_attribute_mode" class="select">
+                <?php foreach ($contentAttributeModes as $mode => $label): ?>
+                    <option value="<?= $this->escapeHtml($mode) ?>"<?= $blogCategoryAttributeMode === $mode ? ' selected="selected"' : '' ?>><?= $this->escapeHtml($label) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </span>
+        <div data-gws-blog-category-attribute-container="<?= Enterprise_AdminGws_Model_Role::ATTRIBUTE_MODE_SELECTED ?>"<?= $blogCategoryAttributeMode !== Enterprise_AdminGws_Model_Role::ATTRIBUTE_MODE_SELECTED ? ' class="no-display"' : '' ?>>
+            <span class="field-row">
+                <label for="gws_blog_category_attributes"><?= $this->__('Blog Category Attributes') ?></label>
+                <select id="gws_blog_category_attributes" name="gws_blog_category_attributes[]" multiple="multiple" size="8" class="select"<?= $assignableBlogCategoryAttributes === [] ? ' disabled="disabled"' : '' ?>>
+                    <?php if ($assignableBlogCategoryAttributes === []): ?>
+                        <option value="" disabled="disabled" selected="selected"><?= $this->__('No custom attributes available') ?></option>
+                    <?php else: ?>
+                        <?php foreach ($assignableBlogCategoryAttributes as $attributeId => $attributeLabel): ?>
+                            <option value="<?= (int) $attributeId ?>"<?= in_array((int) $attributeId, $roleBlogCategoryAttributes, true) ? ' selected="selected"' : '' ?>><?= $this->escapeHtml($attributeLabel) ?></option>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </select>
+                <?php if ($assignableBlogCategoryAttributes === []): ?>
+                    <p class="note"><?= $this->__('No custom attributes are available for this entity type.') ?></p>
+                <?php endif; ?>
+            </span>
+        </div>
+        <script>
+            //<![CDATA[
+            (function () {
+                const toggles = [
+                    ['gws_cms_page_attribute_mode', 'data-gws-cms-page-attribute-container'],
+                    ['gws_blog_post_attribute_mode', 'data-gws-blog-post-attribute-container'],
+                    ['gws_blog_category_attribute_mode', 'data-gws-blog-category-attribute-container']
+                ];
+                toggles.forEach(function (pair) {
+                    const select = document.getElementById(pair[0]);
+                    if (!select) {
+                        return;
                     }
-                    // prevent cycling validation for all checkboxes
-                    if (validationResult !== null) {
-                        return validationResult;
+                    const containers = document.querySelectorAll('[' + pair[1] + ']');
+                    function update() {
+                        containers.forEach(function (container) {
+                            const selected = container.getAttribute(pair[1]);
+                            container.classList.toggle('no-display', select.value !== selected);
+                        });
                     }
-                    validationResult = storeInputs.some(function (storeInput) {
-                        return storeInput.checked;
-                    });
-                    return validationResult;
+                    select.addEventListener('change', update);
+                    update();
                 });
+            })();
+            //]]>
+        </script>
+    </fieldset>
+</div>
 
-                isClick = false;
-                isWebsiteChecked();
-                isClick = true;
+<div class="entry-edit">
+    <div class="entry-edit-head">
+        <h4 class="icon-head head-edit-form fieldset-legend"><?= $this->__('Admin Role Access') ?></h4>
+    </div>
+    <fieldset>
+        <span class="field-row">
+            <label for="gws_role_mode"><?= $this->__('Allow Access To') ?></label>
+            <select id="gws_role_mode" name="gws_role_mode" class="select">
+                <?php foreach ($roleModes as $mode => $label): ?>
+                    <option value="<?= $this->escapeHtml($mode) ?>"<?= $roleMode === $mode ? ' selected="selected"' : '' ?>><?= $this->escapeHtml($label) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </span>
+        <div data-gws-role-container="<?= Enterprise_AdminGws_Model_Role::ROLE_MODE_SELECTED ?>"<?= $roleMode !== Enterprise_AdminGws_Model_Role::ROLE_MODE_SELECTED ? ' class="no-display"' : '' ?>>
+            <span class="field-row">
+                <label for="gws_allowed_roles"><?= $this->__('Selected Admin Roles') ?></label>
+                <select id="gws_allowed_roles" name="gws_allowed_roles[]" multiple="multiple" size="8" class="select">
+                    <?php foreach ($assignableAdminRoles as $roleId => $roleLabel): ?>
+                        <option value="<?= (int) $roleId ?>"<?= in_array((int) $roleId, $roleAllowedRoleIds, true) ? ' selected="selected"' : '' ?>><?= $this->escapeHtml($roleLabel) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <p class="note"><?= $this->__('This option allows creating admin users with the selected roles.') ?></p>
+            </span>
+        </div>
+        <script>
+            //<![CDATA[
+            (function () {
+                const select = document.getElementById('gws_role_mode');
+                if (!select) {
+                    return;
+                }
+                const containers = document.querySelectorAll('[data-gws-role-container]');
+                function update() {
+                    containers.forEach(function (container) {
+                        const selected = container.getAttribute('data-gws-role-container');
+                        container.classList.toggle('no-display', select.value !== selected);
+                    });
+                }
+                select.addEventListener('change', update);
+                update();
             })();
             //]]>
         </script>

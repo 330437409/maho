@@ -7,7 +7,7 @@ SPDX-License-Identifier: OSL-3.0
 <config>
     <modules>
         <Enterprise_AdminGws>
-            <version>1.11.0.0</version>
+            <version>1.13.0.0</version>
         </Enterprise_AdminGws>
     </modules>
     <global>
@@ -18,8 +18,38 @@ SPDX-License-Identifier: OSL-3.0
             </enterprise_admingws>
             <enterprise_admingws_resource>
                 <class>Enterprise_AdminGws_Model_Resource</class>
+                <entities>
+                    <role_storeview>
+                        <table>enterprise_admingws_role_storeview</table>
+                    </role_storeview>
+                    <role_product>
+                        <table>enterprise_admingws_role_product</table>
+                    </role_product>
+                    <role_category>
+                        <table>enterprise_admingws_role_category</table>
+                    </role_category>
+                    <role_attribute>
+                        <table>enterprise_admingws_role_attribute</table>
+                    </role_attribute>
+                    <role_allowed_role>
+                        <table>enterprise_admingws_role_allowed_role</table>
+                    </role_allowed_role>
+                </entities>
             </enterprise_admingws_resource>
+            <eav>
+                <rewrite>
+                    <config>Enterprise_AdminGws_Model_Eav_Config</config>
+                </rewrite>
+            </eav>
         </models>
+        <resources>
+            <enterprise_admingws_setup>
+                <setup>
+                    <module>Enterprise_AdminGws</module>
+                    <class>Mage_Core_Model_Resource_Setup</class>
+                </setup>
+            </enterprise_admingws_setup>
+        </resources>
         <blocks>
             <enterprise_admingws>
                 <class>Enterprise_AdminGws_Block</class>
@@ -58,10 +88,14 @@ SPDX-License-Identifier: OSL-3.0
                     <core__store_group_collection>limitStoreGroups</core__store_group_collection>
                     <cms__page_collection>addStoreFilter</cms__page_collection>
                     <cms__block_collection>addStoreFilter</cms__block_collection>
+                    <blog__post_collection>addStoreFilter</blog__post_collection>
+                    <blog__category_collection>addStoreFilter</blog__category_collection>
                     <poll__poll_collection>addStoreFilterNoAdmin</poll__poll_collection>
                     <sales__order_collection>addStoreAttributeToFilter</sales__order_collection>
                     <_sales__entity_order_collection>addStoreAttributeToFilter</_sales__entity_order_collection>
                     <catalog__product_collection>limitProducts</catalog__product_collection>
+                    <catalog__product_attribute_collection>limitProductAttributes</catalog__product_attribute_collection>
+                    <eav__entity_attribute_set_collection>limitProductAttributeSets</eav__entity_attribute_set_collection>
                     <customer__customer_collection>limitCustomers</customer__customer_collection>
                     <review__review_collection>limitReviews</review__review_collection>
                     <reports__tag_product_collection>addStoreFilter</reports__tag_product_collection>
@@ -112,6 +146,8 @@ SPDX-License-Identifier: OSL-3.0
                 <model_save_before>
                     <cms__page>cmsPageSaveBefore</cms__page>
                     <cms__block>cmsBlockSaveBefore</cms__block>
+                    <blog__post>blogPostSaveBefore</blog__post>
+                    <blog__category>blogCategorySaveBefore</blog__category>
                     <poll__poll>pollSaveBefore</poll__poll>
                     <rule__abstract>ruleSaveBefore</rule__abstract>
                     <sales__order>salesOrderSaveBefore</sales__order>
@@ -124,6 +160,7 @@ SPDX-License-Identifier: OSL-3.0
                     <catalog__category>catalogCategorySaveBefore</catalog__category>
                     <customer__customer>customerSaveBefore</customer__customer>
                     <customer__attribute>customerAttributeSaveBefore</customer__attribute>
+                    <admin__user>adminUserSaveBefore</admin__user>
                     <enterprise_catalogevent__event>catalogEventSaveBefore</enterprise_catalogevent__event>
                     <core__website>coreWebsiteSaveBefore</core__website>
                     <core__store_group>coreStoreGroupSaveBefore</core__store_group>
@@ -147,12 +184,15 @@ SPDX-License-Identifier: OSL-3.0
                 <model_delete_before>
                     <cms__page>cmsPageDeleteBefore</cms__page>
                     <cms__block>cmsBlockDeleteBefore</cms__block>
+                    <blog__post>blogPostDeleteBefore</blog__post>
+                    <blog__category>blogCategoryDeleteBefore</blog__category>
                     <poll__poll>pollDeleteBefore</poll__poll>
                     <rule__abstract>ruleDeleteBefore</rule__abstract>
                     <catalog__product>catalogProductDeleteBefore</catalog__product>
                     <catalog__category>catalogCategoryDeleteBefore</catalog__category>
                     <customer__customer>customerDeleteBefore</customer__customer>
                     <customer__attribute>customerAttributeDeleteBefore</customer__attribute>
+                    <admin__user>adminUserDeleteBefore</admin__user>
                     <enterprise_catalogevent__event>catalogEventDeleteBefore</enterprise_catalogevent__event>
                     <core__website>coreWebsiteDeleteBefore</core__website>
                     <core__store_group>coreStoreGroupDeleteBefore</core__store_group>
@@ -173,6 +213,10 @@ SPDX-License-Identifier: OSL-3.0
                 </model_delete_before>
                 <model_load_after>
                     <catalog__product>catalogProductLoadAfter</catalog__product>
+                    <cms__page>cmsPageLoadAfter</cms__page>
+                    <cms__block>cmsBlockLoadAfter</cms__block>
+                    <blog__post>blogPostLoadAfter</blog__post>
+                    <blog__category>blogCategoryLoadAfter</blog__category>
                     <enterprise_catalogevent__event>catalogEventLoadAfter</enterprise_catalogevent__event>
                     <catalog__category>catalogCategoryLoadAfter</catalog__category>
                     <customer__customer>customerLoadAfter</customer__customer>
@@ -208,6 +252,9 @@ SPDX-License-Identifier: OSL-3.0
                     <adminhtml__customerbalance__>validateCustomerbalance</adminhtml__customerbalance__>
                     <adminhtml__giftcardaccount__>validateGiftCardAccount</adminhtml__giftcardaccount__>
                     <adminhtml__giftcard__>validateGiftCard</adminhtml__giftcard__>
+                    <adminhtml__giftcard_print__>validateGiftCardPrint</adminhtml__giftcard_print__>
+                    <adminhtml__blog_post__>validateBlogPost</adminhtml__blog_post__>
+                    <adminhtml__blog_category__>validateBlogCategory</adminhtml__blog_category__>
                     <adminhtml__contentversion__>validateContentVersionAction</adminhtml__contentversion__>
                     <adminhtml__catalog_category__>validateCatalogCategories</adminhtml__catalog_category__>
                     <adminhtml__catalog_event__>validateCatalogEvents</adminhtml__catalog_event__>
@@ -283,6 +330,8 @@ SPDX-License-Identifier: OSL-3.0
                     <adminhtml__targetrule__new>blockIndexAction</adminhtml__targetrule__new>
                     <adminhtml__targetrule__save>blockIndexAction</adminhtml__targetrule__save>
                     <adminhtml__targetrule__delete>blockIndexAction</adminhtml__targetrule__delete>
+                    <adminhtml__cms_page__>validateCmsPage</adminhtml__cms_page__>
+                    <adminhtml__cms_block__>validateCmsBlock</adminhtml__cms_block__>
                     <adminhtml__cms_hierarchy__save>validateCmsHierarchyAction</adminhtml__cms_hierarchy__save>
                     <adminhtml__cms_hierarchy__copy>validateCmsHierarchyAction</adminhtml__cms_hierarchy__copy>
                     <adminhtml__cms_hierarchy__delete>validateCmsHierarchyAction</adminhtml__cms_hierarchy__delete>
@@ -323,6 +372,9 @@ SPDX-License-Identifier: OSL-3.0
                     <adminhtml__catalog_product_grid__preparemassaction>catalogProductPrepareMassaction</adminhtml__catalog_product_grid__preparemassaction>
                     <adminhtml__cms_page_edit>removeCmsPageButtons</adminhtml__cms_page_edit>
                     <adminhtml__cms_block_edit>removeCmsBlockButtons</adminhtml__cms_block_edit>
+                    <blog__adminhtml_post_edit>removeBlogPostButtons</blog__adminhtml_post_edit>
+                    <blog__adminhtml_category_edit>removeBlogCategoryButtons</blog__adminhtml_category_edit>
+                    <adminhtml__store_switcher>restrictStoreSwitcher</adminhtml__store_switcher>
                     <adminhtml__poll_edit>removePollButtons</adminhtml__poll_edit>
                     <enterprise_reward__adminhtml_reward_rate_edit>removeRewardRateButtons</enterprise_reward__adminhtml_reward_rate_edit>
                     <adminhtml__tag_tag_grid>removeTagGridActions</adminhtml__tag_tag_grid>

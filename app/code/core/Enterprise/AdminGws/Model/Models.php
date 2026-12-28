@@ -19,6 +19,10 @@ class Enterprise_AdminGws_Model_Models extends Enterprise_AdminGws_Model_Observe
      */
     public function cmsPageSaveBefore(Mage_Cms_Model_Page $model): void
     {
+        $this->_sanitizeEntityAttributeData($model, Enterprise_AdminGws_Helper_Data::ENTITY_TYPE_CMS_PAGE);
+        if ($this->_role->getIsAll()) {
+            return;
+        }
         $resource = $model->getResource();
         $id = $model->getId();
         $originalStoreIds = [];
@@ -95,6 +99,12 @@ class Enterprise_AdminGws_Model_Models extends Enterprise_AdminGws_Model_Observe
      */
     public function ruleSaveBefore(Mage_Rule_Model_Abstract $model): void
     {
+        $helper = Mage::helper('enterprise_admingws');
+        if ($helper instanceof Enterprise_AdminGws_Helper_Data
+            && $helper->getRuleRestrictedAttributeCodes($model) !== []
+        ) {
+            $this->_throwSave();
+        }
         // Deny creating new rule entity if role has no allowed website ids
         if (!$model->getId() && !$this->_role->getIsWebsiteLevel()) {
             $this->_throwSave();
@@ -150,6 +160,12 @@ class Enterprise_AdminGws_Model_Models extends Enterprise_AdminGws_Model_Observe
      */
     public function ruleDeleteBefore(Mage_Rule_Model_Abstract $model): void
     {
+        $helper = Mage::helper('enterprise_admingws');
+        if ($helper instanceof Enterprise_AdminGws_Helper_Data
+            && $helper->getRuleRestrictedAttributeCodes($model) !== []
+        ) {
+            $this->_throwDelete();
+        }
         $originalWebsiteIds = array_map(
             intval(...),
             Mage::helper('enterprise_admingws')->explodeIds($model->getOrigData('website_ids')),
@@ -180,6 +196,12 @@ class Enterprise_AdminGws_Model_Models extends Enterprise_AdminGws_Model_Observe
         // Set rule entity model as readonly if role has no allowed website ids
         if (!$this->_role->getIsWebsiteLevel()) {
             $model->setIsReadonly(true);
+        }
+
+        $helper = Mage::helper('enterprise_admingws');
+        if ($helper instanceof Enterprise_AdminGws_Helper_Data && !$helper->isRuleAllowedForRole($model)) {
+            $model->setIsReadonly(true);
+            $model->setIsDeleteable(false);
         }
     }
 
@@ -222,18 +244,25 @@ class Enterprise_AdminGws_Model_Models extends Enterprise_AdminGws_Model_Observe
             return;
         }
 
-        if (!$this->_role->hasWebsiteAccess($model->getWebsiteIds())) {
+        if (!$this->_role->canAccessProduct($model)) {
+            $this->_throwLoad();
+        }
+
+        if (!$this->_role->getIsAll() && !$this->_role->hasWebsiteAccess($model->getWebsiteIds())) {
             $this->_throwLoad();
         }
 
         $store = $model->getStore();
         $storeId = $store?->getId();
 
-        if (!$this->_role->hasExclusiveAccess($model->getWebsiteIds())) {
+        if (!$this->_role->getIsAll() && !$this->_role->hasExclusiveAccess($model->getWebsiteIds())) {
             $model->unlockAttributes();
 
             $attributes = $model->getAttributes();
             foreach ($attributes as $attribute) {
+                if ((string) $attribute->getAttributeCode() === Enterprise_AdminGws_Helper_Data::OWNER_ATTRIBUTE_CODE) {
+                    continue;
+                }
                 if ($attribute->isScopeGlobal()
                     || ($attribute->isScopeWebsite() && count($this->_role->getWebsiteIds()) == 0)
                     || !in_array($storeId, $this->_role->getStoreIds())) {
@@ -270,7 +299,7 @@ class Enterprise_AdminGws_Model_Models extends Enterprise_AdminGws_Model_Observe
             if (!$this->_role->hasStoreAccess($model->getStoreIds())) {
                 $model->setIsReadonly(true);
             }
-        } else {
+        } elseif (!$this->_role->getIsAll()) {
             /*
              * We should check here amount of websites to which admin user assigned
              * and not to those product itself. So if admin user assigned
@@ -282,6 +311,16 @@ class Enterprise_AdminGws_Model_Models extends Enterprise_AdminGws_Model_Observe
                 $model->lockAttribute('website_ids');
             }
         }
+        $helper = Mage::helper('enterprise_admingws');
+        if ($helper instanceof Enterprise_AdminGws_Helper_Data) {
+            if (!$helper->canDeleteProducts()) {
+                $model->setIsDeleteable(false);
+            }
+            if (!$helper->canSaveProducts()) {
+                $model->setIsDuplicable(false);
+            }
+        }
+        $this->_lockRestrictedProductAttributes($model);
     }
 
     /**
@@ -289,37 +328,149 @@ class Enterprise_AdminGws_Model_Models extends Enterprise_AdminGws_Model_Observe
      */
     public function catalogProductSaveBefore(Mage_Catalog_Model_Product $model): void
     {
-        // no creating products
-        if (!$model->getId() && !$this->_role->getIsWebsiteLevel()) {
+        $helper = Mage::helper('enterprise_admingws');
+        if ($helper instanceof Enterprise_AdminGws_Helper_Data && !$helper->canSaveProducts()) {
+            $this->_throwSave();
+        }
+        $this->_prepareProductOwnerOnSave($model);
+        $this->_sanitizeRestrictedProductAttributes($model);
+
+        if ($helper instanceof Enterprise_AdminGws_Helper_Data
+            && $this->_role->getAttributeMode() === Enterprise_AdminGws_Model_Role::ATTRIBUTE_MODE_SELECTED
+        ) {
+            $setId = (int) $model->getAttributeSetId();
+            $origSetId = (int) $model->getOrigData('attribute_set_id');
+            if ($setId > 0
+                && (!$model->getId() || ($model->hasData('attribute_set_id') && $setId !== $origSetId))
+                && !$helper->isProductAttributeSetAllowed($setId)
+            ) {
+                $this->_throwSave();
+            }
+        }
+
+        if ($model->getId() && !$this->_role->canAccessProduct($model)) {
             $this->_throwSave();
         }
 
-        // Disallow saving in scope of wrong store.
-        // Checking store_ids bc we should check exclusive product rights on
-        // all assigned stores not only on current one.
-        if (($model->getId() || !$this->_role->getIsWebsiteLevel())
-            && !$this->_role->hasStoreAccess($model->getStoreIds())) {
-            $this->_throwSave();
+        if (!$this->_role->getIsAll()) {
+            // no creating products
+            if (!$model->getId() && !$this->_role->getIsWebsiteLevel()) {
+                $this->_throwSave();
+            }
+
+            // Disallow saving in scope of wrong store.
+            // Checking store_ids bc we should check exclusive product rights on
+            // all assigned stores not only on current one.
+            if (($model->getId() || !$this->_role->getIsWebsiteLevel())
+                && !$this->_role->hasStoreAccess($model->getStoreIds())) {
+                $this->_throwSave();
+            }
+
+            $websiteIds = Mage::helper('enterprise_admingws')->explodeIds($model->getWebsiteIds());
+            $resource = $model->getResource();
+            $origWebsiteIds = [];
+            if ($resource instanceof Mage_Catalog_Model_Resource_Product) {
+                $origWebsiteIds = $resource->getWebsiteIds($model);
+            }
+
+            if ($this->_role->getIsWebsiteLevel()) {
+                // must assign to website
+                $model->setWebsiteIds($this->_forceAssignToWebsite(
+                    $this->_updateSavingWebsiteIds($websiteIds, $origWebsiteIds),
+                ));
+            }
+
+            // must not assign to wrong website
+            if ($model->getId() && !$this->_role->hasWebsiteAccess($model->getWebsiteIds())) {
+                $this->_throwSave();
+            }
         }
 
-        $websiteIds = Mage::helper('enterprise_admingws')->explodeIds($model->getWebsiteIds());
-        $resource = $model->getResource();
-        $origWebsiteIds = [];
-        if ($resource instanceof Mage_Catalog_Model_Resource_Product) {
-            $origWebsiteIds = $resource->getWebsiteIds($model);
-        }
+        $this->_filterProductCategoryIds($model);
+    }
 
-        if ($this->_role->getIsWebsiteLevel()) {
-            // must assign to website
-            $model->setWebsiteIds($this->_forceAssignToWebsite(
-                $this->_updateSavingWebsiteIds($websiteIds, $origWebsiteIds),
-            ));
+    private function _prepareProductOwnerOnSave(Mage_Catalog_Model_Product $model): void
+    {
+        $ownerCode = Enterprise_AdminGws_Helper_Data::OWNER_ATTRIBUTE_CODE;
+        $helper = Mage::helper('enterprise_admingws');
+        if (!$helper instanceof Enterprise_AdminGws_Helper_Data
+            || $helper->getProductAttributeIdByCode($ownerCode) === null
+        ) {
+            return;
         }
+        $request = Mage::app()->getRequest();
+        if ($request && in_array((string) $request->getModuleName(), ['api', 'api_rest', 'rest'], true)) {
+            return;
+        }
+        if (!$helper->isProductOwnerAllowed()) {
+            if ($model->getId()) {
+                $origData = $model->getOrigData();
+                if (is_array($origData) && array_key_exists($ownerCode, $origData)) {
+                    $model->setData($ownerCode, $origData[$ownerCode]);
+                } else {
+                    $model->unsetData($ownerCode);
+                }
+            } else {
+                $model->unsetData($ownerCode);
+            }
+        }
+        if (!$model->getId() && !$model->getData($ownerCode)) {
+            $userId = $this->_role->getCurrentAdminUserId();
+            if ($userId > 0) {
+                $model->setData($ownerCode, $userId);
+            }
+        }
+    }
 
-        // must not assign to wrong website
-        if ($model->getId() && !$this->_role->hasWebsiteAccess($model->getWebsiteIds())) {
-            $this->_throwSave();
+    private function _lockRestrictedProductAttributes(Mage_Catalog_Model_Product $model): void
+    {
+        foreach ($this->_role->getRestrictedProductAttributeCodes() as $code) {
+            $model->unsetData($code);
+            $model->lockAttribute($code);
         }
+    }
+
+    private function _sanitizeRestrictedProductAttributes(Mage_Catalog_Model_Product $model): void
+    {
+        foreach ($this->_role->getRestrictedProductAttributeCodes() as $code) {
+            $model->unsetData($code);
+            $model->lockAttribute($code);
+        }
+    }
+
+    private function _filterProductCategoryIds(Mage_Catalog_Model_Product $model): void
+    {
+        if ($this->_role->getCategoryMode() !== Enterprise_AdminGws_Model_Role::CATEGORY_MODE_SELECTED) {
+            return;
+        }
+        if (!$model->hasData('category_ids')) {
+            return;
+        }
+        $editable = $this->_role->getEditableCategoryIds();
+        $posted = $model->getData('category_ids');
+        if (!is_array($posted)) {
+            $posted = $posted === null || $posted === '' ? [] : explode(',', (string) $posted);
+        }
+        $posted = array_values(array_unique(array_filter(
+            array_map(intval(...), $posted),
+            static fn(int $categoryId): bool => $categoryId > 0,
+        )));
+        $orig = $model->getOrigData('category_ids');
+        if (!is_array($orig) && $model->getId()) {
+            $resource = $model->getResource();
+            if ($resource instanceof Mage_Catalog_Model_Resource_Product) {
+                $orig = $resource->getCategoryIds($model);
+            }
+        }
+        if (!is_array($orig)) {
+            $orig = [];
+        }
+        $orig = array_map(intval(...), $orig);
+        $filtered = array_values(array_unique(array_merge(
+            array_intersect($posted, $editable),
+            array_diff($orig, $editable),
+        )));
+        $model->setData('category_ids', $filtered);
     }
 
     /**
@@ -377,8 +528,15 @@ class Enterprise_AdminGws_Model_Models extends Enterprise_AdminGws_Model_Observe
      */
     public function catalogProductDeleteBefore(Mage_Catalog_Model_Product $model): void
     {
+        $helper = Mage::helper('enterprise_admingws');
+        if ($helper instanceof Enterprise_AdminGws_Helper_Data && !$helper->canDeleteProducts()) {
+            $this->_throwDelete();
+        }
+        if (!$this->_role->canAccessProduct($model)) {
+            $this->_throwDelete();
+        }
         // deleting only in exclusive mode
-        if (!$this->_role->hasExclusiveAccess($model->getWebsiteIds())) {
+        if (!$this->_role->getIsAll() && !$this->_role->hasExclusiveAccess($model->getWebsiteIds())) {
             $this->_throwDelete();
         }
     }
@@ -418,8 +576,17 @@ class Enterprise_AdminGws_Model_Models extends Enterprise_AdminGws_Model_Observe
      */
     public function catalogCategoryDeleteBefore(Mage_Catalog_Model_Category $model): void
     {
+        $helper = Mage::helper('enterprise_admingws');
+        if ($helper instanceof Enterprise_AdminGws_Helper_Data && !$helper->canDeleteCategories()) {
+            $this->_throwDelete();
+        }
+        if ($this->_role->getCategoryMode() === Enterprise_AdminGws_Model_Role::CATEGORY_MODE_SELECTED
+            && !in_array((int) $model->getId(), $this->_role->getEditableCategoryIds(), true)
+        ) {
+            $this->_throwDelete();
+        }
         // no deleting in store group level mode
-        if ($this->_role->getIsStoreLevel()) {
+        if (!$this->_role->getIsAll() && $this->_role->getIsStoreLevel()) {
             $this->_throwDelete();
         }
 
@@ -434,6 +601,10 @@ class Enterprise_AdminGws_Model_Models extends Enterprise_AdminGws_Model_Observe
      */
     public function customerDeleteBefore(Mage_Customer_Model_Customer $model): void
     {
+        $helper = Mage::helper('enterprise_admingws');
+        if ($helper instanceof Enterprise_AdminGws_Helper_Data && !$helper->canDeleteCustomers()) {
+            $this->_throwDelete();
+        }
         if (!in_array($model->getWebsiteId(), $this->_role->getWebsiteIds())) {
             $this->_throwDelete();
         }
@@ -517,12 +688,62 @@ class Enterprise_AdminGws_Model_Models extends Enterprise_AdminGws_Model_Observe
     }
 
     /**
+     * Validate CMS page load against the allowed store views.
+     */
+    public function cmsPageLoadAfter(Mage_Cms_Model_Page $model): void
+    {
+        if (!$model->getId()) {
+            return;
+        }
+        $resource = $model->getResource();
+        $storeIds = $resource instanceof Mage_Cms_Model_Resource_Page
+            ? array_map(intval(...), $resource->lookupStoreIds((int) $model->getId()))
+            : [];
+        if (!$this->_hasStoreViewAccess($storeIds)) {
+            $this->_throwLoad();
+        }
+    }
+
+    /**
+     * Validate CMS block load against the allowed store views.
+     */
+    public function cmsBlockLoadAfter(Mage_Cms_Model_Block $model): void
+    {
+        if (!$model->getId()) {
+            return;
+        }
+        $resource = $model->getResource();
+        $storeIds = $resource instanceof Mage_Cms_Model_Resource_Block
+            ? array_map(intval(...), $resource->lookupStoreIds((int) $model->getId()))
+            : [];
+        if (!$this->_hasStoreViewAccess($storeIds)) {
+            $this->_throwLoad();
+        }
+    }
+
+    /**
+     * Content assigned to the admin store (0) is shared across all store views and may be viewed
+     * read-only by restricted roles when it is listed in their grid.
+     *
+     * @param array<int|string> $storeIds
+     */
+    private function _hasStoreViewAccess(array $storeIds): bool
+    {
+        return in_array(Mage_Core_Model_App::ADMIN_STORE_ID, array_map(intval(...), $storeIds), true)
+            || $this->_role->hasStoreAccess($storeIds);
+    }
+
+    /**
      * Customer validate after load
      */
     public function customerLoadAfter(Mage_Customer_Model_Customer $model): void
     {
-        if (!$this->_role->hasWebsiteAccess($model->getWebsiteId(), true)) {
+        if (!$this->_role->getIsAll() && !$this->_role->hasWebsiteAccess($model->getWebsiteId(), true)) {
             $model->setIsReadonly(true);
+            $model->setIsDeleteable(false);
+        }
+        $helper = Mage::helper('enterprise_admingws');
+        if ($helper instanceof Enterprise_AdminGws_Helper_Data && !$helper->canDeleteCustomers()) {
             $model->setIsDeleteable(false);
         }
     }
@@ -532,10 +753,62 @@ class Enterprise_AdminGws_Model_Models extends Enterprise_AdminGws_Model_Observe
      */
     public function customerSaveBefore(Mage_Customer_Model_Customer $model): void
     {
+        $helper = Mage::helper('enterprise_admingws');
+        if ($helper instanceof Enterprise_AdminGws_Helper_Data && !$helper->canSaveCustomers()) {
+            $this->_throwSave();
+        }
         if ($model->getId() && !$this->_role->hasWebsiteAccess($model->getWebsiteId(), true)) {
             $this->_throwSave();
         } elseif (!$model->getId() && !$this->_role->getIsWebsiteLevel()) {
             $this->_throwSave();
+        }
+    }
+
+    /**
+     * Validate admin user save against allowed admin roles.
+     */
+    public function adminUserSaveBefore(Mage_Admin_Model_User $model): void
+    {
+        if ($model->getId() && !$this->_role->canManageAdminUser((int) $model->getId())) {
+            $this->_throwSave();
+        }
+        $roleIds = [];
+        $rawRoles = $model->getData('roles');
+        if (is_array($rawRoles)) {
+            foreach ($rawRoles as $roleId) {
+                if (is_int($roleId) || (is_string($roleId) && ctype_digit(trim($roleId)))) {
+                    $roleIds[] = (int) $roleId;
+                }
+            }
+        } elseif (is_string($rawRoles) && ctype_digit(trim($rawRoles))) {
+            $roleIds[] = (int) $rawRoles;
+        }
+        $rawRoleIds = $model->getData('role_ids');
+        if (is_array($rawRoleIds)) {
+            foreach ($rawRoleIds as $roleId) {
+                if (is_int($roleId) || (is_string($roleId) && ctype_digit(trim($roleId)))) {
+                    $roleIds[] = (int) $roleId;
+                }
+            }
+        }
+        $roleId = $model->getData('role_id');
+        if (is_int($roleId) || (is_string($roleId) && ctype_digit(trim($roleId)))) {
+            $roleIds[] = (int) $roleId;
+        }
+        foreach (array_values(array_unique(array_filter($roleIds, static fn(int $id): bool => $id > 0))) as $roleId) {
+            if (!$this->_role->canAssignAdminRole($roleId)) {
+                $this->_throwSave();
+            }
+        }
+    }
+
+    /**
+     * Validate admin user delete against allowed admin roles.
+     */
+    public function adminUserDeleteBefore(Mage_Admin_Model_User $model): void
+    {
+        if (!$model->getId() || !$this->_role->canManageAdminUser((int) $model->getId())) {
+            $this->_throwDelete();
         }
     }
 
@@ -571,8 +844,10 @@ class Enterprise_AdminGws_Model_Models extends Enterprise_AdminGws_Model_Observe
     public function salesOrderLoadAfter(Mage_Sales_Model_Order $model): void
     {
         $allProductsAvailable = $this->_ifProductsAvailable($model);
+        $hasWebsiteAccess = !$this->_role->getLimitOrders()
+            || in_array($model->getStore()->getWebsiteId(), $this->_role->getWebsiteIds());
 
-        if (!in_array($model->getStore()->getWebsiteId(), $this->_role->getWebsiteIds()) || !$allProductsAvailable) {
+        if (!$hasWebsiteAccess || !$allProductsAvailable) {
             $model->setActionFlag(Mage_Sales_Model_Order::ACTION_FLAG_CANCEL, false)
                 ->setActionFlag(Mage_Sales_Model_Order::ACTION_FLAG_CREDITMEMO, false)
                 ->setActionFlag(Mage_Sales_Model_Order::ACTION_FLAG_EDIT, false)
@@ -622,6 +897,9 @@ class Enterprise_AdminGws_Model_Models extends Enterprise_AdminGws_Model_Observe
      */
     public function salesOrderBeforeSave(Mage_Sales_Model_Order $model): void
     {
+        if (!$this->_role->getLimitOrders()) {
+            return;
+        }
         if (!$this->_role->hasWebsiteAccess($model->getStore()->getWebsiteId(), true)) {
             Mage::throwException(
                 Mage::helper('enterprise_admingws')->__('An order cannot be created in disallowed store.'),
@@ -637,6 +915,10 @@ class Enterprise_AdminGws_Model_Models extends Enterprise_AdminGws_Model_Observe
         if (!$model->getId()) {
             return;
         }
+        $helper = Mage::helper('enterprise_admingws');
+        if ($helper instanceof Enterprise_AdminGws_Helper_Data && !$helper->canDeleteCategories()) {
+            $model->setIsDeleteable(false);
+        }
 
         if (!$this->_role->hasExclusiveCategoryAccess((string) $model->getPath())) {
             $model->unlockAttributes();
@@ -645,13 +927,17 @@ class Enterprise_AdminGws_Model_Models extends Enterprise_AdminGws_Model_Observe
             $resource = $model->getResource();
             $storeId = $resource instanceof Mage_Catalog_Model_Resource_Category ? $resource->getStoreId() : 0;
             $hasStoreAccess = $this->_role->hasStoreAccess($storeId);
+            $selectedReadonly = $this->_role->getCategoryMode() === Enterprise_AdminGws_Model_Role::CATEGORY_MODE_SELECTED
+                && !in_array((int) $model->getId(), $this->_role->getEditableCategoryIds(), true);
             foreach ($attributes as $attribute) {
                 if (!$attribute instanceof Mage_Catalog_Model_Resource_Eav_Attribute) {
                     continue;
                 }
-                if ($attribute->isScopeGlobal()
+                if ($selectedReadonly
+                    || $attribute->isScopeGlobal()
                     || ($attribute->isScopeWebsite() && !$hasWebsites)
-                    || !$hasStoreAccess) {
+                    || !$hasStoreAccess
+                ) {
                     $model->lockAttribute((string) $attribute->getAttributeCode());
                 }
             }
@@ -659,7 +945,7 @@ class Enterprise_AdminGws_Model_Models extends Enterprise_AdminGws_Model_Observe
             $model->setPermissionsReadonly(true);
             $model->setOptimizationReadonly(true);
             $model->setIsDeleteable(false);
-            if (!$hasStoreAccess) {
+            if (!$hasStoreAccess || $selectedReadonly) {
                 $model->setIsReadonly(true);
             }
         }
@@ -670,7 +956,31 @@ class Enterprise_AdminGws_Model_Models extends Enterprise_AdminGws_Model_Observe
      */
     public function catalogCategorySaveBefore(Mage_Catalog_Model_Category $model): void
     {
+        $this->_role->resetCategorySelectionCache();
         if (!$model->getId()) {
+            $helper = Mage::helper('enterprise_admingws');
+            if ($helper instanceof Enterprise_AdminGws_Helper_Data && !$helper->canCreateCategories()) {
+                $this->_throwSave();
+            }
+            if ($this->_role->getCategoryMode() === Enterprise_AdminGws_Model_Role::CATEGORY_MODE_SELECTED) {
+                $parentId = (int) $model->getParentId();
+                if ($parentId <= 0
+                    || !in_array($parentId, $this->_role->getEditableCategoryIds(), true)
+                ) {
+                    $this->_throwSave();
+                }
+            }
+            $this->_role->resetCategorySelectionCache();
+            return;
+        }
+
+        if ($this->_role->getCategoryMode() === Enterprise_AdminGws_Model_Role::CATEGORY_MODE_SELECTED
+            && !in_array((int) $model->getId(), $this->_role->getEditableCategoryIds(), true)
+        ) {
+            $this->_throwSave();
+        }
+        if ($this->_role->getIsAll()) {
+            $this->_role->resetCategorySelectionCache();
             return;
         }
 
@@ -699,6 +1009,7 @@ class Enterprise_AdminGws_Model_Models extends Enterprise_AdminGws_Model_Observe
         if (!$allowed) {
             $this->_throwSave();
         }
+        $this->_role->resetCategorySelectionCache();
     }
 
     /**
@@ -968,6 +1279,9 @@ class Enterprise_AdminGws_Model_Models extends Enterprise_AdminGws_Model_Observe
      */
     public function salesOrderSaveBefore(Mage_Sales_Model_Order $model): void
     {
+        if (!$this->_role->getLimitOrders()) {
+            return;
+        }
         $this->_salesEntitySaveBefore(Mage::app()->getStore($model->getStoreId())->getWebsiteId());
     }
 
@@ -977,6 +1291,17 @@ class Enterprise_AdminGws_Model_Models extends Enterprise_AdminGws_Model_Observe
     public function salesOrderEntitySaveBefore(
         Mage_Sales_Model_Order_Invoice|Mage_Sales_Model_Order_Shipment|Mage_Sales_Model_Order_Creditmemo $model,
     ): void {
+        $limited = true;
+        if ($model instanceof Mage_Sales_Model_Order_Invoice) {
+            $limited = $this->_role->getLimitInvoices();
+        } elseif ($model instanceof Mage_Sales_Model_Order_Shipment) {
+            $limited = $this->_role->getLimitShipments();
+        } elseif ($model instanceof Mage_Sales_Model_Order_Creditmemo) {
+            $limited = $this->_role->getLimitMemos();
+        }
+        if (!$limited) {
+            return;
+        }
         $this->_salesEntitySaveBefore(
             Mage::app()->getStore($model->getOrder()->getStoreId())->getWebsiteId(),
         );
@@ -987,6 +1312,9 @@ class Enterprise_AdminGws_Model_Models extends Enterprise_AdminGws_Model_Observe
      */
     public function salesOrderTransactionSaveBefore(Mage_Sales_Model_Order_Payment_Transaction $model): void
     {
+        if (!$this->_role->getLimitInvoices()) {
+            return;
+        }
         $websiteId = $model->getOrderWebsiteId();
         if (!$this->_role->hasWebsiteAccess($websiteId, true)) {
             $this->_throwSave();
@@ -998,6 +1326,9 @@ class Enterprise_AdminGws_Model_Models extends Enterprise_AdminGws_Model_Observe
      */
     public function salesOrderTransactionLoadAfter(Mage_Sales_Model_Order_Payment_Transaction $model): void
     {
+        if (!$this->_role->getLimitInvoices()) {
+            return;
+        }
         if (!$this->_role->hasWebsiteAccess($model->getOrderWebsiteId())) {
             $this->_throwLoad();
         }
@@ -1295,11 +1626,11 @@ class Enterprise_AdminGws_Model_Models extends Enterprise_AdminGws_Model_Observe
             $originalWebsiteIds = $resource instanceof Maho_Giftcard_Model_Resource_Giftcard
                 ? $resource->getWebsiteIds((int) $model->getId())
                 : [];
-            if ($originalWebsiteIds === [] || !$this->_role->hasExclusiveAccess($originalWebsiteIds)) {
+            if ($originalWebsiteIds === [] || !$this->_role->canManageGiftcardWebsites($originalWebsiteIds)) {
                 $this->_throwSave();
             }
         }
-        if ($websiteIds === [] || !$this->_role->hasExclusiveAccess($websiteIds)) {
+        if ($websiteIds === [] || !$this->_role->canManageGiftcardWebsites($websiteIds)) {
             $this->_throwSave();
         }
     }
@@ -1316,7 +1647,7 @@ class Enterprise_AdminGws_Model_Models extends Enterprise_AdminGws_Model_Observe
                 $websiteIds = $resource->getWebsiteIds((int) $model->getId());
             }
         }
-        if ($websiteIds === [] || !$this->_role->hasExclusiveAccess($websiteIds)) {
+        if ($websiteIds === [] || !$this->_role->canManageGiftcardWebsites($websiteIds)) {
             $this->_throwDelete();
         }
     }
@@ -1326,7 +1657,7 @@ class Enterprise_AdminGws_Model_Models extends Enterprise_AdminGws_Model_Observe
      */
     public function giftCardLoadAfter(Maho_Giftcard_Model_Giftcard $model): void
     {
-        if ($model->getId() && !$this->_role->hasWebsiteAccess($model->getWebsiteIds())) {
+        if ($model->getId() && !$this->_role->canViewGiftcardWebsites($model->getWebsiteIds())) {
             $this->_throwLoad();
         }
     }
@@ -1425,6 +1756,156 @@ class Enterprise_AdminGws_Model_Models extends Enterprise_AdminGws_Model_Observe
     public function customerSegmentLoadAfter(Mage_Rule_Model_Abstract $model): void
     {
         $this->ruleLoadAfter($model);
+    }
+
+    /**
+     * Validate blog post load against the allowed store views.
+     */
+    public function blogPostLoadAfter(Maho_Blog_Model_Post $model): void
+    {
+        if (!$model->getId()) {
+            return;
+        }
+        if (!$this->_hasStoreViewAccess($model->getStores())) {
+            $this->_throwLoad();
+        }
+    }
+
+    /**
+     * Validate blog post save against the allowed store views.
+     */
+    public function blogPostSaveBefore(Maho_Blog_Model_Post $model): void
+    {
+        $this->_sanitizeEntityAttributeData($model, Enterprise_AdminGws_Helper_Data::ENTITY_TYPE_BLOG_POST);
+        if ($this->_role->getIsAll()) {
+            return;
+        }
+        $this->_saveBlogEntityStores($model);
+    }
+
+    /**
+     * Validate blog post delete against the allowed store views.
+     */
+    public function blogPostDeleteBefore(Maho_Blog_Model_Post $model): void
+    {
+        $storeIds = $this->_getBlogEntityStoreIds($model);
+        if (!$model->getId() || !$this->_role->hasExclusiveStoreAccess($storeIds)) {
+            $this->_throwDelete();
+        }
+    }
+
+    /**
+     * Validate blog category load against the allowed store views.
+     */
+    public function blogCategoryLoadAfter(Maho_Blog_Model_Category $model): void
+    {
+        if (!$model->getId()) {
+            return;
+        }
+        if (!$this->_hasStoreViewAccess($model->getStores())) {
+            $this->_throwLoad();
+        }
+    }
+
+    /**
+     * Validate blog category save against the allowed store views.
+     */
+    public function blogCategorySaveBefore(Maho_Blog_Model_Category $model): void
+    {
+        $this->_sanitizeEntityAttributeData($model, Enterprise_AdminGws_Helper_Data::ENTITY_TYPE_BLOG_CATEGORY);
+        if ($this->_role->getIsAll()) {
+            return;
+        }
+        $this->_saveBlogEntityStores($model);
+    }
+
+    /**
+     * Validate blog category delete against the allowed store views.
+     */
+    public function blogCategoryDeleteBefore(Maho_Blog_Model_Category $model): void
+    {
+        $storeIds = $this->_getBlogEntityStoreIds($model);
+        if (!$model->getId() || !$this->_role->hasExclusiveStoreAccess($storeIds)) {
+            $this->_throwDelete();
+        }
+        $resource = $model->getResource();
+        if ($resource instanceof Maho_Blog_Model_Resource_Category) {
+            foreach ($resource->getDescendantIds((int) $model->getId()) as $descendantId) {
+                $descendantStores = array_map(intval(...), $resource->lookupStoreIds($descendantId));
+                if (!$this->_role->hasExclusiveStoreAccess($descendantStores)) {
+                    $this->_throwDelete();
+                }
+            }
+        }
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function _getBlogEntityStoreIds(Maho\DataObject $model): array
+    {
+        if (!$model->getId()) {
+            return [];
+        }
+        $resource = $model->getResource();
+        if ($resource && is_callable([$resource, 'lookupStoreIds'])) {
+            $stores = $this->invokeMethod($resource, 'lookupStoreIds', (int) $model->getId());
+            if (is_array($stores)) {
+                return array_map(intval(...), $stores);
+            }
+        }
+        if (is_callable([$model, 'getStores'])) {
+            $stores = $model->getStores();
+            if (is_array($stores)) {
+                return array_map(intval(...), $stores);
+            }
+        }
+        return [];
+    }
+
+    private function _saveBlogEntityStores(Maho\DataObject $model): void
+    {
+        $originalStoreIds = $this->_getBlogEntityStoreIds($model);
+        if ($model->getId() && !$this->_role->hasStoreAccess($originalStoreIds)) {
+            $this->_throwSave();
+        }
+        if (!$this->_role->hasExclusiveStoreAccess($originalStoreIds)) {
+            $this->_throwSave();
+        }
+
+        $postedStores = $this->_normalizeStoreIds($model->getData('stores'));
+        $storeIds = $this->_forceAssignToStore($this->_updateSavingStoreIds($postedStores, $originalStoreIds));
+        $model->setData('stores', $storeIds);
+    }
+
+    private function _sanitizeEntityAttributeData(Maho\DataObject $model, string $entityType): void
+    {
+        $restrictedCodes = $this->_role->getRestrictedAttributeCodesForEntity($entityType);
+        if ($restrictedCodes === []) {
+            return;
+        }
+        $origData = $model->getOrigData();
+        foreach ($restrictedCodes as $code) {
+            if ($model->getId() && is_array($origData) && array_key_exists($code, $origData)) {
+                $model->setData($code, $origData[$code]);
+            } else {
+                $model->unsetData($code);
+            }
+        }
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function _normalizeStoreIds(mixed $value): array
+    {
+        if (is_string($value)) {
+            $value = explode(',', $value);
+        }
+        if (!is_array($value)) {
+            $value = [$value];
+        }
+        return array_values(array_unique(array_map(intval(...), array_filter($value, 'is_scalar'))));
     }
 
     /**

@@ -20,6 +20,11 @@ class Enterprise_AdminGws_Block_Adminhtml_Permissions_Grid_Renderer_Gws extends 
     public static array $websites = [];
 
     /**
+     * @var array<int, string>
+     */
+    private static array $_storeNames = [];
+
+    /**
      * Render cell contents
      */
     #[\Override]
@@ -45,6 +50,15 @@ class Enterprise_AdminGws_Block_Adminhtml_Permissions_Grid_Renderer_Gws extends 
             }
         }
 
+        $scopeMode = (string) $row->getData('gws_scope_mode');
+        $roleId = (int) $row->getData('role_id');
+        if ($scopeMode === Enterprise_AdminGws_Model_Role::SCOPE_STORE_VIEW && $roleId > 0) {
+            $storeViewIds = $this->_getRoleStoreViews($roleId);
+            if ($storeViewIds !== []) {
+                return $this->_renderStoreViews($storeViewIds);
+            }
+        }
+
         // analyze current row values
         $storeGroupIds = [];
         $websiteIds = [];
@@ -61,6 +75,8 @@ class Enterprise_AdminGws_Block_Adminhtml_Permissions_Grid_Renderer_Gws extends 
             $rawStoreGroupIds = $row->getData('gws_store_groups');
             if (is_string($rawStoreGroupIds) && $rawStoreGroupIds !== '') {
                 $storeGroupIds = explode(',', $rawStoreGroupIds);
+            } elseif (is_array($rawStoreGroupIds)) {
+                $storeGroupIds = array_map('strval', $rawStoreGroupIds);
             }
         }
 
@@ -72,11 +88,58 @@ class Enterprise_AdminGws_Block_Adminhtml_Permissions_Grid_Renderer_Gws extends 
             if ($isWebsite || count(array_intersect(array_keys($website), $storeGroupIds))) {
                 $output[] = $this->_formatName((string) ($website['name'] ?? ''), false, $isWebsite);
                 foreach ($website as $storeGroupId => $storeGroupName) {
-                    if (is_numeric($storeGroupId) && in_array($storeGroupId, $storeGroupIds)) {
+                    if (is_numeric($storeGroupId) && in_array((string) $storeGroupId, array_map('strval', $storeGroupIds), true)) {
                         $output[] = $this->_formatName((string) $storeGroupName, true);
                     }
                 }
             }
+        }
+        return $output ? implode('<br />', $output) : $this->__('None');
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function _getRoleStoreViews(int $roleId): array
+    {
+        $resource = Mage::getSingleton('core/resource');
+        if (!$resource instanceof Mage_Core_Model_Resource) {
+            return [];
+        }
+        $adapter = $resource->getConnection('core_read');
+        $ids = $adapter->fetchCol(
+            $adapter->select()
+                ->from($resource->getTableName('enterprise_admingws/role_storeview'), ['store_id'])
+                ->where('role_id = ?', $roleId)
+                ->order('store_id'),
+        );
+        return array_values(array_map(intval(...), $ids));
+    }
+
+    /**
+     * @param list<int> $storeIds
+     */
+    private function _renderStoreViews(array $storeIds): string
+    {
+        if (!self::$_storeNames) {
+            $resource = Mage::getSingleton('core/resource');
+            if ($resource instanceof Mage_Core_Model_Resource) {
+                $adapter = $resource->getConnection('core_read');
+                $rows = $adapter->fetchAll(
+                    $adapter->select()->from(
+                        $resource->getTableName('core/store'),
+                        ['store_id', 'name'],
+                    ),
+                );
+                foreach ($rows as $row) {
+                    self::$_storeNames[(int) $row['store_id']] = (string) $row['name'];
+                }
+            }
+        }
+        $output = [];
+        foreach ($storeIds as $storeId) {
+            $name = self::$_storeNames[$storeId] ?? ('#' . $storeId);
+            $output[] = $this->_formatName($name, true);
         }
         return $output ? implode('<br />', $output) : $this->__('None');
     }

@@ -83,6 +83,185 @@ class Enterprise_AdminGws_Model_Controllers extends Enterprise_AdminGws_Model_Ob
     }
 
     /**
+     * Enforce AdminGws operation-level ACL resources independently of the role scope mode.
+     */
+    public function validateAdminAclRequest(Mage_Core_Controller_Varien_Action $controller): bool
+    {
+        $request = $controller->getRequest();
+        if (!$request instanceof Mage_Core_Controller_Request_Http) {
+            $request = $this->_request;
+        }
+        $route = strtolower((string) $request->getRouteName());
+        if ($route !== '' && !in_array($route, ['adminhtml', 'admin'], true)) {
+            return true;
+        }
+        $helper = Mage::helper('enterprise_admingws');
+        if (!$helper instanceof Enterprise_AdminGws_Helper_Data) {
+            return true;
+        }
+        $controllerName = strtolower((string) $request->getControllerName());
+        $actionName = strtolower((string) $request->getActionName());
+        $denied = false;
+        switch ($controllerName) {
+            case 'catalog_product':
+                if (in_array($actionName, ['new', 'save', 'validate', 'duplicate', 'massstatus', 'quickcreate'], true)
+                    && !$helper->canSaveProducts()
+                ) {
+                    $denied = true;
+                }
+                if (in_array($actionName, ['delete', 'massdelete'], true) && !$helper->canDeleteProducts()) {
+                    $denied = true;
+                }
+                break;
+            case 'catalog_product_action_attribute':
+                if (in_array($actionName, ['edit', 'save', 'validate'], true) && !$helper->canSaveProducts()) {
+                    $denied = true;
+                }
+                break;
+            case 'catalog_product_action_set':
+                if ($actionName === 'save' && !$helper->canSaveProducts()) {
+                    $denied = true;
+                }
+                break;
+            case 'catalog_category':
+                if (in_array($actionName, ['add', 'new'], true) && !$helper->canCreateCategories()) {
+                    $denied = true;
+                }
+                if ($actionName === 'edit'
+                    && !$request->getParam('id')
+                    && !$helper->canCreateCategories()
+                ) {
+                    $denied = true;
+                }
+                if ($actionName === 'save'
+                    && !$request->getParam('id')
+                    && !$helper->canCreateCategories()
+                ) {
+                    $denied = true;
+                }
+                if ($actionName === 'delete' && !$helper->canDeleteCategories()) {
+                    $denied = true;
+                }
+                break;
+            case 'customer':
+                if (in_array(
+                    $actionName,
+                    ['new', 'save', 'validate', 'masssubscribe', 'massunsubscribe', 'massassigngroup'],
+                    true,
+                ) && !$helper->canSaveCustomers()
+                ) {
+                    $denied = true;
+                }
+                if (in_array($actionName, ['delete', 'massdelete'], true) && !$helper->canDeleteCustomers()) {
+                    $denied = true;
+                }
+                break;
+        }
+        if ($denied) {
+            $this->_forward();
+            return false;
+        }
+        if ($this->_role->getIsAll()) {
+            if ($this->_role->hasAdminRoleRestrictions()) {
+                if ($controllerName === 'permissions_user'
+                    && in_array($actionName, ['edit', 'save', 'delete'], true)
+                    && !$this->validateAdminUserAction($controller)
+                ) {
+                    return false;
+                }
+                if ($controllerName === 'permissions_role'
+                    && in_array($actionName, ['editrole', 'editrolegrid', 'saverole', 'delete'], true)
+                    && !$this->validateAdminRoleAction($controller)
+                ) {
+                    return false;
+                }
+            }
+            if ($this->_role->getAttributeMode() === Enterprise_AdminGws_Model_Role::ATTRIBUTE_MODE_SELECTED) {
+                if (in_array($controllerName, ['promo_catalog', 'promo_quote'], true)
+                    && !$this->validateRuleEntityAction($controller)
+                ) {
+                    return false;
+                }
+                if ($controllerName === 'catalog_product'
+                    && !$this->validateCatalogProductAttributeSetAction($controller)
+                ) {
+                    return false;
+                }
+            }
+        } elseif ($this->_role->getAttributeMode() === Enterprise_AdminGws_Model_Role::ATTRIBUTE_MODE_SELECTED) {
+            if ($controllerName === 'catalog_product'
+                && !$this->validateCatalogProductAttributeSetAction($controller)
+            ) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Restrict product creation/change to attribute sets that do not contain restricted product attributes.
+     */
+    public function validateCatalogProductAttributeSetAction(Mage_Core_Controller_Varien_Action $controller): bool
+    {
+        if ($this->_role->getAttributeMode() !== Enterprise_AdminGws_Model_Role::ATTRIBUTE_MODE_SELECTED) {
+            return true;
+        }
+        $request = $controller->getRequest();
+        if (!$request instanceof Mage_Core_Controller_Request_Http) {
+            $request = $this->_request;
+        }
+        $actionName = strtolower((string) $request->getActionName());
+        $productId = $this->normalizeId($request->getParam('id'));
+        if ($productId && $actionName !== 'duplicate') {
+            return true;
+        }
+        $helper = Mage::helper('enterprise_admingws');
+        if (!$helper instanceof Enterprise_AdminGws_Helper_Data) {
+            return true;
+        }
+        $setId = null;
+        $rawSet = $request->getParam('set');
+        if (is_numeric($rawSet)) {
+            $setId = (int) $rawSet;
+        } else {
+            $product = $request->getPost('product');
+            if (is_array($product) && isset($product['attribute_set_id']) && is_numeric($product['attribute_set_id'])) {
+                $setId = (int) $product['attribute_set_id'];
+            }
+        }
+        if ($setId !== null && $setId > 0 && !$helper->isProductAttributeSetAllowed($setId)) {
+            $this->_forward();
+            return false;
+        }
+        if (in_array($actionName, ['new', 'edit', 'save', 'validate'], true)
+            && !$helper->hasAllowedProductAttributeSets()
+        ) {
+            $session = Mage::getSingleton('adminhtml/session');
+            if ($session instanceof Mage_Core_Model_Session_Abstract) {
+                $session->addError(
+                    $helper->__('Attributes required to create a product are restricted.'),
+                );
+            }
+            $this->_forward();
+            return false;
+        }
+        if ($actionName === 'duplicate') {
+            $sourceId = $this->normalizeId($request->getParam('id'));
+            if ($sourceId) {
+                $source = Mage::getModel('catalog/product')->load($sourceId);
+                if ($source instanceof Mage_Catalog_Model_Product
+                    && $source->getId()
+                    && !$helper->isProductAttributeSetAllowed((int) $source->getAttributeSetId())
+                ) {
+                    $this->_forward();
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /**
      * Validate misc catalog product requests
      */
     public function validateCatalogProduct(Mage_Core_Controller_Varien_Action $controller): void
@@ -201,12 +380,15 @@ class Enterprise_AdminGws_Model_Controllers extends Enterprise_AdminGws_Model_Ob
      */
     public function validateGiftCard(Mage_Core_Controller_Varien_Action $controller): void
     {
+        if (!$this->validateRequestScope($controller)) {
+            return;
+        }
         $request = $controller->getRequest();
         if (!$request) {
             return;
         }
         $actionName = strtolower((string) $request->getActionName());
-        if (!$this->_role->getIsWebsiteLevel()
+        if (!$this->_role->hasManageableGiftcardWebsites()
             && ($actionName === 'new' || ($actionName === 'edit' && !$request->getParam('id')))
         ) {
             $this->_forward();
@@ -218,13 +400,171 @@ class Enterprise_AdminGws_Model_Controllers extends Enterprise_AdminGws_Model_Ob
             if (is_string($code) && $code !== '') {
                 $giftcard = Mage::getModel('giftcard/giftcard');
                 if ($giftcard instanceof Maho_Giftcard_Model_Giftcard) {
-                    $giftcard->loadByCode($code);
-                    if ($giftcard->getId() && !$this->_role->hasWebsiteAccess($giftcard->getWebsiteIds())) {
+                    try {
+                        $giftcard->loadByCode($code);
+                    } catch (Enterprise_AdminGws_Controller_Exception) {
+                        $this->_forward();
+                        return;
+                    }
+                    if ($giftcard->getId()
+                        && !$this->_role->canViewGiftcardWebsites($giftcard->getWebsiteIds())
+                    ) {
                         $this->_forward();
                     }
                 }
             }
+            return;
         }
+
+        if (in_array($actionName, ['save', 'delete', 'massdelete', 'massstatus'], true)) {
+            $cardIds = [];
+            if ($actionName === 'massdelete' || $actionName === 'massstatus') {
+                $rawIds = $request->getParam('giftcard');
+                if (is_array($rawIds)) {
+                    foreach ($rawIds as $rawId) {
+                        if (is_numeric($rawId)) {
+                            $cardIds[] = (int) $rawId;
+                        }
+                    }
+                }
+            } else {
+                $rawId = $request->getParam('id');
+                if (is_numeric($rawId)) {
+                    $cardIds[] = (int) $rawId;
+                }
+            }
+            if ($cardIds !== [] && !$this->_validateGiftcardManageIds($cardIds)) {
+                $this->_forward();
+            }
+        }
+    }
+
+    /**
+     * @param list<int> $cardIds
+     */
+    private function _validateGiftcardManageIds(array $cardIds): bool
+    {
+        if ($this->_role->getIsAll() || $cardIds === []) {
+            return true;
+        }
+        $resource = Mage::getResourceModel('giftcard/giftcard');
+        if (!$resource instanceof Maho_Giftcard_Model_Resource_Giftcard) {
+            return true;
+        }
+        foreach (array_unique($cardIds) as $cardId) {
+            if ($cardId <= 0) {
+                continue;
+            }
+            $websiteIds = array_map(intval(...), $resource->getWebsiteIds($cardId));
+            if ($websiteIds !== [] && !$this->_role->canManageGiftcardWebsites($websiteIds)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Validate Maho gift card print and email actions against card website scope.
+     */
+    public function validateGiftCardPrint(Mage_Core_Controller_Varien_Action $controller): void
+    {
+        if (!$this->validateRequestScope($controller)) {
+            return;
+        }
+        $request = $controller->getRequest();
+        if (!$request) {
+            return;
+        }
+        $actionName = strtolower((string) $request->getActionName());
+        $cardIds = [];
+        if (in_array($actionName, ['pdf', 'email'], true)) {
+            $id = $request->getParam('id');
+            if (is_numeric($id)) {
+                $cardIds[] = (int) $id;
+            }
+        } elseif ($actionName === 'masspdf') {
+            $ids = $request->getParam('giftcard');
+            if (is_array($ids)) {
+                foreach ($ids as $id) {
+                    if (is_numeric($id)) {
+                        $cardIds[] = (int) $id;
+                    }
+                }
+            }
+        }
+        foreach (array_unique($cardIds) as $cardId) {
+            $giftcard = Mage::getModel('giftcard/giftcard');
+            if (!$giftcard instanceof Maho_Giftcard_Model_Giftcard) {
+                return;
+            }
+            try {
+                $giftcard->load($cardId);
+            } catch (Enterprise_AdminGws_Controller_Exception) {
+                $this->_forward();
+                return;
+            }
+            if ($giftcard->getId() && !$this->_role->canManageGiftcardWebsites($giftcard->getWebsiteIds())) {
+                $this->_forward();
+                return;
+            }
+        }
+    }
+
+    /**
+     * Validate generic store/website request parameters before specific callbacks.
+     */
+    public function validateRequestScope(Mage_Core_Controller_Varien_Action $controller): bool
+    {
+        $request = $controller->getRequest();
+        if (!$request || $this->_role->getIsAll()) {
+            return true;
+        }
+        $controllerName = strtolower((string) $request->getControllerName());
+        if (in_array($controllerName, ['wysiwyg_images', 'cms_wysiwyg_images'], true)) {
+            return true;
+        }
+
+        $storeValues = $this->_extractScopeValues($request->getParam('store'));
+        if ($storeValues === []) {
+            $storeValues = $this->_extractScopeValues($request->getParam('store_id'));
+        }
+        foreach ($storeValues as $storeValue) {
+            if ($storeValue === '' || (is_numeric($storeValue) && (int) $storeValue === 0)) {
+                continue;
+            }
+            try {
+                $store = Mage::app()->getStore($storeValue);
+            } catch (Mage_Core_Exception) {
+                $store = null;
+            }
+            if ($store && !$store->isAdmin() && !$this->_role->hasStoreAccess($store->getId())) {
+                $this->_forward();
+                return false;
+            }
+        }
+
+        $websiteValues = $this->_extractScopeValues($request->getParam('website'));
+        if ($websiteValues === []) {
+            $websiteValues = $this->_extractScopeValues($request->getParam('website_id'));
+        }
+        foreach ($websiteValues as $websiteValue) {
+            if ($websiteValue === '' || (is_numeric($websiteValue) && (int) $websiteValue === 0)) {
+                continue;
+            }
+            try {
+                $website = Mage::app()->getWebsite($websiteValue);
+            } catch (Mage_Core_Exception) {
+                $website = null;
+            }
+            if ($website
+                && (int) $website->getId() !== 0
+                && !$this->_role->hasWebsiteAccess($website->getId())
+            ) {
+                $this->_forward();
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
@@ -271,12 +611,11 @@ class Enterprise_AdminGws_Model_Controllers extends Enterprise_AdminGws_Model_Ob
                 break;
         }
 
-        // forward to first allowed root category
+        // forward to first allowed category
         if ($forward) {
-            $allowedRootCategories = $this->_role->getAllowedRootCategories();
-            $firstRootId = $allowedRootCategories ? array_key_first($allowedRootCategories) : null;
-            if ($firstRootId) {
-                $this->_request->setParam('id', $firstRootId);
+            $firstAllowedId = $this->_role->getFirstAllowedCategoryId();
+            if ($firstAllowedId) {
+                $this->_request->setParam('id', $firstAllowedId);
                 $this->_request->setParam('clear', 1);
                 $this->_forward('edit');
                 return;
@@ -541,6 +880,12 @@ class Enterprise_AdminGws_Model_Controllers extends Enterprise_AdminGws_Model_Ob
         if (!$category || !$category->getId()) {
             return false;
         }
+        if (!$this->_role->hasCategoryAccess($category->getId())) {
+            return false;
+        }
+        if ($this->_role->getIsAll()) {
+            return true;
+        }
         $categoryPath = (string) $category->getPath();
         return array_any($this->_role->getAllowedRootCategories(), fn($rootPath) => $categoryPath === $rootPath || str_starts_with($categoryPath, "{$rootPath}/"));
     }
@@ -594,6 +939,9 @@ class Enterprise_AdminGws_Model_Controllers extends Enterprise_AdminGws_Model_Ob
      */
     public function validateSalesOrderCreditmemoCreateAction(Mage_Core_Controller_Varien_Action $controller): bool
     {
+        if (!$this->_role->getLimitMemos()) {
+            return true;
+        }
         if ($id = $this->_request->getParam('order_id')) {
             $className = 'sales/order';
         } elseif ($id = $this->_request->getParam('invoice_id')) {
@@ -612,6 +960,9 @@ class Enterprise_AdminGws_Model_Controllers extends Enterprise_AdminGws_Model_Ob
      */
     public function validateSalesOrderInvoiceCreateAction(Mage_Core_Controller_Varien_Action $controller): bool
     {
+        if (!$this->_role->getLimitInvoices()) {
+            return true;
+        }
         if ($id = $this->_request->getParam('order_id')) {
             $className = 'sales/order';
         } elseif ($id = $this->_request->getParam('invoice_id')) {
@@ -628,6 +979,9 @@ class Enterprise_AdminGws_Model_Controllers extends Enterprise_AdminGws_Model_Ob
      */
     public function validateSalesOrderShipmentCreateAction(Mage_Core_Controller_Varien_Action $controller): bool
     {
+        if (!$this->_role->getLimitShipments()) {
+            return true;
+        }
         if ($id = $this->_request->getParam('order_id')) {
             $className = 'sales/order';
         } elseif ($id = $this->_request->getParam('shipment_id')) {
@@ -641,6 +995,16 @@ class Enterprise_AdminGws_Model_Controllers extends Enterprise_AdminGws_Model_Ob
 
     private function validateSalesEntityStore(string $modelAlias, mixed $id): bool
     {
+        $limited = match (true) {
+            $modelAlias === 'sales/order' => $this->_role->getLimitOrders(),
+            $modelAlias === 'sales/order_invoice' => $this->_role->getLimitInvoices(),
+            in_array($modelAlias, ['sales/order_shipment', 'sales/order_shipment_track'], true) => $this->_role->getLimitShipments(),
+            $modelAlias === 'sales/order_creditmemo' => $this->_role->getLimitMemos(),
+            default => true,
+        };
+        if (!$limited) {
+            return true;
+        }
         $normalizedId = $this->normalizeId($id);
         if ($normalizedId === null || $normalizedId === '' || $normalizedId === []) {
             return true;
@@ -751,8 +1115,29 @@ class Enterprise_AdminGws_Model_Controllers extends Enterprise_AdminGws_Model_Ob
      */
     public function validateAdminUserAction(Mage_Core_Controller_Varien_Action $controller): bool
     {
-        $id = $this->getParamString('user_id');
-        if ($id) {
+        $request = $controller->getRequest();
+        if (!$request instanceof Mage_Core_Controller_Request_Http) {
+            $request = $this->_request;
+        }
+        $rawId = $request->getParam('user_id');
+        $userId = is_numeric($rawId) ? (int) $rawId : 0;
+        if ($this->_role->hasAdminRoleRestrictions()
+            && $userId > 0
+            && !$this->_role->canManageAdminUser($userId)
+        ) {
+            $this->_forward();
+            return false;
+        }
+        if ($this->_role->hasAdminRoleRestrictions() || !$this->_role->getIsAll()) {
+            $roleIds = $this->_normalizeRequestIds($request->getParam('roles'));
+            foreach ($roleIds as $roleId) {
+                if (!$this->_role->canAssignAdminRole($roleId)) {
+                    $this->_forward();
+                    return false;
+                }
+            }
+        }
+        if ($userId > 0) {
             $resource = Mage::getResourceModel('enterprise_admingws/collections');
             if (!$resource instanceof Enterprise_AdminGws_Model_Resource_Collections) {
                 return true;
@@ -763,7 +1148,7 @@ class Enterprise_AdminGws_Model_Controllers extends Enterprise_AdminGws_Model_Ob
                 $this->_role->getStoreGroupIds(),
             );
 
-            if (in_array($id, $limited)) {
+            if (in_array($userId, $limited, true)) {
                 $this->_forward();
                 return false;
             }
@@ -776,26 +1161,97 @@ class Enterprise_AdminGws_Model_Controllers extends Enterprise_AdminGws_Model_Ob
      */
     public function validateAdminRoleAction(Mage_Core_Controller_Varien_Action $controller): bool
     {
-        $id = $this->getParamString('rid');
-        if ($id === null || $id === '') {
-            $id = $this->getParamString('role_id');
+        $request = $controller->getRequest();
+        if (!$request instanceof Mage_Core_Controller_Request_Http) {
+            $request = $this->_request;
         }
-        if ($id) {
-            $resource = Mage::getResourceModel('enterprise_admingws/collections');
-            if (!$resource instanceof Enterprise_AdminGws_Model_Resource_Collections) {
-                return true;
-            }
-            $limited = $resource->getRolesOutsideLimitedScope(
-                $this->_role->getIsAll(),
-                $this->_role->getWebsiteIds(),
-                $this->_role->getStoreGroupIds(),
-            );
-            if (in_array($id, $limited)) {
+        $rawId = $request->getParam('rid');
+        if ($rawId === null || $rawId === '') {
+            $rawId = $request->getParam('role_id');
+        }
+        $roleId = is_numeric($rawId) ? (int) $rawId : 0;
+        if ($roleId > 0) {
+            if (!$this->_role->canManageAdminRole($roleId)) {
                 $this->_forward();
                 return false;
             }
         }
+        if ($this->_role->hasAdminRoleRestrictions()) {
+            foreach ($this->_getPostedRoleUserIds($request) as $userId) {
+                if ($userId > 0 && !$this->_role->canManageAdminUser($userId)) {
+                    $this->_forward();
+                    return false;
+                }
+            }
+        }
         return true;
+    }
+
+    /**
+     * Collect attribute codes posted in a rule condition tree.
+     *
+     * @param list<string> $codes
+     */
+    private function _collectConditionAttributeCodes(mixed $data, array &$codes): void
+    {
+        if (!is_array($data)) {
+            return;
+        }
+        if (isset($data['attribute']) && is_scalar($data['attribute'])) {
+            $code = (string) $data['attribute'];
+            if ($code !== '') {
+                $codes[] = $code;
+            }
+        }
+        foreach ($data as $value) {
+            if (is_array($value)) {
+                $this->_collectConditionAttributeCodes($value, $codes);
+            }
+        }
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function _normalizeRequestIds(mixed $value): array
+    {
+        if (is_string($value)) {
+            $value = array_filter(array_map(trim(...), explode(',', $value)), static fn(string $id): bool => $id !== '');
+        } elseif (!is_array($value)) {
+            $value = $value === null ? [] : [$value];
+        }
+        $ids = [];
+        array_walk_recursive($value, static function (mixed $id) use (&$ids): void {
+            if (is_int($id) || (is_string($id) && ctype_digit(trim($id)))) {
+                $id = (int) $id;
+                if ($id > 0) {
+                    $ids[] = $id;
+                }
+            }
+        });
+        return array_values(array_unique($ids));
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function _getPostedRoleUserIds(Mage_Core_Controller_Request_Http $request): array
+    {
+        $ids = [];
+        foreach (['in_role_user', 'in_role_user_old'] as $param) {
+            $value = $request->getParam($param);
+            if (is_string($value) && $value !== '') {
+                parse_str($value, $parsed);
+                if ($parsed !== []) {
+                    $ids = array_merge($ids, $this->_normalizeRequestIds(array_keys($parsed)));
+                } elseif (ctype_digit(trim($value))) {
+                    $ids[] = (int) $value;
+                }
+            } elseif (is_array($value)) {
+                $ids = array_merge($ids, $this->_normalizeRequestIds($value));
+            }
+        }
+        return array_values(array_unique($ids));
     }
 
     /**
@@ -1072,6 +1528,22 @@ class Enterprise_AdminGws_Model_Controllers extends Enterprise_AdminGws_Model_Ob
             return true;
         }
 
+        $helper = Mage::helper('enterprise_admingws');
+        if ($helper instanceof Enterprise_AdminGws_Helper_Data
+            && in_array($controllerName, ['promo_catalog', 'promo_quote'], true)
+            && $this->_role->getAttributeMode() === Enterprise_AdminGws_Model_Role::ATTRIBUTE_MODE_SELECTED
+            && $actionName === 'save'
+        ) {
+            $postedRule = $request->getPost('rule');
+            $postedCodes = [];
+            $this->_collectConditionAttributeCodes($postedRule, $postedCodes);
+            foreach (array_unique($postedCodes) as $attributeCode) {
+                if (!$this->_role->isProductAttributeAllowed($attributeCode)) {
+                    $this->_forward();
+                    return false;
+                }
+            }
+        }
         $rawRuleWebsiteIds = $request->getParam('website_ids', []);
         $ruleWebsiteIds = is_array($rawRuleWebsiteIds) ? $rawRuleWebsiteIds : ($rawRuleWebsiteIds ? [$rawRuleWebsiteIds] : []);
         if ($ruleId) {
@@ -1085,6 +1557,38 @@ class Enterprise_AdminGws_Model_Controllers extends Enterprise_AdminGws_Model_Ob
                 $ruleWebsiteIds,
                 (array) $entityObject->getOrigData('website_ids'),
             ));
+        } elseif ($ruleId === null && in_array($actionName, $denyCreateDataActions, true)
+            && in_array($controllerName, ['promo_catalog', 'promo_quote'], true)
+            && $entityObject instanceof Mage_Rule_Model_Abstract
+        ) {
+            $posted = $request->getPost();
+            if (is_array($posted) && isset($posted['rule']['conditions']) && is_array($posted['rule']['conditions'])) {
+                try {
+                    $entityObject->loadPost(['conditions' => $posted['rule']['conditions']]);
+                } catch (Throwable) {
+                    // Let the regular save validation report malformed condition data.
+                }
+            }
+        }
+
+        if ($helper instanceof Enterprise_AdminGws_Helper_Data
+            && $entityObject instanceof Mage_Rule_Model_Abstract
+            && in_array($controllerName, ['promo_catalog', 'promo_quote'], true)
+            && $this->_role->getAttributeMode() === Enterprise_AdminGws_Model_Role::ATTRIBUTE_MODE_SELECTED
+            && !$helper->isRuleAllowedForRole($entityObject)
+        ) {
+            if (in_array($actionName, $denyChangeDataActions, true)) {
+                $this->_forward();
+                return false;
+            }
+            if ($actionName === 'edit') {
+                $session = Mage::getSingleton('adminhtml/session');
+                if ($session instanceof Mage_Core_Model_Session_Abstract) {
+                    $session->addWarning($helper->__(
+                        "There are attributes used in conditions which you don't have access to. Rule cannot be deleted or saved.",
+                    ));
+                }
+            }
         }
 
         // Deny actions what lead to changing data if role has no exclusive access to assigned to rule entity websites
@@ -1107,6 +1611,9 @@ class Enterprise_AdminGws_Model_Controllers extends Enterprise_AdminGws_Model_Ob
      */
     public function validateCustomerSegmentationAction(Mage_Core_Controller_Varien_Action $controller): bool
     {
+        if (!$this->validateRequestScope($controller)) {
+            return false;
+        }
         $request = $controller->getRequest();
         if (!$request) {
             return true;
@@ -1268,6 +1775,9 @@ class Enterprise_AdminGws_Model_Controllers extends Enterprise_AdminGws_Model_Ob
      */
     public function validateContentVersionAction(Mage_Core_Controller_Varien_Action $controller): bool
     {
+        if (!$this->validateRequestScope($controller)) {
+            return false;
+        }
         $request = $controller->getRequest();
         if (!$request) {
             return true;
@@ -1294,12 +1804,17 @@ class Enterprise_AdminGws_Model_Controllers extends Enterprise_AdminGws_Model_Ob
         }
 
         $helper = Mage::helper('enterprise_admingws');
-        $storeIds = $helper instanceof Enterprise_AdminGws_Helper_Data
-            ? $helper->getContentVersionEntityStoreIds(
-                (string) $version->getData('entity_type'),
-                (int) $version->getData('entity_id'),
-            )
-            : null;
+        $storeIds = null;
+        if ($helper instanceof Enterprise_AdminGws_Helper_Data) {
+            try {
+                $storeIds = $helper->getContentVersionEntityStoreIds(
+                    (string) $version->getData('entity_type'),
+                    (int) $version->getData('entity_id'),
+                );
+            } catch (Mage_Core_Controller_Varien_Exception) {
+                // Treat unresolvable entities as inaccessible.
+            }
+        }
         if ($storeIds === null) {
             $this->_forward();
             return false;
@@ -1534,6 +2049,224 @@ class Enterprise_AdminGws_Model_Controllers extends Enterprise_AdminGws_Model_Ob
         }
 
         return true;
+    }
+
+    /**
+     * Validate CMS page actions against the allowed store views.
+     */
+    public function validateCmsPage(Mage_Core_Controller_Varien_Action $controller): bool
+    {
+        return $this->_validateCmsContentAction($controller, 'cms/page', 'page_id');
+    }
+
+    /**
+     * Validate CMS block actions against the allowed store views.
+     */
+    public function validateCmsBlock(Mage_Core_Controller_Varien_Action $controller): bool
+    {
+        return $this->_validateCmsContentAction($controller, 'cms/block', 'block_id');
+    }
+
+    private function _validateCmsContentAction(
+        Mage_Core_Controller_Varien_Action $controller,
+        string $modelAlias,
+        string $idParam,
+    ): bool {
+        if (!$this->validateRequestScope($controller)) {
+            return false;
+        }
+        $request = $controller->getRequest();
+        if (!$request) {
+            return true;
+        }
+        $actionName = strtolower((string) $request->getActionName());
+        if (!in_array($actionName, ['edit', 'save', 'delete'], true)) {
+            return true;
+        }
+        $rawId = $request->getParam($idParam);
+        if (!is_numeric($rawId)) {
+            return true;
+        }
+        $model = Mage::getModel($modelAlias);
+        if (!$model instanceof Maho\DataObject) {
+            return true;
+        }
+        $resource = $model->getResource();
+        if (!is_callable([$resource, 'lookupStoreIds'])) {
+            return true;
+        }
+        $storeIds = array_map(intval(...), $resource->lookupStoreIds((int) $rawId));
+        if ($storeIds === []) {
+            return true;
+        }
+        if ($actionName === 'edit') {
+            if (!$this->_hasStoreViewAccess($storeIds)) {
+                $this->_forward();
+                return false;
+            }
+            return true;
+        }
+        if (!$this->_role->hasExclusiveStoreAccess($storeIds)) {
+            $this->_forward();
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * Validate Maho_Blog post actions against the allowed store views.
+     */
+    public function validateBlogPost(Mage_Core_Controller_Varien_Action $controller): bool
+    {
+        if (!$this->validateRequestScope($controller)) {
+            return false;
+        }
+        $request = $controller->getRequest();
+        if (!$request) {
+            return true;
+        }
+        $actionName = strtolower((string) $request->getActionName());
+        if ($actionName === 'massdelete') {
+            $ids = $request->getParam('post');
+            if (!is_array($ids)) {
+                return true;
+            }
+            foreach ($ids as $id) {
+                if (!is_numeric($id)) {
+                    continue;
+                }
+                $storeIds = $this->_getBlogPostStoreIds((int) $id);
+                if ($storeIds === [] || !$this->_role->hasExclusiveStoreAccess($storeIds)) {
+                    $this->_forward();
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        $rawId = $request->getParam('id');
+        if (!is_numeric($rawId)) {
+            return true;
+        }
+        $storeIds = $this->_getBlogPostStoreIds((int) $rawId);
+        if ($storeIds === [] || !$this->_hasStoreViewAccess($storeIds)) {
+            $this->_forward();
+            return false;
+        }
+        if (in_array($actionName, ['save', 'delete'], true)
+            && !$this->_role->hasExclusiveStoreAccess($storeIds)
+        ) {
+            $this->_forward();
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * Validate Maho_Blog category actions against the allowed store views.
+     */
+    public function validateBlogCategory(Mage_Core_Controller_Varien_Action $controller): bool
+    {
+        if (!$this->validateRequestScope($controller)) {
+            return false;
+        }
+        $request = $controller->getRequest();
+        if (!$request) {
+            return true;
+        }
+        $actionName = strtolower((string) $request->getActionName());
+        if ($actionName === 'massdelete') {
+            $ids = $request->getParam('category');
+            if (!is_array($ids)) {
+                return true;
+            }
+            foreach ($ids as $id) {
+                if (!is_numeric($id)) {
+                    continue;
+                }
+                $storeIds = $this->_getBlogCategoryStoreIds((int) $id);
+                if ($storeIds === [] || !$this->_role->hasExclusiveStoreAccess($storeIds)) {
+                    $this->_forward();
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        $rawId = $request->getParam('id');
+        if (!is_numeric($rawId)) {
+            return true;
+        }
+        $storeIds = $this->_getBlogCategoryStoreIds((int) $rawId);
+        if ($storeIds === [] || !$this->_hasStoreViewAccess($storeIds)) {
+            $this->_forward();
+            return false;
+        }
+        if (in_array($actionName, ['save', 'delete'], true)
+            && !$this->_role->hasExclusiveStoreAccess($storeIds)
+        ) {
+            $this->_forward();
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * @param list<int> $storeIds
+     */
+    private function _hasStoreViewAccess(array $storeIds): bool
+    {
+        return in_array(Mage_Core_Model_App::ADMIN_STORE_ID, array_map(intval(...), $storeIds), true)
+            || $this->_role->hasStoreAccess($storeIds);
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function _getBlogPostStoreIds(int $postId): array
+    {
+        $model = Mage::getModel('blog/post');
+        if (!$model instanceof Maho_Blog_Model_Post) {
+            return [];
+        }
+        $resource = $model->getResource();
+        if (!$resource instanceof Maho_Blog_Model_Resource_Post) {
+            return [];
+        }
+        return array_map(intval(...), $resource->lookupStoreIds($postId));
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function _getBlogCategoryStoreIds(int $categoryId): array
+    {
+        $model = Mage::getModel('blog/category');
+        if (!$model instanceof Maho_Blog_Model_Category) {
+            return [];
+        }
+        $resource = $model->getResource();
+        if (!$resource instanceof Maho_Blog_Model_Resource_Category) {
+            return [];
+        }
+        return array_map(intval(...), $resource->lookupStoreIds($categoryId));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function _extractScopeValues(mixed $value): array
+    {
+        if (!is_array($value)) {
+            return is_scalar($value) ? [(string) $value] : [];
+        }
+        $values = [];
+        array_walk_recursive($value, static function (mixed $item) use (&$values): void {
+            if (is_scalar($item)) {
+                $values[] = (string) $item;
+            }
+        });
+        return array_values(array_unique($values));
     }
 
     private function _loadCustomerSegment(int $segmentId): ?Maho_CustomerSegmentation_Model_Segment

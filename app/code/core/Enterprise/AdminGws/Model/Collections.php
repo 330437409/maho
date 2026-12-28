@@ -20,9 +20,15 @@ class Enterprise_AdminGws_Model_Collections extends Enterprise_AdminGws_Model_Ob
      */
     public function limitStores(Mage_Core_Model_Resource_Store_Collection $collection): void
     {
+        if ($this->_role->getIsStoreViewLevel()) {
+            $storeIds = array_map(intval(...), $this->_role->getStoreIds());
+            $collection->addIdFilter(array_values(array_unique(array_merge($storeIds, [Mage_Core_Model_App::ADMIN_STORE_ID]))));
+            return;
+        }
         // Changed from filter by store id bc of case when
         // user creating new store view for allowed store group
-        $collection->addGroupFilter(array_merge($this->_role->getStoreGroupIds(), [0]));
+        $groupIds = array_map(intval(...), $this->_role->getStoreGroupIds());
+        $collection->addGroupFilter(array_values(array_unique(array_merge($groupIds, [0]))));
     }
 
     /**
@@ -30,8 +36,14 @@ class Enterprise_AdminGws_Model_Collections extends Enterprise_AdminGws_Model_Ob
      */
     public function limitWebsites(Mage_Core_Model_Resource_Website_Collection $collection): void
     {
-        $collection->addIdFilter(array_merge($this->_role->getRelevantWebsiteIds(), [0]));
-        $collection->addFilterByGroupIds(array_merge($this->_role->getStoreGroupIds(), [0]));
+        $collection->addIdFilter(array_merge(
+            array_map(intval(...), $this->_role->getRelevantWebsiteIds()),
+            [0],
+        ));
+        $collection->addFilterByGroupIds(array_merge(
+            array_map(intval(...), $this->_role->getStoreGroupIds()),
+            [0],
+        ));
     }
 
     /**
@@ -41,7 +53,7 @@ class Enterprise_AdminGws_Model_Collections extends Enterprise_AdminGws_Model_Ob
     {
         $collection->addFieldToFilter(
             'group_id',
-            ['in' => array_merge($this->_role->getStoreGroupIds(), [0])],
+            ['in' => array_merge(array_map(intval(...), $this->_role->getStoreGroupIds()), [0])],
         );
     }
 
@@ -58,6 +70,11 @@ class Enterprise_AdminGws_Model_Collections extends Enterprise_AdminGws_Model_Ob
      */
     public function addStoreFilter(Maho\Data\Collection\Db $collection): void
     {
+        if ($collection instanceof Mage_Sales_Model_Resource_Order_Payment_Transaction_Collection
+            && !$this->_role->getLimitInvoices()
+        ) {
+            return;
+        }
         $storeIds = $this->_role->getStoreIds();
 
         if ($collection instanceof Mage_Tag_Model_Resource_Product_Collection) {
@@ -76,8 +93,37 @@ class Enterprise_AdminGws_Model_Collections extends Enterprise_AdminGws_Model_Ob
             $this->limitCheckoutAgreements($collection);
             return;
         }
+        if ($collection instanceof Enterprise_Cms_Model_Resource_Hierarchy_Node_Collection) {
+            $this->limitCmsHierarchyNodes($collection);
+            return;
+        }
 
         $this->invokeMethod($collection, 'addStoreFilter', $storeIds);
+    }
+
+    /**
+     * Filter CMS hierarchy nodes by the allowed stores without using the broken
+     * HAVING/GROUP_CONCAT implementation in Enterprise_Cms.
+     */
+    protected function limitCmsHierarchyNodes(Enterprise_Cms_Model_Resource_Hierarchy_Node_Collection $collection): void
+    {
+        $select = $collection->getSelect();
+        $adapter = $collection->getConnection();
+        if (!$select || !$adapter) {
+            return;
+        }
+        $storeIds = array_values(array_unique(array_merge(
+            array_map(intval(...), $this->_role->getStoreIds()),
+            [Mage_Core_Model_App::ADMIN_STORE_ID],
+        )));
+        $pageStoreTable = $collection->getTable('cms/page_store');
+        $storeCondition = $adapter->quoteInto('hierarchy_store.store_id IN (?)', $storeIds);
+        $select->where(
+            'main_table.page_id IS NULL OR EXISTS ('
+            . 'SELECT 1 FROM ' . $pageStoreTable . ' AS hierarchy_store'
+            . ' WHERE hierarchy_store.page_id = main_table.page_id AND ' . $storeCondition
+            . ')',
+        );
     }
 
     /**
@@ -85,21 +131,80 @@ class Enterprise_AdminGws_Model_Collections extends Enterprise_AdminGws_Model_Ob
      */
     public function limitProducts(Mage_Catalog_Model_Resource_Product_Collection $collection): void
     {
-        $relevantWebsiteIds = $this->_role->getRelevantWebsiteIds();
-        $websiteIds = [];
-        $filters = $collection->getLimitationFilters();
+        if (!$this->_role->getIsAll()) {
+            $relevantWebsiteIds = $this->_role->getRelevantWebsiteIds();
+            $websiteIds = [];
+            $filters = $collection->getLimitationFilters();
 
-        if (isset($filters['website_ids'])) {
-            $websiteIds = (array) $filters['website_ids'];
-        }
-        if (isset($filters['store_id'])) {
-            $websiteIds[] = Mage::app()->getStore((int) $filters['store_id'])->getWebsiteId();
+            if (isset($filters['website_ids'])) {
+                $websiteIds = (array) $filters['website_ids'];
+            }
+            if (isset($filters['store_id'])) {
+                $websiteIds[] = Mage::app()->getStore((int) $filters['store_id'])->getWebsiteId();
+            }
+
+            if (count($websiteIds)) {
+                $collection->addWebsiteFilter(array_intersect($websiteIds, $relevantWebsiteIds));
+            } else {
+                $collection->addWebsiteFilter($relevantWebsiteIds);
+            }
         }
 
-        if (count($websiteIds)) {
-            $collection->addWebsiteFilter(array_intersect($websiteIds, $relevantWebsiteIds));
-        } else {
-            $collection->addWebsiteFilter($relevantWebsiteIds);
+        $ownerCode = Enterprise_AdminGws_Helper_Data::OWNER_ATTRIBUTE_CODE;
+        $helper = Mage::helper('enterprise_admingws');
+        $hasOwnerAttribute = $helper instanceof Enterprise_AdminGws_Helper_Data
+            && $helper->getProductAttributeIdByCode($ownerCode) !== null;
+        if ($hasOwnerAttribute) {
+            $collection->addAttributeToSelect($ownerCode);
+        }
+
+        if ($this->_role->getCategoryMode() === Enterprise_AdminGws_Model_Role::CATEGORY_MODE_SELECTED) {
+            $categoryIds = $this->_role->getEditableCategoryIds();
+            $select = $collection->getSelect();
+            if (!$select) {
+                return;
+            }
+            if ($categoryIds === []) {
+                $select->where('1 = 0');
+                return;
+            }
+            $resource = Mage::getSingleton('core/resource');
+            if (!$resource instanceof Mage_Core_Model_Resource) {
+                $select->where('1 = 0');
+                return;
+            }
+            $select->where(
+                'e.entity_id IN (SELECT product_id FROM ' . $resource->getTableName('catalog/category_product')
+                . ' WHERE category_id IN (?))',
+                $categoryIds,
+            );
+        }
+
+        $productMode = $this->_role->getProductMode();
+        if ($productMode === Enterprise_AdminGws_Model_Role::PRODUCT_MODE_SELECTED) {
+            $productIds = $this->_role->getSelectedProductIds();
+            $select = $collection->getSelect();
+            if ($select) {
+                if ($productIds === []) {
+                    $select->where('1 = 0');
+                } else {
+                    $select->where('e.entity_id IN (?)', $productIds);
+                }
+            }
+        } elseif ($productMode === Enterprise_AdminGws_Model_Role::PRODUCT_MODE_OWN) {
+            $userId = $this->_role->getCurrentAdminUserId();
+            if (!$hasOwnerAttribute || $userId <= 0) {
+                $collection->getSelect()?->where('1 = 0');
+            } else {
+                $collection->addAttributeToFilter($ownerCode, ['eq' => $userId]);
+            }
+        } elseif ($productMode === Enterprise_AdminGws_Model_Role::PRODUCT_MODE_ROLE) {
+            $userIds = $this->_role->getCurrentRoleUserIds();
+            if (!$hasOwnerAttribute || $userIds === []) {
+                $collection->getSelect()?->where('1 = 0');
+            } else {
+                $collection->addAttributeToFilter($ownerCode, ['in' => $userIds]);
+            }
         }
     }
 
@@ -156,6 +261,25 @@ class Enterprise_AdminGws_Model_Collections extends Enterprise_AdminGws_Model_Ob
             $collection->getSelect()?->where('1 = 0');
             return;
         }
+        if ($this->_role->getIsStoreViewLevel()) {
+            $select = $collection->getSelect();
+            if (!$select) {
+                return;
+            }
+            $resource = Mage::getSingleton('core/resource');
+            if (!$resource instanceof Mage_Core_Model_Resource) {
+                $select->where('1 = 0');
+                return;
+            }
+            $websiteTable = $resource->getTableName('giftcard/website');
+            $select->where('main_table.giftcard_id IN (SELECT giftcard_id FROM ' . $websiteTable . ')');
+            $select->where(
+                'main_table.giftcard_id NOT IN (SELECT giftcard_id FROM ' . $websiteTable
+                . ' WHERE website_id NOT IN (?))',
+                $websiteIds,
+            );
+            return;
+        }
         if (is_callable([$collection, 'addWebsiteIdsFilter'])) {
             $this->invokeMethod($collection, 'addWebsiteIdsFilter', $websiteIds);
             return;
@@ -185,9 +309,20 @@ class Enterprise_AdminGws_Model_Collections extends Enterprise_AdminGws_Model_Ob
             return;
         }
 
+        $websiteTable = $resource->getTableName('giftcard/website');
+        if ($this->_role->getIsStoreViewLevel()) {
+            $select->where('main_table.giftcard_id IN (SELECT giftcard_id FROM ' . $websiteTable . ')');
+            $select->where(
+                'main_table.giftcard_id NOT IN (SELECT giftcard_id FROM ' . $websiteTable
+                . ' WHERE website_id NOT IN (?))',
+                $websiteIds,
+            );
+            return;
+        }
+
         $select->where(
             'main_table.giftcard_id IN (SELECT giftcard_id FROM '
-            . $resource->getTableName('giftcard/website')
+            . $websiteTable
             . ' WHERE website_id IN (?))',
             $websiteIds,
         );
@@ -238,7 +373,57 @@ class Enterprise_AdminGws_Model_Collections extends Enterprise_AdminGws_Model_Ob
      */
     public function limitCatalogCategories(Mage_Catalog_Model_Resource_Category_Collection $collection): void
     {
-        $collection->addPathsFilter($this->_role->getAllowedRootCategories());
+        if (!$this->_role->getIsAll()) {
+            $collection->addPathsFilter($this->_role->getAllowedRootCategories());
+        }
+        if ($this->_role->getCategoryMode() === Enterprise_AdminGws_Model_Role::CATEGORY_MODE_SELECTED) {
+            $categoryIds = $this->_role->getAllowedCategoryIds();
+            $select = $collection->getSelect();
+            if (!$select) {
+                return;
+            }
+            if ($categoryIds === []) {
+                $select->where('1 = 0');
+                return;
+            }
+            $select->where('e.entity_id IN (?)', $categoryIds);
+        }
+    }
+
+    /**
+     * Limit product attribute collection to explicitly allowed attributes.
+     */
+    public function limitProductAttributes(Mage_Catalog_Model_Resource_Product_Attribute_Collection $collection): void
+    {
+        if ($this->_role->getAttributeMode() !== Enterprise_AdminGws_Model_Role::ATTRIBUTE_MODE_SELECTED) {
+            return;
+        }
+        $select = $collection->getSelect();
+        if (!$select) {
+            return;
+        }
+        $attributeIds = $this->_role->getSelectedAttributeIds();
+        if ($attributeIds === []) {
+            $select->where('1 = 0');
+            return;
+        }
+        $select->where('main_table.attribute_id IN (?)', $attributeIds);
+    }
+
+    /**
+     * Limit product attribute set collection to sets without restricted product attributes.
+     */
+    public function limitProductAttributeSets(Mage_Eav_Model_Resource_Entity_Attribute_Set_Collection $collection): void
+    {
+        $helper = Mage::helper('enterprise_admingws');
+        if (!$helper instanceof Enterprise_AdminGws_Helper_Data) {
+            return;
+        }
+        $restrictedSetIds = $helper->getRestrictedProductAttributeSetIds();
+        if ($restrictedSetIds === []) {
+            return;
+        }
+        $collection->addFieldToFilter('attribute_set_id', ['nin' => $restrictedSetIds]);
     }
 
     /**
@@ -262,6 +447,18 @@ class Enterprise_AdminGws_Model_Collections extends Enterprise_AdminGws_Model_Ob
      */
     public function addStoreAttributeToFilter(Maho\Data\Collection\Db $collection): void
     {
+        if ($collection instanceof Mage_Sales_Model_Resource_Order_Collection && !$this->_role->getLimitOrders()) {
+            return;
+        }
+        if ($collection instanceof Mage_Sales_Model_Resource_Order_Invoice_Collection && !$this->_role->getLimitInvoices()) {
+            return;
+        }
+        if ($collection instanceof Mage_Sales_Model_Resource_Order_Shipment_Collection && !$this->_role->getLimitShipments()) {
+            return;
+        }
+        if ($collection instanceof Mage_Sales_Model_Resource_Order_Creditmemo_Collection && !$this->_role->getLimitMemos()) {
+            return;
+        }
         $condition = ['in' => $this->_role->getStoreIds()];
         if ($collection instanceof Mage_Eav_Model_Entity_Collection_Abstract
             || $collection instanceof Mage_Sales_Model_Resource_Collection_Abstract
@@ -307,38 +504,55 @@ class Enterprise_AdminGws_Model_Collections extends Enterprise_AdminGws_Model_Ob
     }
 
     /**
-     * Filter admin roles collection by allowed stores
+     * Filter admin roles collection by allowed stores and allowed admin roles
      */
     public function limitAdminPermissionRoles(Mage_Core_Model_Resource_Db_Collection_Abstract $collection): void
     {
         $resource = Mage::getResourceModel('enterprise_admingws/collections');
-        if (!$resource instanceof Enterprise_AdminGws_Model_Resource_Collections) {
-            return;
+        if ($resource instanceof Enterprise_AdminGws_Model_Resource_Collections) {
+            $limited = $resource->getRolesOutsideLimitedScope(
+                $this->_role->getIsAll(),
+                $this->_role->getWebsiteIds(),
+                $this->_role->getStoreGroupIds(),
+            );
+            if ($limited !== []) {
+                $collection->addFieldToFilter('role_id', ['nin' => $limited]);
+            }
         }
-        $limited = $resource->getRolesOutsideLimitedScope(
-            $this->_role->getIsAll(),
-            $this->_role->getWebsiteIds(),
-            $this->_role->getStoreGroupIds(),
-        );
-
-        $collection->addFieldToFilter('role_id', ['nin' => $limited]);
+        if ($this->_role->hasAdminRoleRestrictions()) {
+            $allowedRoleIds = $this->_role->getAllowedRoleIds();
+            if ($allowedRoleIds === []) {
+                $collection->getSelect()?->where('1 = 0');
+                return;
+            }
+            $collection->addFieldToFilter('role_id', ['in' => $allowedRoleIds]);
+        }
     }
 
     /**
-     * Filter admin users collection by allowed stores
+     * Filter admin users collection by allowed stores and allowed admin roles
      */
     public function limitAdminPermissionUsers(Mage_Core_Model_Resource_Db_Collection_Abstract $collection): void
     {
         $resource = Mage::getResourceModel('enterprise_admingws/collections');
-        if (!$resource instanceof Enterprise_AdminGws_Model_Resource_Collections) {
-            return;
+        if ($resource instanceof Enterprise_AdminGws_Model_Resource_Collections) {
+            $limited = $resource->getUsersOutsideLimitedScope(
+                $this->_role->getIsAll(),
+                $this->_role->getWebsiteIds(),
+                $this->_role->getStoreGroupIds(),
+            );
+            if ($limited !== []) {
+                $collection->addFieldToFilter('user_id', ['nin' => $limited]);
+            }
         }
-        $limited = $resource->getUsersOutsideLimitedScope(
-            $this->_role->getIsAll(),
-            $this->_role->getWebsiteIds(),
-            $this->_role->getStoreGroupIds(),
-        );
-        $collection->addFieldToFilter('user_id', ['nin' => $limited]);
+        if ($this->_role->hasAdminRoleRestrictions()) {
+            $allowedUserIds = $this->_role->getAllowedAdminUserIds();
+            if ($allowedUserIds === []) {
+                $collection->getSelect()?->where('1 = 0');
+                return;
+            }
+            $collection->addFieldToFilter('user_id', ['in' => $allowedUserIds]);
+        }
     }
 
     /**

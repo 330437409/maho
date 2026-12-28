@@ -18,6 +18,234 @@ class Enterprise_AdminGws_Model_Blocks extends Enterprise_AdminGws_Model_Observe
     private const string CMS_SCOPE_PREFIX_STORE = 'store_';
 
     /**
+     * Add product owner column, remove restricted attribute columns and keep owner data selected.
+     */
+    #[Maho\Config\Observer(
+        'adminhtml_block_widget_grid_prepare_columns_after',
+        area: 'adminhtml',
+        type: 'singleton',
+        id: 'enterprise_admingws_product_grid_columns',
+    )]
+    public function prepareProductGridColumns(Maho\Event\Observer $observer): void
+    {
+        $grid = $observer->getEvent()?->getGrid();
+        if (!$grid instanceof Mage_Adminhtml_Block_Widget_Grid) {
+            return;
+        }
+
+        // Core grids join some product attributes (status, visibility, price, name) even when the
+        // corresponding columns are later removed, so expose attributes only while the grid builds.
+        $config = Mage::getSingleton('eav/config');
+        if ($config instanceof Enterprise_AdminGws_Model_Eav_Config) {
+            $config->setCatalogAttributeFilterBypass(true);
+        }
+
+        if (!$grid instanceof Mage_Adminhtml_Block_Catalog_Product_Grid) {
+            return;
+        }
+        $restrictedCodes = $this->_role->getRestrictedProductAttributeCodes();
+        if ($restrictedCodes !== []) {
+            $columnMap = ['custom_name' => 'name'];
+            foreach ($grid->getColumns() as $columnId => $column) {
+                $attributeCode = $columnMap[$columnId] ?? (string) $columnId;
+                if (in_array($attributeCode, $restrictedCodes, true)) {
+                    $grid->removeColumn((string) $columnId);
+                }
+            }
+        }
+
+        $helper = Mage::helper('enterprise_admingws');
+        if (!$helper instanceof Enterprise_AdminGws_Helper_Data) {
+            return;
+        }
+        $ownerCode = Enterprise_AdminGws_Helper_Data::OWNER_ATTRIBUTE_CODE;
+        if (!$helper->isProductOwnerAllowed()) {
+            if ($grid->getColumn($ownerCode)) {
+                $grid->removeColumn($ownerCode);
+            }
+            return;
+        }
+        if ($helper->getProductAttributeIdByCode($ownerCode) === null
+            || $grid->getColumn($ownerCode)
+        ) {
+            return;
+        }
+        $grid->addColumnAfter(
+            Enterprise_AdminGws_Helper_Data::OWNER_ATTRIBUTE_CODE,
+            [
+                'header' => Mage::helper('enterprise_admingws')->__('Product Owner'),
+                'index' => Enterprise_AdminGws_Helper_Data::OWNER_ATTRIBUTE_CODE,
+                'type' => 'options',
+                'options' => $helper->getAdminUserNames(),
+                'sortable' => false,
+                'filter_index' => Enterprise_AdminGws_Helper_Data::OWNER_ATTRIBUTE_CODE,
+            ],
+            'status',
+        );
+    }
+
+    /**
+     * Restore normal product attribute filtering after a grid collection has been prepared.
+     */
+    #[Maho\Config\Observer(
+        'adminhtml_block_widget_grid_prepare_collection_after',
+        area: 'adminhtml',
+        type: 'singleton',
+        id: 'enterprise_admingws_reset_grid_attribute_filter_bypass',
+    )]
+    public function resetGridAttributeFilterBypass(Maho\Event\Observer $observer): void
+    {
+        if (!$observer->getEvent()?->getGrid() instanceof Mage_Adminhtml_Block_Widget_Grid) {
+            return;
+        }
+        $config = Mage::getSingleton('eav/config');
+        if ($config instanceof Enterprise_AdminGws_Model_Eav_Config) {
+            $config->setCatalogAttributeFilterBypass(false);
+        }
+    }
+
+    /**
+     * Remove the product owner field from product forms when the ACL resource is denied.
+     */
+    #[Maho\Config\Observer(
+        'adminhtml_catalog_product_edit_prepare_form',
+        area: 'adminhtml',
+        type: 'singleton',
+        id: 'enterprise_admingws_product_form_owner_acl',
+    )]
+    public function removeProductOwnerFormField(Maho\Event\Observer $observer): void
+    {
+        $helper = Mage::helper('enterprise_admingws');
+        if (!$helper instanceof Enterprise_AdminGws_Helper_Data || $helper->isProductOwnerAllowed()) {
+            return;
+        }
+        $form = $observer->getEvent()?->getForm();
+        if ($form instanceof Maho\Data\Form) {
+            $ownerCode = Enterprise_AdminGws_Helper_Data::OWNER_ATTRIBUTE_CODE;
+            foreach ($form->getElements() as $element) {
+                if (is_callable([$element, 'removeField'])) {
+                    $element->removeField($ownerCode);
+                }
+            }
+            $form->removeField($ownerCode);
+        }
+    }
+
+    /**
+     * Apply AdminGws operation-level ACL resources to admin blocks for every role scope.
+     */
+    #[Maho\Config\Observer(
+        'adminhtml_block_html_before',
+        area: 'adminhtml',
+        type: 'singleton',
+        id: 'enterprise_admingws_restrict_acl_blocks',
+    )]
+    public function restrictAclBlocks(Maho\Event\Observer $observer): void
+    {
+        $block = $observer->getEvent()?->getBlock();
+        if (!$block instanceof Mage_Core_Block_Abstract) {
+            return;
+        }
+        $helper = Mage::helper('enterprise_admingws');
+        if (!$helper instanceof Enterprise_AdminGws_Helper_Data) {
+            return;
+        }
+        if ($block instanceof Mage_Adminhtml_Block_Catalog_Product) {
+            if (!$helper->canSaveProducts() || !$helper->hasAllowedProductAttributeSets()) {
+                $block->removeButton('add_new');
+            }
+        } elseif ($block instanceof Mage_Adminhtml_Block_Catalog_Product_Edit) {
+            if (!$helper->canSaveProducts()) {
+                $block->unsetChild('save_button');
+                $block->unsetChild('save_and_edit_button');
+                $block->unsetChild('duplicate_button');
+            }
+            if (!$helper->canDeleteProducts()) {
+                $block->unsetChild('delete_button');
+            }
+        } elseif ($block instanceof Mage_Adminhtml_Block_Catalog_Category_Edit_Form) {
+            $category = $block->getCategory();
+            if (!$helper->canCreateCategories()
+                && $category instanceof Maho\DataObject
+                && !$category->getId()
+            ) {
+                $block->unsetChild('save_button');
+                $block->unsetChild('reset_button');
+            }
+            if (!$helper->canDeleteCategories()) {
+                $block->unsetChild('delete_button');
+            }
+        } elseif ($block instanceof Mage_Adminhtml_Block_Customer) {
+            if (!$helper->canSaveCustomers()) {
+                $block->removeButton('add');
+            }
+        } elseif ($block instanceof Mage_Adminhtml_Block_Customer_Edit) {
+            if (!$helper->canSaveCustomers()) {
+                $block->removeButton('save');
+                $block->removeButton('save_and_continue');
+            }
+            if (!$helper->canDeleteCustomers()) {
+                $block->removeButton('delete');
+            }
+        } elseif ($block instanceof Mage_Adminhtml_Block_Customer_Grid) {
+            $massAction = $block->getChild('massaction');
+            if ($massAction instanceof Mage_Adminhtml_Block_Widget_Grid_Massaction_Abstract) {
+                if (!$helper->canDeleteCustomers()) {
+                    $massAction->removeItem(Mage_Adminhtml_Block_Widget_Grid_Massaction_Abstract::DELETE);
+                }
+                if (!$helper->canSaveCustomers()) {
+                    $massAction->removeItem(Mage_Adminhtml_Block_Widget_Grid_Massaction_Abstract::NEWSLETTER_SUBSCRIBE);
+                    $massAction->removeItem(Mage_Adminhtml_Block_Widget_Grid_Massaction_Abstract::NEWSLETTER_UNSUBSCRIBE);
+                    $massAction->removeItem(Mage_Adminhtml_Block_Widget_Grid_Massaction_Abstract::ASSIGN_GROUP);
+                }
+            }
+        } elseif ($block instanceof Mage_Adminhtml_Block_Widget_Form_Container
+            || $block instanceof Mage_Adminhtml_Block_Widget_Container
+        ) {
+            $this->_removeRestrictedRuleButtons($block, $helper);
+        }
+    }
+
+    /**
+     * Remove save/delete controls from rules whose conditions use attributes the role cannot access.
+     */
+    private function _removeRestrictedRuleButtons(
+        Mage_Core_Block_Abstract $block,
+        Enterprise_AdminGws_Helper_Data $helper,
+    ): void {
+        $request = $block->getRequest();
+        if (!$request || !is_callable([$block, 'removeButton'])) {
+            return;
+        }
+        $controllerName = (string) $request->getControllerName();
+        $registryKey = match ($controllerName) {
+            'promo_catalog' => 'current_promo_catalog_rule',
+            'promo_quote' => 'current_promo_quote_rule',
+            'reminder' => 'current_reminder_rule',
+            'customersegment', 'customersegmentation_index' => 'current_customer_segment',
+            default => null,
+        };
+        if ($registryKey === null) {
+            return;
+        }
+        $model = Mage::registry($registryKey);
+        if (!$model instanceof Mage_Rule_Model_Abstract || $helper->isRuleAllowedForRole($model)) {
+            return;
+        }
+        foreach ([
+            'save',
+            'saveandcontinue',
+            'save_and_continue_edit',
+            'save_apply',
+            'run_now',
+            'match_customers',
+            'delete',
+        ] as $buttonName) {
+            $block->removeButton($buttonName);
+        }
+    }
+
+    /**
      * Check whether category can be moved
      */
     #[Maho\Config\Observer(
@@ -55,26 +283,25 @@ class Enterprise_AdminGws_Model_Blocks extends Enterprise_AdminGws_Model_Observe
     )]
     public function catalogCategoryCanBeAdded(Maho\Event\Observer $observer): void
     {
-        if ($this->_role->getIsAll()) { // because observer is passed through directly
-            return;
-        }
-
         $category = $observer->getEvent()?->getCategory();
         $options = $observer->getEvent()?->getOptions();
-        /*
-         * we can do checking only if we have current category
-         */
-        if ($category instanceof Maho\DataObject && $options instanceof Maho\DataObject) {
-            $categoryPath = (string) $category->getData('path');
-            /*
-             * If admin user has exclusive access to current category
-             * he can add sub categories to it
-             */
-            $options->setData(
-                'is_allow',
-                $this->_role->hasExclusiveCategoryAccess($categoryPath),
-            );
+        if (!$category instanceof Maho\DataObject || !$options instanceof Maho\DataObject) {
+            return;
         }
+        $helper = Mage::helper('enterprise_admingws');
+        if ($helper instanceof Enterprise_AdminGws_Helper_Data && !$helper->canCreateCategories()) {
+            $options->setData('is_allow', false);
+            return;
+        }
+        if ($this->_role->getIsAll()) {
+            $options->setData('is_allow', true);
+            return;
+        }
+        $categoryPath = (string) $category->getData('path');
+        $options->setData(
+            'is_allow',
+            $this->_role->hasExclusiveCategoryAccess($categoryPath),
+        );
     }
 
     /**
@@ -89,15 +316,21 @@ class Enterprise_AdminGws_Model_Blocks extends Enterprise_AdminGws_Model_Observe
     )]
     public function catalogRootCategoryCanBeAdded(Maho\Event\Observer $observer): void
     {
-        if ($this->_role->getIsAll()) { // because observer is passed through directly
+        $options = $observer->getEvent()?->getOptions();
+        if (!$options instanceof Maho\DataObject) {
+            return;
+        }
+        $helper = Mage::helper('enterprise_admingws');
+        if ($helper instanceof Enterprise_AdminGws_Helper_Data && !$helper->canCreateCategories()) {
+            $options->setData('is_allow', false);
+            return;
+        }
+        if ($this->_role->getIsAll()) {
             return;
         }
 
         //if user has website or store restrictions he can't add root category
-        $options = $observer->getEvent()?->getOptions();
-        if ($options instanceof Maho\DataObject) {
-            $options->setData('is_allow', false);
-        }
+        $options->setData('is_allow', false);
     }
 
     /**
@@ -693,7 +926,7 @@ class Enterprise_AdminGws_Model_Blocks extends Enterprise_AdminGws_Model_Observe
      */
     public function removeNotAllowedMassactionsForOrders(Maho\Event\Observer $observer): static
     {
-        if ($this->_role->getIsWebsiteLevel()) {
+        if ($this->_role->getIsWebsiteLevel() || !$this->_role->getLimitOrders()) {
             return $this;
         }
         $block = $observer->getEvent()?->getBlock();
@@ -769,7 +1002,7 @@ class Enterprise_AdminGws_Model_Blocks extends Enterprise_AdminGws_Model_Observe
      */
     public function removeGiftCardAccountAddButton(Maho\Event\Observer $observer): void
     {
-        if (!$this->_role->getIsWebsiteLevel()) {
+        if (!$this->_role->hasManageableGiftcardWebsites()) {
             $block = $this->getEventBlock($observer);
             if ($block) {
                 $block->removeButton('add');
@@ -782,13 +1015,13 @@ class Enterprise_AdminGws_Model_Blocks extends Enterprise_AdminGws_Model_Observe
      */
     public function removeGiftCardAccountControlButtons(Maho\Event\Observer $observer): void
     {
-        $restricted = !$this->_role->getIsWebsiteLevel();
+        $restricted = !$this->_role->hasManageableGiftcardWebsites();
         if (!$restricted) {
             $model = Mage::registry('current_giftcard');
             if ($model instanceof Maho\DataObject && $model->getId() && is_callable([$model, 'getWebsiteIds'])) {
                 $websiteIds = $model->getWebsiteIds();
                 if (is_array($websiteIds)
-                    && !$this->_role->hasExclusiveAccess(array_map(intval(...), $websiteIds))
+                    && !$this->_role->canManageGiftcardWebsites($websiteIds)
                 ) {
                     $restricted = true;
                 }
@@ -802,6 +1035,70 @@ class Enterprise_AdminGws_Model_Blocks extends Enterprise_AdminGws_Model_Observe
                 }
             }
         }
+    }
+
+    /**
+     * Hide default store option and limit switcher to the role's allowed stores.
+     */
+    public function restrictStoreSwitcher(Maho\Event\Observer $observer): void
+    {
+        $block = $observer->getEvent()?->getBlock();
+        if (!$block instanceof Mage_Adminhtml_Block_Store_Switcher) {
+            return;
+        }
+        $block->hasDefaultOption(false);
+        $allowedStoreIds = array_values(array_filter(
+            array_map(intval(...), $this->_role->getStoreIds()),
+            static fn(int $storeId): bool => $storeId > 0,
+        ));
+        if ($allowedStoreIds === []) {
+            return;
+        }
+        $existing = $block->getStoreIds();
+        $block->setStoreIds($existing === null
+            ? $allowedStoreIds
+            : array_values(array_intersect($existing, $allowedStoreIds)));
+    }
+
+    /**
+     * Remove blog post edit buttons when the role lacks exclusive access to the post stores.
+     */
+    public function removeBlogPostButtons(Maho\Event\Observer $observer): static
+    {
+        return $this->_removeBlogButtons($observer, 'blog_post', ['save', 'saveandcontinue', 'delete']);
+    }
+
+    /**
+     * Remove blog category edit buttons when the role lacks exclusive access to the category stores.
+     */
+    public function removeBlogCategoryButtons(Maho\Event\Observer $observer): static
+    {
+        return $this->_removeBlogButtons($observer, 'blog_category', ['save', 'saveandcontinue', 'delete']);
+    }
+
+    /**
+     * @param list<string> $buttons
+     */
+    private function _removeBlogButtons(Maho\Event\Observer $observer, string $registryKey, array $buttons): static
+    {
+        $model = Mage::registry($registryKey);
+        if (!$model instanceof Maho\DataObject || !$model->getId() || !is_callable([$model, 'getStores'])) {
+            return $this;
+        }
+        $stores = $model->getStores();
+        if (!is_array($stores)) {
+            $stores = [];
+        }
+        if ($this->_role->hasExclusiveStoreAccess(array_map(intval(...), $stores))) {
+            return $this;
+        }
+        $block = $this->getEventBlock($observer);
+        if ($block) {
+            foreach ($buttons as $buttonName) {
+                $block->removeButton($buttonName);
+            }
+        }
+        return $this;
     }
 
     /**
@@ -1284,7 +1581,13 @@ class Enterprise_AdminGws_Model_Blocks extends Enterprise_AdminGws_Model_Observe
         if ($model instanceof Maho\DataObject) {
             $websiteIds = $model->getWebsiteIds();
             $block->removeButton('save_apply');
-            if ($model->getId() && !$this->_role->hasExclusiveAccess((array) $websiteIds)) {
+            $helper = Mage::helper('enterprise_admingws');
+            $restrictedAttributes = $model instanceof Mage_Rule_Model_Abstract
+                && $helper instanceof Enterprise_AdminGws_Helper_Data
+                && !$helper->isRuleAllowedForRole($model);
+            if ($restrictedAttributes
+                || ($model->getId() && !$this->_role->hasExclusiveAccess((array) $websiteIds))
+            ) {
                 foreach ([
                     'save',
                     'saveandcontinue',
@@ -1390,7 +1693,11 @@ class Enterprise_AdminGws_Model_Blocks extends Enterprise_AdminGws_Model_Observe
             if ($model instanceof Maho\DataObject && $model->getId()) {
                 $helper = Mage::helper('enterprise_admingws');
                 if ($helper instanceof Enterprise_AdminGws_Helper_Data) {
-                    $storeIds = $helper->getContentVersionEntityStoreIds($entityType, (int) $model->getId());
+                    try {
+                        $storeIds = $helper->getContentVersionEntityStoreIds($entityType, (int) $model->getId());
+                    } catch (Mage_Core_Controller_Varien_Exception) {
+                        return;
+                    }
                 }
                 break;
             }
